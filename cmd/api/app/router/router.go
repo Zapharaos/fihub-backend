@@ -94,7 +94,7 @@ func New(config server.Config) *chi.Mux {
 			AllowedOrigins:   strings.Split(config.AllowOrigin, ","),
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
-			ExposedHeaders:   []string{"Link", "Content-Disposition", "X-Export-Truncated"},
+			ExposedHeaders:   []string{"Link", "Content-Disposition", "X-Export-Truncated", "X-Deleted-Transactions"},
 			AllowCredentials: true, // required by the HttpOnly authentication cookie
 			MaxAge:           300,  // Maximum value not ignored by any of major browsers
 		}))
