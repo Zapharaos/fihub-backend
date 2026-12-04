@@ -16,7 +16,11 @@ import (
 )
 
 // maxRequestBodySize limits the size of incoming request bodies (broker images included).
+// File imports (10 MiB files) get the multipart envelope allowance on top of it.
 const maxRequestBodySize = 10 << 20 // 10 MiB
+
+// importRequestBodySize is the request body limit of POST /import/preview
+const importRequestBodySize = maxRequestBodySize + 1<<20
 
 // securityHeaders sets HTTP security headers on every response.
 func securityHeaders(next http.Handler) http.Handler {
@@ -51,6 +55,19 @@ func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Han
 	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
 }
 
+// requestSize limits the request body size (larger for file imports)
+func requestSize(next http.Handler) http.Handler {
+	defaultLimit := mw.RequestSize(maxRequestBodySize)(next)
+	importLimit := mw.RequestSize(importRequestBodySize)(next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/import/preview") {
+			importLimit.ServeHTTP(w, r)
+			return
+		}
+		defaultLimit.ServeHTTP(w, r)
+	})
+}
+
 // New Sets up the api's router
 func New(config server.Config) *chi.Mux {
 
@@ -69,7 +86,7 @@ func New(config server.Config) *chi.Mux {
 	r.Use(mw.Logger)
 	r.Use(mw.Recoverer)
 	r.Use(securityHeaders)
-	r.Use(mw.RequestSize(maxRequestBodySize))
+	r.Use(requestSize)
 
 	// CORS
 	if config.CORS {
@@ -77,7 +94,7 @@ func New(config server.Config) *chi.Mux {
 			AllowedOrigins:   strings.Split(config.AllowOrigin, ","),
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
-			ExposedHeaders:   []string{"Link", "Content-Disposition", "X-Export-Truncated"},
+			ExposedHeaders:   []string{"Link", "Content-Disposition", "X-Export-Truncated", "X-Deleted-Transactions"},
 			AllowCredentials: true, // required by the HttpOnly authentication cookie
 			MaxAge:           300,  // Maximum value not ignored by any of major browsers
 		}))
@@ -310,6 +327,36 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 				r.Get("/", handlers.GetTransaction)
 				r.Put("/", handlers.UpdateTransaction)
 				r.Delete("/", handlers.DeleteTransaction)
+			})
+		})
+
+		// Accounts : scoped by the userID of the context
+		r.Route("/account", func(r chi.Router) {
+			r.Get("/", handlers.ListAccounts)
+			r.Post("/", handlers.CreateAccount)
+
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", handlers.GetAccount)
+				r.Put("/", handlers.UpdateAccount)
+				r.Delete("/", handlers.DeleteAccount)
+
+				r.Route("/credentials", func(r chi.Router) {
+					r.Get("/", handlers.GetAccountCredentials)
+					r.Put("/", handlers.SetAccountCredentials)
+					r.Delete("/", handlers.DeleteAccountCredentials)
+				})
+			})
+		})
+
+		// Imports : scoped by the userID of the context
+		r.Route("/import", func(r chi.Router) {
+			r.Get("/", handlers.ListImports)
+			r.Get("/presets", handlers.ListImportPresets)
+			r.Post("/preview", handlers.PreviewImport)
+
+			r.Route("/{id}", func(r chi.Router) {
+				r.Post("/commit", handlers.CommitImport)
+				r.Delete("/", handlers.DeleteImport)
 			})
 		})
 

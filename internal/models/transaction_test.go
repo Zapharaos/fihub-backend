@@ -56,13 +56,13 @@ func TestComputePriceUnit(t *testing.T) {
 
 func validInput() TransactionInput {
 	return TransactionInput{
-		BrokerID: uuid.New(),
-		AssetID:  uuid.New(),
-		Date:     time.Now().AddDate(0, 0, -1),
-		Type:     BUY,
-		Quantity: decimal.RequireFromString("0.5"),
-		Price:    decimal.RequireFromString("19.5"),
-		Fee:      decimal.Zero,
+		AccountID: uuid.New(),
+		AssetID:   uuid.New(),
+		Date:      time.Now().AddDate(0, 0, -1),
+		Type:      BUY,
+		Quantity:  decimal.RequireFromString("0.5"),
+		Price:     decimal.RequireFromString("19.5"),
+		Fee:       decimal.Zero,
 	}
 }
 
@@ -115,7 +115,7 @@ func TestTransactionInputIsValid(t *testing.T) {
 	}{
 		{"valid", func(i *TransactionInput) {}, nil},
 		{"valid zero quantity", func(i *TransactionInput) { i.Type = INTEREST; i.Quantity = decimal.Zero }, nil},
-		{"broker", func(i *TransactionInput) { i.BrokerID = uuid.Nil }, errBrokerRequired},
+		{"account", func(i *TransactionInput) { i.AccountID = uuid.Nil }, ErrAccountRequired},
 		{"asset", func(i *TransactionInput) { i.AssetID = uuid.Nil }, ErrAssetInvalid},
 		{"date zero", func(i *TransactionInput) { i.Date = time.Time{} }, errDateInvalid},
 		{"date future", func(i *TransactionInput) { i.Date = time.Now().Add(time.Hour) }, errDateInvalid},

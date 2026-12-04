@@ -22,7 +22,7 @@ import (
 
 func validProtoInput() *transactionpb.TransactionInput {
 	return &transactionpb.TransactionInput{
-		BrokerId:        uuid.NewString(),
+		AccountId:       uuid.NewString(),
 		AssetId:         uuid.NewString(),
 		Date:            timestamppb.New(time.Now().AddDate(-1, 0, 0)),
 		TransactionType: transactionpb.TransactionType_BUY,

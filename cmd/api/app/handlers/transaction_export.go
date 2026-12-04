@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
@@ -30,6 +31,7 @@ var transactionExportColumns = spit.Columns{
 	spit.NewColumn("date", "date"),
 	spit.NewColumn("type", "type"),
 	spit.NewColumn("broker", "broker"),
+	spit.NewColumn("account", "account"),
 	spit.NewColumn("asset_symbol", "asset symbol"),
 	spit.NewColumn("asset_name", "asset name"),
 	spit.NewColumn("isin", "isin"),
@@ -54,6 +56,7 @@ var transactionExportColumns = spit.Columns{
 // @Produce 		text/csv
 // @Produce 		application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 // @Param 			format 		query 	string 		true 	"csv | xlsx"
+// @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
 // @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable)" collectionFormat(multi)
 // @Param 			type 		query 	[]string 	false 	"transaction types (repeatable)" collectionFormat(multi)
@@ -128,17 +131,25 @@ func ExportTransactions(w http.ResponseWriter, r *http.Request) {
 func buildTransactionsExport(transactions []models.Transaction, format string) ([]byte, error) {
 	data := make(spit.DataSlice, len(transactions))
 	for i, t := range transactions {
+		// text cells written by users are neutralized in CSV (formula injection), XLSX stores them as strings
+		text := func(s string) string {
+			if format == exportFormatCSV {
+				return neutralizeCSVFormula(s)
+			}
+			return s
+		}
 		row := spit.Data{
 			"date":         t.Date.UTC().Format(time.RFC3339),
 			"type":         string(t.Type),
-			"broker":       t.Broker.Name,
-			"asset_symbol": t.Asset.Symbol,
-			"asset_name":   t.Asset.Name,
-			"isin":         stringOrEmpty(t.Asset.ISIN),
-			"currency":     t.Currency,
-			"fee_currency": t.FeeCurrency,
+			"broker":       text(t.Broker.Name),
+			"account":      text(t.Account.Name),
+			"asset_symbol": text(t.Asset.Symbol),
+			"asset_name":   text(t.Asset.Name),
+			"isin":         text(stringOrEmpty(t.Asset.ISIN)),
+			"currency":     text(t.Currency),
+			"fee_currency": text(t.FeeCurrency),
 			"source":       string(t.Source),
-			"notes":        stringOrEmpty(t.Notes),
+			"notes":        text(stringOrEmpty(t.Notes)),
 		}
 		// CSV keeps the exact decimal representation, XLSX uses numeric cells
 		if format == exportFormatXLSX {
@@ -177,6 +188,15 @@ func buildTransactionsExport(transactions []models.Transaction, format string) (
 	}()
 
 	return os.ReadFile(result.Filepath)
+}
+
+// neutralizeCSVFormula prefixes with a quote the values a spreadsheet would interpret as a formula
+// (=, +, -, @, tab and carriage return), go-spit writes CSV values as is
+func neutralizeCSVFormula(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 func stringOrEmpty(s *string) string {

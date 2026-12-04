@@ -11,14 +11,16 @@ import (
 )
 
 // transactionSelect selects a transaction with its embedded broker and asset
-const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.asset_id, t.date, t.transaction_type,
+const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.account_id, t.asset_id, t.date, t.transaction_type,
        t.quantity, t.price, t.price_unit, t.currency, t.fee, t.fee_currency,
        t.source, t.external_id, t.notes, t.created_at, t.updated_at,
        b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled",
        a.id AS "asset.id", a.symbol AS "asset.symbol", a.name AS "asset.name", a.type AS "asset.type",
-       a.isin AS "asset.isin", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at"
+       a.isin AS "asset.isin", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at",
+       ac.id AS "account.id", ac.name AS "account.name", ac.type AS "account.type"
 FROM transactions AS t
 JOIN brokers AS b ON t.broker_id = b.id
+JOIN accounts AS ac ON t.account_id = ac.id
 JOIN assets AS a ON t.asset_id = a.id`
 
 // transactionSortSQL is the whitelist of ORDER BY clauses (keys validated by models.IsValidTransactionSort)
@@ -60,16 +62,16 @@ func mapTransactionWriteError(err error) error {
 
 // Create use to create a Transaction
 func (r PostgresRepository) Create(input models.TransactionInput) (uuid.UUID, error) {
-	query := `INSERT INTO transactions (id, user_id, broker_id, asset_id, date, transaction_type, quantity, price,
-                          price_unit, currency, fee, fee_currency, source, external_id, notes)
-			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+	query := `INSERT INTO transactions (id, user_id, broker_id, account_id, asset_id, date, transaction_type, quantity,
+                          price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id)
+			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 			  RETURNING id`
 
 	var id uuid.UUID
 	err := r.conn.QueryRowx(query,
-		uuid.New(), input.UserID, input.BrokerID, input.AssetID, input.Date.UTC(), input.Type,
+		uuid.New(), input.UserID, input.BrokerID, input.AccountID, input.AssetID, input.Date.UTC(), input.Type,
 		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
-		input.Source, input.ExternalID, input.Notes,
+		input.Source, input.ExternalID, input.Notes, input.ImportID,
 	).Scan(&id)
 	if err != nil {
 		return uuid.Nil, mapTransactionWriteError(err)
@@ -102,13 +104,14 @@ func (r PostgresRepository) Update(input models.TransactionInput) error {
 			      fee = $10,
 			      fee_currency = $11,
 			      notes = $12,
+			      account_id = $13,
 			      updated_at = NOW()
 			  WHERE id = $1`
 
 	result, err := r.conn.Exec(query,
 		input.ID, input.BrokerID, input.AssetID, input.Date.UTC(), input.Type,
 		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
-		input.Notes,
+		input.Notes, input.AccountID,
 	)
 	if err != nil {
 		return mapTransactionWriteError(err)
@@ -149,6 +152,9 @@ func (r PostgresRepository) Exists(transactionID uuid.UUID, userID uuid.UUID) (b
 func buildTransactionWhere(filter models.TransactionFilter, args *queryArgs) string {
 	conditions := []string{"t.user_id = " + args.add(filter.UserID)}
 
+	if len(filter.AccountIDs) > 0 {
+		conditions = append(conditions, "t.account_id = ANY("+args.add(pq.Array(uuidStrings(filter.AccountIDs)))+"::uuid[])")
+	}
 	if len(filter.BrokerIDs) > 0 {
 		conditions = append(conditions, "t.broker_id = ANY("+args.add(pq.Array(uuidStrings(filter.BrokerIDs)))+"::uuid[])")
 	}

@@ -27,14 +27,14 @@ import (
 func TestCreateTransaction(t *testing.T) {
 	// Define request bodies
 	validRequest := models.TransactionInput{
-		ID:       uuid.New(),
-		BrokerID: uuid.New(),
-		Date:     time.Now().AddDate(-1, 0, 0), // 1 year in the past
-		Type:     models.BUY,
-		AssetID:  uuid.New(),
-		Quantity: decimal.RequireFromString("1"),
-		Price:    decimal.RequireFromString("1"),
-		Fee:      decimal.RequireFromString("1"),
+		ID:        uuid.New(),
+		AccountID: uuid.New(),
+		Date:      time.Now().AddDate(-1, 0, 0), // 1 year in the past
+		Type:      models.BUY,
+		AssetID:   uuid.New(),
+		Quantity:  decimal.RequireFromString("1"),
+		Price:     decimal.RequireFromString("1"),
+		Fee:       decimal.RequireFromString("1"),
 	}
 	validRequestBody, _ := json.Marshal(validRequest)
 	validResponse := &transactionpb.CreateTransactionResponse{
@@ -66,7 +66,6 @@ func TestCreateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.Nil.String(), false)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithBrokerClient(bc),
 				))
@@ -81,7 +80,6 @@ func TestCreateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithBrokerClient(bc),
 				))
@@ -89,14 +87,13 @@ func TestCreateTransaction(t *testing.T) {
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
-			name: "user broker existence check",
-			body: validRequestBody,
+			name: "account required",
+			body: []byte(`{"broker_id":"` + uuid.New().String() + `"}`),
 			mockSetup: func(ctrl *gomock.Controller) {
 				m := mocks.NewMockApiUtils(ctrl)
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().CreateTransaction(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
@@ -104,7 +101,7 @@ func TestCreateTransaction(t *testing.T) {
 					clients.WithTransactionClient(tc),
 				))
 			},
-			expectedStatus: http.StatusInternalServerError,
+			expectedStatus: http.StatusBadRequest,
 		},
 		{
 			name: "fails at transactions creation",
@@ -114,7 +111,6 @@ func TestCreateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Times(0)
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().CreateTransaction(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
@@ -133,7 +129,6 @@ func TestCreateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Return(&brokerpb.GetBrokerResponse{}, status.Error(codes.Unknown, "error"))
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().CreateTransaction(gomock.Any(), gomock.Any()).Return(validResponse, nil)
@@ -152,7 +147,6 @@ func TestCreateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Return(validResponseBroker, nil)
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().CreateTransaction(gomock.Any(), gomock.Any()).Return(validResponse, nil)
@@ -335,14 +329,14 @@ func TestGetTransaction(t *testing.T) {
 func TestUpdateTransaction(t *testing.T) {
 	// Define request bodies
 	validRequest := models.TransactionInput{
-		ID:       uuid.New(),
-		BrokerID: uuid.New(),
-		Date:     time.Now().AddDate(-1, 0, 0), // 1 year in the past
-		Type:     models.BUY,
-		AssetID:  uuid.New(),
-		Quantity: decimal.RequireFromString("1"),
-		Price:    decimal.RequireFromString("1"),
-		Fee:      decimal.RequireFromString("1"),
+		ID:        uuid.New(),
+		AccountID: uuid.New(),
+		Date:      time.Now().AddDate(-1, 0, 0), // 1 year in the past
+		Type:      models.BUY,
+		AssetID:   uuid.New(),
+		Quantity:  decimal.RequireFromString("1"),
+		Price:     decimal.RequireFromString("1"),
+		Fee:       decimal.RequireFromString("1"),
 	}
 	validRequestBody, _ := json.Marshal(validRequest)
 	validResponse := &transactionpb.UpdateTransactionResponse{
@@ -385,7 +379,6 @@ func TestUpdateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.Nil.String(), false)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithBrokerClient(bc),
 				))
@@ -401,7 +394,6 @@ func TestUpdateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithBrokerClient(bc),
 				))
@@ -409,15 +401,14 @@ func TestUpdateTransaction(t *testing.T) {
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
-			name: "fails to verify user broker existence",
-			body: validRequestBody,
+			name: "account required",
+			body: []byte(`{"broker_id":"` + uuid.New().String() + `"}`),
 			mockSetup: func(ctrl *gomock.Controller) {
 				m := mocks.NewMockApiUtils(ctrl)
 				m.EXPECT().ParseParamUUID(gomock.Any(), gomock.Any(), gomock.Any()).Return(uuid.New(), true)
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().UpdateTransaction(gomock.Any(), gomock.Any()).Times(0)
 				clients.ReplaceGlobals(clients.NewClients(
@@ -426,7 +417,7 @@ func TestUpdateTransaction(t *testing.T) {
 				))
 
 			},
-			expectedStatus: http.StatusInternalServerError,
+			expectedStatus: http.StatusBadRequest,
 		},
 		{
 			name: "fails to update the transaction",
@@ -437,7 +428,6 @@ func TestUpdateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Times(0)
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().UpdateTransaction(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
@@ -457,7 +447,6 @@ func TestUpdateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().UpdateTransaction(gomock.Any(), gomock.Any()).Return(validResponse, nil)
@@ -477,7 +466,6 @@ func TestUpdateTransaction(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().GetBrokerUser(gomock.Any(), gomock.Any()).Return(nil, nil)
 				bc.EXPECT().GetBroker(gomock.Any(), gomock.Any()).Return(validResponseBroker, nil)
 				tc := mocks.NewMockTransactionServiceClient(ctrl)
 				tc.EXPECT().UpdateTransaction(gomock.Any(), gomock.Any()).Return(validResponse, nil)

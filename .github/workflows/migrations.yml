@@ -1,0 +1,59 @@
+name: Migrations
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+
+  migrations:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+      PGPASSWORD: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install goose
+        run: go install github.com/pressly/goose/v3/cmd/goose@latest
+
+      - name: Migrate up to the previous version and seed phase 0 data
+        run: |
+          goose -dir migrations up-to 20261204120000
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f test/migrations/seed_phase0.sql
+
+      - name: Up, check backfill, down, up
+        run: |
+          goose -dir migrations up
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f test/migrations/check_phase1.sql
+          goose -dir migrations down
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) FROM user_brokers" -c "\d transactions"
+          goose -dir migrations up
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f test/migrations/check_phase1.sql
+
+      - name: Repository integration tests (IDOR, import commit)
+        env:
+          FIHUB_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+        run: go test ./cmd/transaction/app/repositories/ -run TestPostgresIntegration -v
