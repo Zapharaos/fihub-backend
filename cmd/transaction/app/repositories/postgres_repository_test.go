@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	sqlxmock "github.com/zhashkevych/go-sqlxmock"
 	"testing"
-	"time"
 )
 
 // TestPostgresRepository_Create test the Create method
@@ -85,8 +84,7 @@ func TestPostgresRepository_Get(t *testing.T) {
 			name:          "Retrieve transaction",
 			transactionID: uuid.New(),
 			mockSetup: func() {
-				rows := sqlxmock.NewRows([]string{"broker.id", "broker.name", "broker.image_id", "id", "user_id", "date", "transaction_type", "asset", "quantity", "price", "price_unit", "fee"}).
-					AddRow(uuid.New(), "broker_name", uuid.New(), uuid.New(), uuid.New(), time.Now(), "type", "asset", 0, 0.0, 0.0, 0.0)
+				rows := transactionRows(1)
 				sqlxMock.Mock.ExpectQuery("SELECT").WillReturnRows(rows)
 			},
 			expectErr:   false,
@@ -263,7 +261,7 @@ func TestPostgresRepository_Exists(t *testing.T) {
 			transactionID: uuid.New(),
 			userID:        uuid.New(),
 			mockSetup: func() {
-				rows := sqlxmock.NewRows([]string{"id"}).AddRow(1)
+				rows := sqlxmock.NewRows([]string{"exists"}).AddRow(true)
 				sqlxMock.Mock.ExpectQuery("SELECT").WillReturnRows(rows)
 			},
 			expectErr:    false,
@@ -274,7 +272,7 @@ func TestPostgresRepository_Exists(t *testing.T) {
 			transactionID: uuid.New(),
 			userID:        uuid.New(),
 			mockSetup: func() {
-				rows := sqlxmock.NewRows([]string{"id"})
+				rows := sqlxmock.NewRows([]string{"exists"}).AddRow(false)
 				sqlxMock.Mock.ExpectQuery("SELECT").WillReturnRows(rows)
 			},
 			expectErr:    false,
@@ -291,59 +289,6 @@ func TestPostgresRepository_Exists(t *testing.T) {
 			}
 			if exists != tt.expectExists {
 				t.Errorf("Exists() exists = %v, expectExists %v", exists, tt.expectExists)
-			}
-		})
-	}
-}
-
-// TestPostgresRepository_GetAll test the GetAll method
-func TestPostgresRepository_GetAll(t *testing.T) {
-	var sqlxMock test.Sqlx
-	sqlxMock.CreateFullTestSqlx(t)
-	defer sqlxMock.CleanTestSqlx()
-
-	repositories.ReplaceGlobals(repositories.NewPostgresRepository(sqlxMock.DB))
-
-	tests := []struct {
-		name        string
-		userID      uuid.UUID
-		mockSetup   func()
-		expectErr   bool
-		expectCount int
-	}{
-		{
-			name:   "Fail transaction retrieval",
-			userID: uuid.New(),
-			mockSetup: func() {
-				sqlxMock.Mock.ExpectQuery("SELECT").WillReturnError(errors.New("error"))
-			},
-			expectErr:   true,
-			expectCount: 0,
-		},
-		{
-			name:   "Retrieve transactions",
-			userID: uuid.New(),
-			mockSetup: func() {
-				rows := sqlxmock.NewRows([]string{"broker.id", "broker.name", "broker.image_id", "id", "user_id", "date", "transaction_type", "asset", "quantity", "price", "price_unit", "fee"}).
-					AddRow(uuid.New(), "broker_name", uuid.New(), uuid.New(), uuid.New(), time.Now(), "type", "asset", 0, 0.0, 0.0, 0.0).
-					AddRow(uuid.New(), "broker_name", uuid.New(), uuid.New(), uuid.New(), time.Now(), "type", "asset", 0, 0.0, 0.0, 0.0)
-				sqlxMock.Mock.ExpectQuery("SELECT").WillReturnRows(rows)
-			},
-			expectErr:   false,
-			expectCount: 2,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.mockSetup()
-			transactions, err := repositories.R().GetAll(tt.userID)
-			if (err != nil) != tt.expectErr {
-				t.Errorf("GetAll() error = %v, expectErr %v", err, tt.expectErr)
-				return
-			}
-			if len(transactions) != tt.expectCount {
-				t.Errorf("GetAll() count = %v, expectCount %v", len(transactions), tt.expectCount)
 			}
 		})
 	}

@@ -70,6 +70,7 @@ func main() {
 // setupPostgresRepositories initializes the Postgres repositories for the microservice.
 func setupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
+	repositories.ReplaceAssetGlobals(repositories.NewPostgresAssetRepository(database.DB().Postgres().DB))
 }
 
 // serverHealthStatusIsHealthy indicates whether the server is healthy.

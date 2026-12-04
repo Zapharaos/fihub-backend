@@ -2,6 +2,12 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
@@ -13,6 +19,8 @@ import (
 	"net/http"
 )
 
+var errDateInvalid = errors.New("date-invalid")
+
 // CreateTransaction 	godoc
 //
 // @Id 					CreateTransaction
@@ -22,10 +30,11 @@ import (
 // @Tags 				Transactions
 // @Accept 				json
 // @Produce 			json
-// @Param 				transaction body 	models.TransactionInput true 	"transaction (json)"
+// @Param 				transaction body 	models.TransactionInput true 	"transaction (json, decimal amounts as strings, date RFC3339 UTC)"
 // @Security 			Bearer
 // @Success 			200 {object} 		models.Transaction 		"transaction"
-// @Failure 			400 {object} 		render.ErrorResponse 			"Bad PasswordRequest"
+// @Failure 			400 {object} 		render.ErrorResponse 			"Bad Request (asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
+// @Failure 			409 {object} 		render.ErrorResponse 			"Conflict (transaction-duplicate)"
 // @Failure 			401 {string} 		string 							"Permission denied"
 // @Failure 			500 {object} 		render.ErrorResponse 			"Internal Server Error"
 // @Router /api/v1/transaction [post]
@@ -58,16 +67,12 @@ func CreateTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Map TransactionInput to gRPC ValidateTransactionRequest
+	// Map TransactionInput to gRPC request (source is always "manual" through the REST API)
+	transactionInput.Source = models.SourceManual
+	transactionInput.ExternalID = nil
 	transactionRequest := &transactionpb.CreateTransactionRequest{
-		UserId:          userID,
-		BrokerId:        transactionInput.BrokerID.String(),
-		Date:            timestamppb.New(transactionInput.Date),
-		TransactionType: mappers.TransactionTypeToProto(transactionInput.Type),
-		Asset:           transactionInput.Asset,
-		Quantity:        transactionInput.Quantity,
-		Price:           transactionInput.Price,
-		Fee:             transactionInput.Fee,
+		UserId: userID,
+		Input:  mappers.TransactionInputToProto(transactionInput),
 	}
 
 	// Create the transaction
@@ -108,7 +113,7 @@ func CreateTransaction(w http.ResponseWriter, r *http.Request) {
 // @Param 			id path 		string true 				"transaction id"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.Transaction 	"transaction"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad PasswordRequest"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure 		404 {object} 	render.ErrorResponse 		"Not Found"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
@@ -173,10 +178,11 @@ func GetTransaction(w http.ResponseWriter, r *http.Request) {
 // @Accept 			json
 // @Produce 		json
 // @Param 			id path 		string true 				"transaction ID"
-// @Param 			transaction body models.Transaction true "transaction (json)"
+// @Param 			transaction body models.TransactionInput true "transaction (json, decimal amounts as strings, date RFC3339 UTC)"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.Transaction 	"transaction"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad PasswordRequest"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
+// @Failure 		409 {object} 	render.ErrorResponse 		"Conflict (transaction-duplicate)"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure			404	{object}	render.ErrorResponse		"Not Found"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
@@ -216,17 +222,13 @@ func UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Map TransactionInput to gRPC ValidateTransactionRequest
+	// Map TransactionInput to gRPC request (source and external_id are not modifiable through the REST API)
+	transactionInput.Source = models.SourceManual
+	transactionInput.ExternalID = nil
 	transactionRequest := &transactionpb.UpdateTransactionRequest{
-		TransactionId:   transactionID.String(),
-		UserId:          userID,
-		BrokerId:        transactionInput.BrokerID.String(),
-		Date:            timestamppb.New(transactionInput.Date),
-		TransactionType: mappers.TransactionTypeToProto(transactionInput.Type),
-		Asset:           transactionInput.Asset,
-		Quantity:        transactionInput.Quantity,
-		Price:           transactionInput.Price,
-		Fee:             transactionInput.Fee,
+		TransactionId: transactionID.String(),
+		UserId:        userID,
+		Input:         mappers.TransactionInputToProto(transactionInput),
 	}
 
 	// Create the transaction
@@ -267,7 +269,7 @@ func UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 // @Param 			id path 		string true 			"transaction ID"
 // @Security 		Bearer
 // @Success 		200 {array} 	string 					"Status OK"
-// @Failure 		400 {object} 	render.ErrorResponse 	"Bad PasswordRequest"
+// @Failure 		400 {object} 	render.ErrorResponse 	"Bad Request"
 // @Failure 		401 {string} 	string 					"Permission denied"
 // @Failure			404	{object}	render.ErrorResponse	"Not Found"
 // @Failure 		500 {object} 	render.ErrorResponse 	"Internal Server Error"
@@ -305,12 +307,23 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 //
 // @Id 				GetTransactions
 //
-// @Summary 		List all transactions
-// @Description 	Gets a list of all transactions.
+// @Summary 		List transactions
+// @Description 	Gets a page of the user's transactions, filtered, searched and sorted.
 // @Tags 			Transactions
 // @Produce 		json
+// @Param 			page 		query 	int 		false 	"page (default 1)"
+// @Param 			page_size 	query 	int 		false 	"page size (default 25, max 200)"
+// @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
+// @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable)" collectionFormat(multi)
+// @Param 			type 		query 	[]string 	false 	"transaction types (repeatable)" collectionFormat(multi)
+// @Param 			currency 	query 	string 		false 	"currency"
+// @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"
+// @Param 			to 			query 	string 		false 	"max date (RFC3339, inclusive)"
+// @Param 			search 		query 	string 		false 	"search on asset symbol/name and notes"
+// @Param 			sort 		query 	string 		false 	"date | -date (default) | price | -price | quantity | -quantity | asset | -asset"
 // @Security 		Bearer
-// @Success 		200 {array} 	models.Transaction 	"List of transactions"
+// @Success 		200 {object} 	models.TransactionPage 	"Page of transactions"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (page-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid)"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
 // @Router /api/v1/transaction [get]
@@ -323,14 +336,38 @@ func ListTransactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Parse the query parameters
+	request, err := parseTransactionsQuery(r, userID)
+	if err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+	if request.PageSize > models.MaxPageSize {
+		render.BadRequest(w, r, models.ErrPageInvalid)
+		return
+	}
+
 	// List transactions
-	response, err := clients.C().Transaction().ListTransactions(r.Context(), &transactionpb.ListTransactionsRequest{
-		UserId: userID,
-	})
+	response, err := clients.C().Transaction().ListTransactions(r.Context(), request)
 	if err != nil {
 		zap.L().Error("List transactions", zap.Error(err))
 		render.ErrorCodesCodeToHttpCode(w, r, err)
 		return
+	}
+
+	transactions, ok := withBrokers(w, r, response.GetTransactions())
+	if !ok {
+		return
+	}
+
+	render.JSON(w, r, models.NewPage(transactions, response.GetTotal(), int(response.GetPage()), int(response.GetPageSize())))
+}
+
+// withBrokers maps gRPC transactions to models and embeds their broker objects
+func withBrokers(w http.ResponseWriter, r *http.Request, protoTransactions []*transactionpb.Transaction) ([]models.Transaction, bool) {
+	transactions := mappers.TransactionsFromProto(protoTransactions)
+	if len(transactions) == 0 {
+		return transactions, true
 	}
 
 	// Retrieve broker objects
@@ -340,7 +377,7 @@ func ListTransactions(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		zap.L().Error("List brokers", zap.Error(err))
 		render.ErrorCodesCodeToHttpCode(w, r, err)
-		return
+		return nil, false
 	}
 
 	// Create a map of brokers indexed by broker ID for faster lookup
@@ -350,13 +387,74 @@ func ListTransactions(w http.ResponseWriter, r *http.Request) {
 		brokersMap[broker.ID.String()] = broker
 	}
 
-	// Map gRPC response to Transaction array
-	t := make([]models.Transaction, len(response.Transactions))
-	for i, protogenTransaction := range response.Transactions {
-		transaction := mappers.TransactionFromProto(protogenTransaction)
-		transaction.Broker = brokersMap[transaction.Broker.ID.String()]
-		t[i] = transaction
+	for i := range transactions {
+		if broker, found := brokersMap[transactions[i].BrokerID.String()]; found {
+			transactions[i].Broker = broker
+		}
+	}
+	return transactions, true
+}
+
+// parseTransactionsQuery parses the list/export query parameters into a gRPC request
+func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.ListTransactionsRequest, error) {
+	query := r.URL.Query()
+	request := &transactionpb.ListTransactionsRequest{
+		UserId:    userID,
+		BrokerIds: query["broker_id"],
+		AssetIds:  query["asset_id"],
+		Currency:  query.Get("currency"),
+		Search:    query.Get("search"),
+		Sort:      query.Get("sort"),
 	}
 
-	render.JSON(w, r, t)
+	page, err := parseQueryInt(query.Get("page"))
+	if err != nil || page < 0 {
+		return nil, models.ErrPageInvalid
+	}
+	pageSize, err := parseQueryInt(query.Get("page_size"))
+	if err != nil || pageSize < 0 {
+		return nil, models.ErrPageInvalid
+	}
+	request.Page = int32(page)
+	request.PageSize = int32(pageSize)
+
+	if request.Sort != "" && !models.IsValidTransactionSort(request.Sort) {
+		return nil, models.ErrSortInvalid
+	}
+
+	for _, value := range query["type"] {
+		t := models.TransactionType(strings.ToUpper(value))
+		if ok, err := t.IsValid(); !ok {
+			return nil, err
+		}
+		request.Types = append(request.Types, mappers.TransactionTypeToProto(t))
+	}
+
+	for key, target := range map[string]**timestamppb.Timestamp{"from": &request.From, "to": &request.To} {
+		if value := query.Get(key); value != "" {
+			date, err := time.Parse(time.RFC3339, value)
+			if err != nil {
+				return nil, errDateInvalid
+			}
+			if key == "to" && date.Nanosecond() == 0 {
+				// "to" is inclusive: include the whole last second (e.g. 23:59:59Z)
+				date = date.Add(time.Second - time.Nanosecond)
+			}
+			*target = timestamppb.New(date.UTC())
+		}
+	}
+
+	return request, nil
+}
+
+// parseQueryInt parses an optional integer query parameter (0 when empty)
+func parseQueryInt(value string) (int, error) {
+	if value == "" {
+		return 0, nil
+	}
+	result, err := strconv.Atoi(value)
+	if err != nil || result > math.MaxInt32 {
+		return 0, models.ErrPageInvalid
+	}
+	return result, nil
 }

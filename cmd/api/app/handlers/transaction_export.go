@@ -1,0 +1,187 @@
+package handlers
+
+import (
+	"net/http"
+	"os"
+	"strconv"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
+	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/go-spit"
+	"go.uber.org/zap"
+)
+
+const (
+	exportFormatCSV  = "csv"
+	exportFormatXLSX = "xlsx"
+	// HeaderExportTruncated is set to "true" when the export was limited to models.MaxExportRows rows
+	HeaderExportTruncated = "X-Export-Truncated"
+)
+
+var exportContentTypes = map[string]string{
+	exportFormatCSV:  "text/csv; charset=utf-8",
+	exportFormatXLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+// transactionExportColumns are the exported columns, in order
+var transactionExportColumns = spit.Columns{
+	spit.NewColumn("date", "date"),
+	spit.NewColumn("type", "type"),
+	spit.NewColumn("broker", "broker"),
+	spit.NewColumn("asset_symbol", "asset symbol"),
+	spit.NewColumn("asset_name", "asset name"),
+	spit.NewColumn("isin", "isin"),
+	spit.NewColumn("quantity", "quantity"),
+	spit.NewColumn("price_unit", "price_unit"),
+	spit.NewColumn("price", "price"),
+	spit.NewColumn("currency", "currency"),
+	spit.NewColumn("fee", "fee"),
+	spit.NewColumn("fee_currency", "fee_currency"),
+	spit.NewColumn("source", "source"),
+	spit.NewColumn("notes", "notes"),
+}
+
+// ExportTransactions godoc
+//
+// @Id 				ExportTransactions
+//
+// @Summary 		Export transactions
+// @Description 	Exports the user's transactions (same filters as the list, max 50 000 rows) as a CSV or XLSX file.
+// @Description 	When more rows match, the export is truncated and the X-Export-Truncated header is set to true.
+// @Tags 			Transactions
+// @Produce 		text/csv
+// @Produce 		application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+// @Param 			format 		query 	string 		true 	"csv | xlsx"
+// @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
+// @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable)" collectionFormat(multi)
+// @Param 			type 		query 	[]string 	false 	"transaction types (repeatable)" collectionFormat(multi)
+// @Param 			currency 	query 	string 		false 	"currency"
+// @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"
+// @Param 			to 			query 	string 		false 	"max date (RFC3339, inclusive)"
+// @Param 			search 		query 	string 		false 	"search on asset symbol/name and notes"
+// @Param 			sort 		query 	string 		false 	"date | -date (default) | price | -price | quantity | -quantity | asset | -asset"
+// @Security 		Bearer
+// @Success 		200 {file} 		file 						"transactions-YYYYMMDD.csv|xlsx"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (format-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid)"
+// @Failure 		401 {string} 	string 						"Permission denied"
+// @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
+// @Router /api/v1/transaction/export [get]
+func ExportTransactions(w http.ResponseWriter, r *http.Request) {
+
+	// Get the authenticated user from the context
+	userID, ok := U().GetUserIDFromContext(r)
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	format := r.URL.Query().Get("format")
+	contentType, ok := exportContentTypes[format]
+	if !ok {
+		render.BadRequest(w, r, models.ErrFormatInvalid)
+		return
+	}
+
+	// Parse the filters (pagination is ignored: the first MaxExportRows rows are exported)
+	request, err := parseTransactionsQuery(r, userID)
+	if err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+	request.Page = 1
+	request.PageSize = models.MaxExportRows
+
+	response, err := clients.C().Transaction().ListTransactions(r.Context(), request)
+	if err != nil {
+		zap.L().Error("List transactions", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+
+	transactions, ok := withBrokers(w, r, response.GetTransactions())
+	if !ok {
+		return
+	}
+
+	content, err := buildTransactionsExport(transactions, format)
+	if err != nil {
+		render.Error(w, r, err, "Export transactions")
+		return
+	}
+
+	filename := "transactions-" + time.Now().UTC().Format("20060102") + "." + format
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+	if response.GetTotal() > int64(len(transactions)) {
+		w.Header().Set(HeaderExportTruncated, "true")
+	}
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(content); err != nil {
+		zap.L().Warn("Write export", zap.Error(err))
+	}
+}
+
+// buildTransactionsExport generates the export file with go-spit and returns its content
+func buildTransactionsExport(transactions []models.Transaction, format string) ([]byte, error) {
+	data := make(spit.DataSlice, len(transactions))
+	for i, t := range transactions {
+		row := spit.Data{
+			"date":         t.Date.UTC().Format(time.RFC3339),
+			"type":         string(t.Type),
+			"broker":       t.Broker.Name,
+			"asset_symbol": t.Asset.Symbol,
+			"asset_name":   t.Asset.Name,
+			"isin":         stringOrEmpty(t.Asset.ISIN),
+			"currency":     t.Currency,
+			"fee_currency": t.FeeCurrency,
+			"source":       string(t.Source),
+			"notes":        stringOrEmpty(t.Notes),
+		}
+		// CSV keeps the exact decimal representation, XLSX uses numeric cells
+		if format == exportFormatXLSX {
+			row["quantity"] = t.Quantity.InexactFloat64()
+			row["price_unit"] = t.PriceUnit.InexactFloat64()
+			row["price"] = t.Price.InexactFloat64()
+			row["fee"] = t.Fee.InexactFloat64()
+		} else {
+			row["quantity"] = t.Quantity.String()
+			row["price_unit"] = t.PriceUnit.String()
+			row["price"] = t.Price.String()
+			row["fee"] = t.Fee.String()
+		}
+		data[i] = row
+	}
+
+	table := spit.NewTable(data, transactionExportColumns, true)
+	params := spit.FileWriteParams{Filename: "transactions", UseTempFile: true}
+
+	var (
+		result *spit.FileWriteResult
+		err    error
+	)
+	if format == exportFormatXLSX {
+		result, err = spit.ExportXLSX(spit.NewSpreadsheetExcelize("Transactions", table), params)
+	} else {
+		result, err = spit.ExportCSV(",", table, params)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if removeErr := os.Remove(result.Filepath); removeErr != nil {
+			zap.L().Warn("Remove export file", zap.String("path", result.Filepath), zap.Error(removeErr))
+		}
+	}()
+
+	return os.ReadFile(result.Filepath)
+}
+
+func stringOrEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}

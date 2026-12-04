@@ -13,6 +13,7 @@ var (
 	TitleInternalServerError = "Internal Server Error - Please contact the administrator."
 	TitleBadRequest          = "Bad Request - Please check your request."
 	TitleNotFound            = "Not Found - The requested resource was not found."
+	TitleConflict            = "Conflict - The request conflicts with the current state of the resource."
 )
 
 type ErrorResponse struct {
@@ -84,6 +85,17 @@ func NotFound(w http.ResponseWriter, r *http.Request, err error) {
 	JSON(w, r, resp)
 }
 
+// Conflict returns an HTTP status 409 with a specific error message
+func Conflict(w http.ResponseWriter, r *http.Request, err error) {
+	resp := ErrorResponse{Title: TitleConflict}
+	if err != nil {
+		zap.L().Debug("Conflict", zap.Error(err))
+		resp.Message = err.Error()
+	}
+	w.WriteHeader(http.StatusConflict)
+	JSON(w, r, resp)
+}
+
 // Count returns an HTTP status 200 with a JSON object containing the count (CountResponse)
 func Count(w http.ResponseWriter, r *http.Request, count int64) {
 	JSON(w, r, CountResponse{Count: count})
@@ -98,6 +110,9 @@ func ErrorCodesCodeToHttpCode(w http.ResponseWriter, r *http.Request, err error)
 			return
 		case codes.AlreadyExists:
 			BadRequest(w, r, errors.New(s.Message()))
+			return
+		case codes.Aborted:
+			Conflict(w, r, errors.New(s.Message()))
 			return
 		case codes.InvalidArgument:
 			BadRequest(w, r, errors.New(s.Message()))
