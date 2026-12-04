@@ -31,6 +31,9 @@ COPY . .
 WORKDIR /app/cmd/api
 RUN go build -v -o api
 
+# Writable temporary directory for the scratch image (go-spit writes exports to a temp file)
+RUN mkdir -m 1777 /tmp-scratch
+
 FROM scratch AS production
 # Start a new ligthwheight stage from scratch
 
@@ -38,6 +41,9 @@ WORKDIR /
 
 # Copy the binary from the build stage
 COPY --from=build-production /app/cmd/api/api /api
+
+# Provide /tmp (absent from scratch) for temporary files
+COPY --from=build-production /tmp-scratch /tmp
 
 # Copy config files from the build stage
 COPY --from=build-production /app/config /config

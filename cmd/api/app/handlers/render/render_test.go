@@ -3,6 +3,7 @@ package render
 import (
 	"encoding/json"
 	"errors"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,6 +19,7 @@ func TestError(t *testing.T) {
 		name          string
 		err           error
 		message       string
+		production    bool
 		expectMessage string
 	}{
 		{
@@ -37,6 +39,13 @@ func TestError(t *testing.T) {
 			message:       "test message",
 			expectMessage: "test message: test error",
 		},
+		{
+			name:          "details hidden in production",
+			err:           errors.New("open /tmp/x: no such file"),
+			message:       "test message",
+			production:    true,
+			expectMessage: "",
+		},
 	}
 
 	// Run the tests
@@ -45,6 +54,11 @@ func TestError(t *testing.T) {
 			// Create a new recorder
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest("GET", "/", nil)
+
+			if tt.production {
+				viper.Set("APP_ENV", "production")
+				defer viper.Set("APP_ENV", "")
+			}
 
 			// Call the function
 			Error(w, r, tt.err, tt.message)
