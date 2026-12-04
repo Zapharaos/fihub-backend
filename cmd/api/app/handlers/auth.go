@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/authcookie"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
@@ -54,7 +55,23 @@ func GetToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Browser clients authenticate with the HttpOnly cookie; the token is still returned for API clients.
+	authcookie.Set(w, response.Token)
 	render.JSON(w, r, response.Token)
+}
+
+// Logout godoc
+//
+//	@Id				Logout
+//
+//	@Summary		Log out
+//	@Description	Clears the authentication cookie.
+//	@Tags			Auth
+//	@Success		204	"No Content"
+//	@Router			/api/v1/auth/logout [post]
+func Logout(w http.ResponseWriter, r *http.Request) {
+	authcookie.Clear(w)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func generateOTP(w http.ResponseWriter, r *http.Request, purpose authpb.OtpPurpose) {

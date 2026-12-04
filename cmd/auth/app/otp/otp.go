@@ -3,6 +3,7 @@ package otp
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"errors"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/internal/utils"
@@ -45,7 +46,7 @@ func hash(value string) []byte {
 func compareInputWithHash(input string, hashed string) bool {
 	// Hash the input
 	hashedInput := hash(input)
-	return string(hashedInput) == hashed
+	return subtle.ConstantTimeCompare(hashedInput, []byte(hashed)) == 1
 }
 
 func Generate() (string, []byte) {

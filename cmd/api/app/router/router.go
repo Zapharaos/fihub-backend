@@ -9,9 +9,47 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
 	"github.com/spf13/viper"
+	"net"
+	"net/http"
 	"strings"
 	"time"
 )
+
+// maxRequestBodySize limits the size of incoming request bodies (broker images included).
+const maxRequestBodySize = 10 << 20 // 10 MiB
+
+// securityHeaders sets HTTP security headers on every response.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		if r.TLS != nil {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// clientIPKey keys rate limiting off the client IP resolved by the ClientIPFrom* middleware.
+func clientIPKey(r *http.Request) (string, error) {
+	if ip := mw.GetClientIP(r.Context()); ip != "" {
+		return ip, nil
+	}
+	// Fallback: TCP peer address (not spoofable)
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr, nil
+	}
+	return host, nil
+}
+
+// limitByClientIP rate limits requests per resolved client IP.
+func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Handler) http.Handler {
+	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
+}
 
 // New Sets up the api's router
 func New(config server.Config) *chi.Mux {
@@ -21,19 +59,27 @@ func New(config server.Config) *chi.Mux {
 
 	// Setup router
 	r.Use(mw.RequestID)
-	r.Use(mw.RealIP)
+	// Resolve the client IP with an explicit trust model: X-Forwarded-For is only honoured for the
+	// configured number of trusted proxies, otherwise the TCP remote address is used (not spoofable).
+	if config.TrustedProxies > 0 {
+		r.Use(mw.ClientIPFromXFFTrustedProxies(config.TrustedProxies))
+	} else {
+		r.Use(mw.ClientIPFromRemoteAddr)
+	}
 	r.Use(mw.Logger)
 	r.Use(mw.Recoverer)
+	r.Use(securityHeaders)
+	r.Use(mw.RequestSize(maxRequestBodySize))
 
 	// CORS
 	if config.CORS {
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins:   strings.Split(config.AllowOrigin, ","),
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
 			ExposedHeaders:   []string{"Link"},
-			AllowCredentials: false,
-			MaxAge:           300, // Maximum value not ignored by any of major browsers
+			AllowCredentials: true, // required by the HttpOnly authentication cookie
+			MaxAge:           300,  // Maximum value not ignored by any of major browsers
 		}))
 	}
 
@@ -55,8 +101,17 @@ func New(config server.Config) *chi.Mux {
 		// Authentication
 		r.Route("/auth", func(r chi.Router) {
 
-			// Token
-			r.Post("/token", handlers.GetToken)
+			// Token : rate limited to mitigate credentials brute force
+			loginRateLimit := viper.GetInt("LOGIN_RATE_LIMIT")
+			if loginRateLimit == 0 {
+				loginRateLimit = 10
+			}
+			loginRateWindow := viper.GetDuration("LOGIN_RATE_WINDOW")
+			if loginRateWindow == 0 {
+				loginRateWindow = 1 * time.Minute
+			}
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
+			r.Post("/logout", handlers.Logout)
 
 			// User registration
 			r.Route("/register", func(r chi.Router) {
@@ -75,8 +130,8 @@ func New(config server.Config) *chi.Mux {
 					otpInputAttemptWindow = 1 * time.Hour
 				}
 
-				r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateSignupOTP)
-				r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateSignupOTP)
+				r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateSignupOTP)
+				r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateSignupOTP)
 				r.Post("/", handlers.RegisterUser)
 			})
 
@@ -100,8 +155,8 @@ func New(config server.Config) *chi.Mux {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
-					r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
 					r.Put("/", handlers.ResetForgottenPassword)
 				})
 			})
@@ -147,8 +202,8 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
-					r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
 					r.Put("/", handlers.SubmitChangePassword)
 				})
 			})

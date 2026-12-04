@@ -48,7 +48,7 @@ func (r PostgresRepository) Create(transactionInput models.TransactionInput) (uu
 	if err != nil {
 		return uuid.Nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	// Retrieve the created transaction ID
 	var id uuid.UUID
@@ -80,7 +80,7 @@ func (r PostgresRepository) Get(transactionID uuid.UUID) (models.Transaction, bo
 	if err != nil {
 		return models.Transaction{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.Transaction](rows)
 }
@@ -168,7 +168,7 @@ func (r PostgresRepository) Exists(transactionID uuid.UUID, userID uuid.UUID) (b
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
@@ -191,7 +191,7 @@ func (r PostgresRepository) GetAll(userID uuid.UUID) ([]models.Transaction, erro
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Transaction](rows)
 }

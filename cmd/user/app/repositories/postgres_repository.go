@@ -76,7 +76,7 @@ func (r *PostgresRepository) Get(userID uuid.UUID) (models.User, bool, error) {
 	if err != nil {
 		return models.User{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.User](rows)
 }
@@ -97,7 +97,7 @@ func (r *PostgresRepository) GetByEmail(email string) (models.User, bool, error)
 	if err != nil {
 		return models.User{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.User](rows)
 }
@@ -117,7 +117,7 @@ func (r *PostgresRepository) Exists(email string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
@@ -137,7 +137,7 @@ func (r *PostgresRepository) Authenticate(email string, password string) (models
 	if err != nil {
 		return models.User{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	// Retrieve User
 	userWithPassword, ok, err := utils.ScanFirstStruct[models.UserWithPassword](rows)
@@ -236,7 +236,7 @@ func (r *PostgresRepository) List() (models.Users, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.User](rows)
 }

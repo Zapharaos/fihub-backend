@@ -1,10 +1,10 @@
+# Only the API gateway is published on the host. Databases and gRPC microservices are
+# reachable exclusively through the internal "backend" network (they trust propagated user IDs).
 services:
 
   postgres:
     image: postgres:latest
     restart: unless-stopped
-    ports:
-      - "5432:5432"
     env_file:
       - .env
     volumes:
@@ -15,8 +15,8 @@ services:
   redis:
     image: redis:latest
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Require a password (FIHUB_REDIS_PASSWORD from .env, also used by the auth service)
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$FIHUB_REDIS_PASSWORD\""]
     env_file:
       - .env
     volumes:
@@ -47,12 +47,26 @@ services:
       dockerfile: cmd/health/Dockerfile
       target: production
     restart: unless-stopped
-    ports:
-      - "50001:50001"
     env_file:
       - .env
     depends_on:
       - api
+    volumes:
+      - ./:/app
+    networks:
+      - backend
+
+  auth:
+    build:
+      context: .
+      dockerfile: cmd/auth/Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - user
     volumes:
       - ./:/app
     networks:
@@ -64,8 +78,6 @@ services:
       dockerfile: cmd/user/Dockerfile
       target: production
     restart: unless-stopped
-    ports:
-      - "50002:50002"
     env_file:
       - .env
     depends_on:
@@ -81,8 +93,6 @@ services:
       dockerfile: cmd/security/Dockerfile
       target: production
     restart: unless-stopped
-    ports:
-      - "50004:50004"
     env_file:
       - .env
     depends_on:
@@ -98,8 +108,6 @@ services:
       dockerfile: cmd/broker/Dockerfile
       target: production
     restart: unless-stopped
-    ports:
-      - "50005:50005"
     env_file:
       - .env
     depends_on:
@@ -115,8 +123,6 @@ services:
       dockerfile: cmd/transaction/Dockerfile
       target: production
     restart: unless-stopped
-    ports:
-      - "50006:50006"
     env_file:
       - .env
     depends_on:

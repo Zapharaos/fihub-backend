@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 )
 
 // InitPostgres init the postgres database.
@@ -26,6 +27,11 @@ func InitPostgres() bool {
 
 // InitRedis init the redis database.
 func InitRedis() bool {
+	// Redis stores OTP hashes and requests: it must be password protected in production
+	if viper.GetString("APP_ENV") == "production" && viper.GetString("REDIS_PASSWORD") == "" {
+		zap.L().Fatal("REDIS_PASSWORD must be set in production")
+	}
+
 	// Connect to Redis
 	redis := database.NewRedisDB()
 

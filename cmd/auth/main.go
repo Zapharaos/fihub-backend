@@ -12,7 +12,6 @@ import (
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"golang.org/x/text/language"
-	"google.golang.org/grpc"
 	"time"
 )
 
@@ -54,7 +53,7 @@ func main() {
 	userClient := userpb.NewUserServiceClient(userConn)
 
 	// Register gRPC service
-	s := grpc.NewServer()
+	s := grpcutil.NewServer()
 	authpb.RegisterAuthServiceServer(s, service.NewAuthService(userClient))
 
 	// Setup Database

@@ -23,7 +23,7 @@ func (s *Sqlx) CreateFullTestSqlx(t *testing.T) {
 
 // CleanTestSqlx Clean the test suite
 func (s *Sqlx) CleanTestSqlx() {
-	s.DB.Close()
+	_ = s.DB.Close()
 }
 
 func (s *Sqlx) MockQuery(rows *sqlxmock.Rows) (*sqlx.Rows, error) {

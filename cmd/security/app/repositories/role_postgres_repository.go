@@ -106,7 +106,7 @@ func (r *RolePostgresRepository) Get(roleUUID uuid.UUID) (models.Role, bool, err
 	if err != nil {
 		return models.Role{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.Role](rows)
 }
@@ -126,7 +126,7 @@ func (r *RolePostgresRepository) GetByName(name string) (models.Role, bool, erro
 	if err != nil {
 		return models.Role{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.Role](rows)
 }
@@ -148,7 +148,7 @@ func (r *RolePostgresRepository) GetWithPermissions(uuid uuid.UUID) (models.Role
 	if err != nil {
 		return models.RoleWithPermissions{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirst(rows, r.ScanWithPermissions)
 }
@@ -253,7 +253,7 @@ func (r *RolePostgresRepository) List() (models.Roles, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Role](rows)
 }
@@ -274,7 +274,7 @@ func (r *RolePostgresRepository) ListByUserId(userUUID uuid.UUID) (models.Roles,
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Role](rows)
 }
@@ -293,7 +293,7 @@ func (r *RolePostgresRepository) ListWithPermissions() (models.RolesWithPermissi
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return r.ScanAllWithPermissions(rows)
 }
@@ -316,7 +316,7 @@ func (r *RolePostgresRepository) ListWithPermissionsByUserId(userUUID uuid.UUID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return r.ScanAllWithPermissions(rows)
 }
@@ -477,7 +477,7 @@ func (r *RolePostgresRepository) ListUsersByRoleId(roleUUID uuid.UUID) ([]string
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAll(rows, utils.ScanString)
 }
@@ -493,7 +493,7 @@ func (r *RolePostgresRepository) ListUsers() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAll(rows, utils.ScanString)
 }
@@ -576,7 +576,7 @@ func (r *RolePostgresRepository) ListPermissionsByRoleId(roleUUID uuid.UUID) (mo
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Permission](rows)
 }
@@ -598,7 +598,7 @@ func (r *RolePostgresRepository) ListPermissionsByUserId(userUUID uuid.UUID) (mo
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Permission](rows)
 }

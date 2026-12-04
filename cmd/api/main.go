@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -65,10 +66,24 @@ func main() {
 
 	// Auth configuration
 	authConfig := server.Config{
-		CORS:        viper.GetBool("HTTP_SERVER_API_ENABLE_CORS"),
-		Security:    viper.GetBool("HTTP_SERVER_API_ENABLE_SECURITY"),
-		GatewayMode: viper.GetBool("HTTP_SERVER_API_ENABLE_GATEWAY_MODE"),
-		AllowOrigin: viper.GetString("CORS_ALLOWED_ORIGIN"),
+		CORS:           viper.GetBool("HTTP_SERVER_API_ENABLE_CORS"),
+		Security:       viper.GetBool("HTTP_SERVER_API_ENABLE_SECURITY"),
+		GatewayMode:    viper.GetBool("HTTP_SERVER_API_ENABLE_GATEWAY_MODE"),
+		AllowOrigin:    viper.GetString("CORS_ALLOWED_ORIGIN"),
+		TrustedProxies: viper.GetInt("HTTP_SERVER_API_TRUSTED_PROXIES"),
+	}
+
+	// Credentialed CORS (authentication cookie) must never allow wildcard origins
+	if authConfig.CORS && strings.Contains(authConfig.AllowOrigin, "*") {
+		if viper.GetString("APP_ENV") == "production" {
+			zap.L().Fatal("CORS_ALLOWED_ORIGIN must list explicit origins (no wildcard) in production")
+		}
+		zap.L().Warn("CORS_ALLOWED_ORIGIN contains a wildcard: any matching origin can send credentialed requests")
+	}
+
+	// Refuse insecure authentication settings in production
+	if viper.GetString("APP_ENV") == "production" && (!authConfig.Security || authConfig.GatewayMode) {
+		zap.L().Fatal("HTTP_SERVER_API_ENABLE_SECURITY must be true and HTTP_SERVER_API_ENABLE_GATEWAY_MODE false in production")
 	}
 
 	// Create api

@@ -138,7 +138,7 @@ func isValidFile(filePath string) bool {
 	if err != nil {
 		return false
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	return true
 }

@@ -16,6 +16,12 @@ LOGGER_LEVEL = "debug"
 # Default value: "en"
 DEFAULT_LANGUAGE = "en"
 
+# Secret used to sign JWT tokens (HS256), at least 32 bytes
+# REQUIRED in production: provide it through the FIHUB_JWT_SIGNING_KEY environment variable (.env), never commit it
+# Generate one with: openssl rand -base64 48
+# Default value: "" (a development key is used outside production)
+JWT_SIGNING_KEY = ""
+
 # Specify the port for the Auth microservice
 # This port is used to run the gRPC AuthService
 # Default value: "50003"
@@ -38,6 +44,8 @@ REDIS_PORT = "6379"
 
 # Specify the Redis password
 # Used to authenticate with the Redis database
+# REQUIRED in production: provide it through the FIHUB_REDIS_PASSWORD environment variable (.env).
+# The docker-compose Redis service uses the same variable for --requirepass.
 # Default value: ""
 REDIS_PASSWORD = ""
 
@@ -114,3 +122,8 @@ SENDGRID_SENDER_NAME = "Fihub"
 # Specify the sender email address for emails sent via SendGrid
 # Default value: "contact@fihub.com"
 SENDGRID_SENDER_EMAIL = "contact@fihub.com"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""

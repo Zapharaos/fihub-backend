@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"errors"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/authcookie"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/server"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
@@ -158,24 +159,11 @@ func TestExtractToken(t *testing.T) {
 		queryToken  string
 		want        string
 	}{
-		{
-			name:        "token in header",
-			headerToken: "header-token",
-			queryToken:  "query-token",
-			want:        "header-token",
-		},
-		{
-			name:        "token in query only",
-			headerToken: "",
-			queryToken:  "query-token",
-			want:        "query-token",
-		},
-		{
-			name:        "no token",
-			headerToken: "",
-			queryToken:  "",
-			want:        "",
-		},
+		{name: "raw token in header", headerToken: "header-token", want: "header-token"},
+		{name: "bearer token in header", headerToken: "Bearer header-token", want: "header-token"},
+		{name: "lowercase bearer", headerToken: "bearer header-token", want: "header-token"},
+		{name: "token in query is ignored", queryToken: "query-token", want: ""},
+		{name: "no token", want: ""},
 	}
 
 	for _, tt := range tests {
@@ -193,4 +181,24 @@ func TestExtractToken(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestAuthMiddlewareCookieCSRF(t *testing.T) {
+	mw := AuthMiddleware(server.Config{Security: true})
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	// Cookie-authenticated state-changing request without the anti-CSRF header is rejected
+	req := httptest.NewRequest(http.MethodPost, "/test", nil)
+	req.AddCookie(&http.Cookie{Name: authcookie.Name, Value: "token"})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+
+	// No credentials at all
+	req = httptest.NewRequest(http.MethodGet, "/test", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }

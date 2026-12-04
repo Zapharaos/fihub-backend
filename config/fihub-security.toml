@@ -53,3 +53,8 @@ POSTGRES_MAX_IDLE_CONNS = "30"
 # Expressed as a Golang duration
 # Default value: "15m"
 POSTGRES_MAX_IDLE_TIME = "15m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""

@@ -45,6 +45,11 @@ This project is using Docker. Get started [here](https://www.docker.com/get-star
 - Create a `.env` file to override any variables from `config/fihub-backend.toml` that you need.
 - Please note that each variable you wish to override must have the `FIHUB_` prefix.
 - Don't forget to override the `FIHUB_APP_ENV` variable to `development`.
+- In production, the following secrets are **required** (services refuse to start otherwise), each at least 32 bytes (e.g. `openssl rand -base64 48`):
+  - `FIHUB_JWT_SIGNING_KEY`: JWT signing key (auth service). Must be stable and shared by every auth instance.
+  - `FIHUB_INTERNAL_SERVICE_TOKEN`: shared secret authenticating gRPC calls between microservices (same value for every service).
+- Behind trusted reverse proxies, set `FIHUB_HTTP_SERVER_API_TRUSTED_PROXIES` to their number so rate limiting uses the real client IP.
+- Set `FIHUB_CORS_ALLOWED_ORIGIN` to your UI origin(s).
 
 #### Build
 
