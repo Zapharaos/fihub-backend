@@ -1,11 +1,37 @@
 package repositories
 
 import (
+	"strings"
+
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/internal/utils"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 )
+
+// transactionSelect selects a transaction with its embedded broker and asset
+const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.asset_id, t.date, t.transaction_type,
+       t.quantity, t.price, t.price_unit, t.currency, t.fee, t.fee_currency,
+       t.source, t.external_id, t.notes, t.created_at, t.updated_at,
+       b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled",
+       a.id AS "asset.id", a.symbol AS "asset.symbol", a.name AS "asset.name", a.type AS "asset.type",
+       a.isin AS "asset.isin", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at"
+FROM transactions AS t
+JOIN brokers AS b ON t.broker_id = b.id
+JOIN assets AS a ON t.asset_id = a.id`
+
+// transactionSortSQL is the whitelist of ORDER BY clauses (keys validated by models.IsValidTransactionSort)
+var transactionSortSQL = map[string]string{
+	"date":      "t.date ASC, t.id ASC",
+	"-date":     "t.date DESC, t.id DESC",
+	"price":     "t.price ASC, t.date DESC, t.id DESC",
+	"-price":    "t.price DESC, t.date DESC, t.id DESC",
+	"quantity":  "t.quantity ASC, t.date DESC, t.id DESC",
+	"-quantity": "t.quantity DESC, t.date DESC, t.id DESC",
+	"asset":     "a.symbol ASC, t.date DESC, t.id DESC",
+	"-asset":    "a.symbol DESC, t.date DESC, t.id DESC",
+}
 
 // PostgresRepository is a postgres interface for Repository
 type PostgresRepository struct {
@@ -21,62 +47,39 @@ func NewPostgresRepository(dbClient *sqlx.DB) Repository {
 	return repo
 }
 
-// Create use to create a Transaction
-func (r PostgresRepository) Create(transactionInput models.TransactionInput) (uuid.UUID, error) {
+// mapWriteError converts postgres constraint violations into business errors
+func mapTransactionWriteError(err error) error {
+	switch {
+	case isPgError(err, pgUniqueViolation):
+		return models.ErrTransactionDup
+	case isPgError(err, pgForeignKeyViolation):
+		return models.ErrAssetInvalid
+	}
+	return err
+}
 
-	// Prepare query
-	query := `INSERT INTO transactions (id, user_id, broker_id, date, transaction_type, asset, quantity, price, price_unit, fee)
-			  VALUES (:id, :user_id, :broker_id, :date, :transaction_type, :asset, :quantity, :price, :price_unit, :fee)
+// Create use to create a Transaction
+func (r PostgresRepository) Create(input models.TransactionInput) (uuid.UUID, error) {
+	query := `INSERT INTO transactions (id, user_id, broker_id, asset_id, date, transaction_type, quantity, price,
+                          price_unit, currency, fee, fee_currency, source, external_id, notes)
+			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 			  RETURNING id`
 
-	// Create parameter map
-	params := map[string]interface{}{
-		"id":               uuid.New(),
-		"user_id":          transactionInput.UserID,
-		"broker_id":        transactionInput.BrokerID,
-		"date":             transactionInput.Date,
-		"transaction_type": transactionInput.Type,
-		"asset":            transactionInput.Asset,
-		"quantity":         transactionInput.Quantity,
-		"price":            transactionInput.Price,
-		"price_unit":       transactionInput.PriceUnit,
-		"fee":              transactionInput.Fee,
-	}
-
-	// Execute query
-	rows, err := r.conn.NamedQuery(query, params)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	// Retrieve the created transaction ID
 	var id uuid.UUID
-	if rows.Next() {
-		if err := rows.Scan(&id); err != nil {
-			return uuid.Nil, err
-		}
-		return id, nil
+	err := r.conn.QueryRowx(query,
+		uuid.New(), input.UserID, input.BrokerID, input.AssetID, input.Date.UTC(), input.Type,
+		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
+		input.Source, input.ExternalID, input.Notes,
+	).Scan(&id)
+	if err != nil {
+		return uuid.Nil, mapTransactionWriteError(err)
 	}
-
 	return id, nil
 }
 
 // Get use to retrieve a Transaction by its id
 func (r PostgresRepository) Get(transactionID uuid.UUID) (models.Transaction, bool, error) {
-
-	// Prepare query
-	query := `SELECT b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id",
-       			t.id, t.user_id, t.date, t.transaction_type, t.asset, t.quantity, t.price, t.price_unit, t.fee
-			  FROM transactions as t
-			  JOIN brokers as b ON t.broker_id = b.id
-			  WHERE t.id = :id`
-	params := map[string]interface{}{
-		"id": transactionID,
-	}
-
-	// Execute query
-	rows, err := r.conn.NamedQuery(query, params)
+	rows, err := r.conn.Queryx(transactionSelect+` WHERE t.id = $1`, transactionID)
 	if err != nil {
 		return models.Transaction{}, false, err
 	}
@@ -85,35 +88,30 @@ func (r PostgresRepository) Get(transactionID uuid.UUID) (models.Transaction, bo
 	return utils.ScanFirstStruct[models.Transaction](rows)
 }
 
-// Update use to update a Transaction
-func (r PostgresRepository) Update(transactionInput models.TransactionInput) error {
-	// Prepare query
+// Update use to update a Transaction (source and external_id are not modified)
+func (r PostgresRepository) Update(input models.TransactionInput) error {
 	query := `UPDATE transactions
-			  SET broker_id = :broker_id,
-			      date = :date,
-				  transaction_type = :transaction_type,
-				  asset = :asset,
-				  quantity = :quantity,
-				  price = :price,
-				  price_unit = :price_unit,
-				  fee = :fee
-			  WHERE id = :id`
-	params := map[string]interface{}{
-		"id":               transactionInput.ID,
-		"broker_id":        transactionInput.BrokerID,
-		"date":             transactionInput.Date,
-		"transaction_type": transactionInput.Type,
-		"asset":            transactionInput.Asset,
-		"quantity":         transactionInput.Quantity,
-		"price":            transactionInput.Price,
-		"price_unit":       transactionInput.PriceUnit,
-		"fee":              transactionInput.Fee,
-	}
+			  SET broker_id = $2,
+			      asset_id = $3,
+			      date = $4,
+			      transaction_type = $5,
+			      quantity = $6,
+			      price = $7,
+			      price_unit = $8,
+			      currency = $9,
+			      fee = $10,
+			      fee_currency = $11,
+			      notes = $12,
+			      updated_at = NOW()
+			  WHERE id = $1`
 
-	// Execute query
-	result, err := r.conn.NamedExec(query, params)
+	result, err := r.conn.Exec(query,
+		input.ID, input.BrokerID, input.AssetID, input.Date.UTC(), input.Type,
+		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
+		input.Notes,
+	)
 	if err != nil {
-		return err
+		return mapTransactionWriteError(err)
 	}
 
 	return utils.CheckRowAffected(result, 1)
@@ -121,14 +119,7 @@ func (r PostgresRepository) Update(transactionInput models.TransactionInput) err
 
 // Delete use to delete a Transaction
 func (r PostgresRepository) Delete(transaction models.Transaction) error {
-	// Prepare query
-	query := `DELETE FROM transactions as t WHERE t.id = :id`
-	params := map[string]interface{}{
-		"id": transaction.ID,
-	}
-
-	// Execute query
-	result, err := r.conn.NamedExec(query, params)
+	result, err := r.conn.Exec(`DELETE FROM transactions WHERE id = $1`, transaction.ID)
 	if err != nil {
 		return err
 	}
@@ -136,62 +127,101 @@ func (r PostgresRepository) Delete(transaction models.Transaction) error {
 	return utils.CheckRowAffected(result, 1)
 }
 
-// DeleteByBroker use to delete a Transaction
+// DeleteByBroker use to delete the transactions of a user for a broker
 func (r PostgresRepository) DeleteByBroker(transaction models.Transaction) error {
-	// Prepare query
-	query := `DELETE FROM transactions as t WHERE t.broker_id = :broker_id`
-	params := map[string]interface{}{
-		"broker_id": transaction.Broker.ID,
-	}
-
-	// Execute query
-	_, err := r.conn.NamedExec(query, params)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err := r.conn.Exec(`DELETE FROM transactions WHERE broker_id = $1 AND user_id = $2`,
+		transaction.Broker.ID, transaction.UserID)
+	return err
 }
 
 // Exists use to check if a Transaction exists
 func (r PostgresRepository) Exists(transactionID uuid.UUID, userID uuid.UUID) (bool, error) {
-	query := `SELECT id
-			  FROM transactions
-			  WHERE id = :id AND user_id = :user_id`
-	params := map[string]interface{}{
-		"id":      transactionID,
-		"user_id": userID,
-	}
-
-	// Execute query
-	rows, err := r.conn.NamedQuery(query, params)
+	var exists bool
+	err := r.conn.Get(&exists, `SELECT EXISTS(SELECT 1 FROM transactions WHERE id = $1 AND user_id = $2)`,
+		transactionID, userID)
 	if err != nil {
 		return false, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	return rows.Next(), nil
+	return exists, nil
 }
 
-// GetAll use to retrieve all Transactions
-func (r PostgresRepository) GetAll(userID uuid.UUID) ([]models.Transaction, error) {
+// buildTransactionWhere builds a parameterized WHERE clause from a filter
+func buildTransactionWhere(filter models.TransactionFilter, args *queryArgs) string {
+	conditions := []string{"t.user_id = " + args.add(filter.UserID)}
 
-	// Prepare query
-	query := `SELECT b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id",
-       			t.id, t.user_id, t.date, t.transaction_type, t.asset, t.quantity, t.price, t.price_unit, t.fee
-			  FROM transactions as t
-			  JOIN brokers as b ON t.broker_id = b.id
-			  WHERE t.user_id = :user_id`
-	params := map[string]interface{}{
-		"user_id": userID,
+	if len(filter.BrokerIDs) > 0 {
+		conditions = append(conditions, "t.broker_id = ANY("+args.add(pq.Array(uuidStrings(filter.BrokerIDs)))+"::uuid[])")
+	}
+	if len(filter.AssetIDs) > 0 {
+		conditions = append(conditions, "t.asset_id = ANY("+args.add(pq.Array(uuidStrings(filter.AssetIDs)))+"::uuid[])")
+	}
+	if len(filter.Types) > 0 {
+		types := make([]string, len(filter.Types))
+		for i, t := range filter.Types {
+			types[i] = string(t)
+		}
+		conditions = append(conditions, "t.transaction_type = ANY("+args.add(pq.Array(types))+"::text[])")
+	}
+	if filter.Currency != "" {
+		conditions = append(conditions, "t.currency = "+args.add(filter.Currency))
+	}
+	if filter.From != nil {
+		conditions = append(conditions, "t.date >= "+args.add(filter.From.UTC()))
+	}
+	if filter.To != nil {
+		conditions = append(conditions, "t.date <= "+args.add(filter.To.UTC()))
+	}
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		p := args.add(likePattern(search))
+		conditions = append(conditions, "(a.symbol ILIKE "+p+" OR a.name ILIKE "+p+" OR t.notes ILIKE "+p+")")
 	}
 
-	// Execute query
-	rows, err := r.conn.NamedQuery(query, params)
+	return " WHERE " + strings.Join(conditions, " AND ")
+}
+
+func uuidStrings(ids []uuid.UUID) []string {
+	result := make([]string, len(ids))
+	for i, id := range ids {
+		result[i] = id.String()
+	}
+	return result
+}
+
+// List retrieves a page of the user's transactions matching the filter, and the total count
+func (r PostgresRepository) List(filter models.TransactionFilter) ([]models.Transaction, int64, error) {
+	orderBy, ok := transactionSortSQL[filter.Sort]
+	if !ok {
+		if filter.Sort != "" {
+			return nil, 0, models.ErrSortInvalid
+		}
+		orderBy = transactionSortSQL[models.DefaultTransactionSort]
+	}
+
+	args := &queryArgs{}
+	where := buildTransactionWhere(filter, args)
+
+	// Count
+	var total int64
+	countQuery := `SELECT COUNT(*) FROM transactions AS t JOIN assets AS a ON t.asset_id = a.id` + where
+	if err := r.conn.Get(&total, countQuery, args.values...); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return []models.Transaction{}, 0, nil
+	}
+
+	// Page
+	query := transactionSelect + where + " ORDER BY " + orderBy +
+		" LIMIT " + args.add(filter.PageSize) + " OFFSET " + args.add(models.Offset(filter.Page, filter.PageSize))
+	rows, err := r.conn.Queryx(query, args.values...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer func() { _ = rows.Close() }()
 
-	return utils.ScanAllStruct[models.Transaction](rows)
+	transactions, err := utils.ScanAllStruct[models.Transaction](rows)
+	if err != nil {
+		return nil, 0, err
+	}
+	return transactions, total, nil
 }

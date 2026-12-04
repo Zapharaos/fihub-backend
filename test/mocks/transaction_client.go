@@ -42,6 +42,26 @@ func (m *MockTransactionServiceClient) EXPECT() *MockTransactionServiceClientMoc
 	return m.recorder
 }
 
+// CreateAsset mocks base method.
+func (m *MockTransactionServiceClient) CreateAsset(ctx context.Context, in *transactionpb.CreateAssetRequest, opts ...grpc.CallOption) (*transactionpb.CreateAssetResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "CreateAsset", varargs...)
+	ret0, _ := ret[0].(*transactionpb.CreateAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateAsset indicates an expected call of CreateAsset.
+func (mr *MockTransactionServiceClientMockRecorder) CreateAsset(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAsset", reflect.TypeOf((*MockTransactionServiceClient)(nil).CreateAsset), varargs...)
+}
+
 // CreateTransaction mocks base method.
 func (m *MockTransactionServiceClient) CreateTransaction(ctx context.Context, in *transactionpb.CreateTransactionRequest, opts ...grpc.CallOption) (*transactionpb.CreateTransactionResponse, error) {
 	m.ctrl.T.Helper()
@@ -60,6 +80,26 @@ func (mr *MockTransactionServiceClientMockRecorder) CreateTransaction(ctx, in an
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionServiceClient)(nil).CreateTransaction), varargs...)
+}
+
+// DeleteAsset mocks base method.
+func (m *MockTransactionServiceClient) DeleteAsset(ctx context.Context, in *transactionpb.DeleteAssetRequest, opts ...grpc.CallOption) (*transactionpb.DeleteAssetResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteAsset", varargs...)
+	ret0, _ := ret[0].(*transactionpb.DeleteAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAsset indicates an expected call of DeleteAsset.
+func (mr *MockTransactionServiceClientMockRecorder) DeleteAsset(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAsset", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteAsset), varargs...)
 }
 
 // DeleteTransaction mocks base method.
@@ -102,6 +142,26 @@ func (mr *MockTransactionServiceClientMockRecorder) DeleteTransactionByBroker(ct
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteTransactionByBroker), varargs...)
 }
 
+// GetAsset mocks base method.
+func (m *MockTransactionServiceClient) GetAsset(ctx context.Context, in *transactionpb.GetAssetRequest, opts ...grpc.CallOption) (*transactionpb.GetAssetResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAsset", varargs...)
+	ret0, _ := ret[0].(*transactionpb.GetAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAsset indicates an expected call of GetAsset.
+func (mr *MockTransactionServiceClientMockRecorder) GetAsset(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAsset", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetAsset), varargs...)
+}
+
 // GetTransaction mocks base method.
 func (m *MockTransactionServiceClient) GetTransaction(ctx context.Context, in *transactionpb.GetTransactionRequest, opts ...grpc.CallOption) (*transactionpb.GetTransactionResponse, error) {
 	m.ctrl.T.Helper()
@@ -122,6 +182,26 @@ func (mr *MockTransactionServiceClientMockRecorder) GetTransaction(ctx, in any, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransaction), varargs...)
 }
 
+// ListAssets mocks base method.
+func (m *MockTransactionServiceClient) ListAssets(ctx context.Context, in *transactionpb.ListAssetsRequest, opts ...grpc.CallOption) (*transactionpb.ListAssetsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListAssets", varargs...)
+	ret0, _ := ret[0].(*transactionpb.ListAssetsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAssets indicates an expected call of ListAssets.
+func (mr *MockTransactionServiceClientMockRecorder) ListAssets(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssets", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListAssets), varargs...)
+}
+
 // ListTransactions mocks base method.
 func (m *MockTransactionServiceClient) ListTransactions(ctx context.Context, in *transactionpb.ListTransactionsRequest, opts ...grpc.CallOption) (*transactionpb.ListTransactionsResponse, error) {
 	m.ctrl.T.Helper()
@@ -140,6 +220,26 @@ func (mr *MockTransactionServiceClientMockRecorder) ListTransactions(ctx, in any
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTransactions", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListTransactions), varargs...)
+}
+
+// UpdateAsset mocks base method.
+func (m *MockTransactionServiceClient) UpdateAsset(ctx context.Context, in *transactionpb.UpdateAssetRequest, opts ...grpc.CallOption) (*transactionpb.UpdateAssetResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateAsset", varargs...)
+	ret0, _ := ret[0].(*transactionpb.UpdateAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAsset indicates an expected call of UpdateAsset.
+func (mr *MockTransactionServiceClientMockRecorder) UpdateAsset(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAsset", reflect.TypeOf((*MockTransactionServiceClient)(nil).UpdateAsset), varargs...)
 }
 
 // UpdateTransaction mocks base method.
@@ -186,6 +286,21 @@ func (m *MockTransactionServiceServer) EXPECT() *MockTransactionServiceServerMoc
 	return m.recorder
 }
 
+// CreateAsset mocks base method.
+func (m *MockTransactionServiceServer) CreateAsset(arg0 context.Context, arg1 *transactionpb.CreateAssetRequest) (*transactionpb.CreateAssetResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateAsset", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.CreateAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateAsset indicates an expected call of CreateAsset.
+func (mr *MockTransactionServiceServerMockRecorder) CreateAsset(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAsset", reflect.TypeOf((*MockTransactionServiceServer)(nil).CreateAsset), arg0, arg1)
+}
+
 // CreateTransaction mocks base method.
 func (m *MockTransactionServiceServer) CreateTransaction(arg0 context.Context, arg1 *transactionpb.CreateTransactionRequest) (*transactionpb.CreateTransactionResponse, error) {
 	m.ctrl.T.Helper()
@@ -199,6 +314,21 @@ func (m *MockTransactionServiceServer) CreateTransaction(arg0 context.Context, a
 func (mr *MockTransactionServiceServerMockRecorder) CreateTransaction(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionServiceServer)(nil).CreateTransaction), arg0, arg1)
+}
+
+// DeleteAsset mocks base method.
+func (m *MockTransactionServiceServer) DeleteAsset(arg0 context.Context, arg1 *transactionpb.DeleteAssetRequest) (*transactionpb.DeleteAssetResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAsset", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.DeleteAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAsset indicates an expected call of DeleteAsset.
+func (mr *MockTransactionServiceServerMockRecorder) DeleteAsset(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAsset", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteAsset), arg0, arg1)
 }
 
 // DeleteTransaction mocks base method.
@@ -231,6 +361,21 @@ func (mr *MockTransactionServiceServerMockRecorder) DeleteTransactionByBroker(ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteTransactionByBroker), arg0, arg1)
 }
 
+// GetAsset mocks base method.
+func (m *MockTransactionServiceServer) GetAsset(arg0 context.Context, arg1 *transactionpb.GetAssetRequest) (*transactionpb.GetAssetResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAsset", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.GetAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAsset indicates an expected call of GetAsset.
+func (mr *MockTransactionServiceServerMockRecorder) GetAsset(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAsset", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetAsset), arg0, arg1)
+}
+
 // GetTransaction mocks base method.
 func (m *MockTransactionServiceServer) GetTransaction(arg0 context.Context, arg1 *transactionpb.GetTransactionRequest) (*transactionpb.GetTransactionResponse, error) {
 	m.ctrl.T.Helper()
@@ -246,6 +391,21 @@ func (mr *MockTransactionServiceServerMockRecorder) GetTransaction(arg0, arg1 an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransaction), arg0, arg1)
 }
 
+// ListAssets mocks base method.
+func (m *MockTransactionServiceServer) ListAssets(arg0 context.Context, arg1 *transactionpb.ListAssetsRequest) (*transactionpb.ListAssetsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAssets", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.ListAssetsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAssets indicates an expected call of ListAssets.
+func (mr *MockTransactionServiceServerMockRecorder) ListAssets(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssets", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListAssets), arg0, arg1)
+}
+
 // ListTransactions mocks base method.
 func (m *MockTransactionServiceServer) ListTransactions(arg0 context.Context, arg1 *transactionpb.ListTransactionsRequest) (*transactionpb.ListTransactionsResponse, error) {
 	m.ctrl.T.Helper()
@@ -259,6 +419,21 @@ func (m *MockTransactionServiceServer) ListTransactions(arg0 context.Context, ar
 func (mr *MockTransactionServiceServerMockRecorder) ListTransactions(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTransactions", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListTransactions), arg0, arg1)
+}
+
+// UpdateAsset mocks base method.
+func (m *MockTransactionServiceServer) UpdateAsset(arg0 context.Context, arg1 *transactionpb.UpdateAssetRequest) (*transactionpb.UpdateAssetResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateAsset", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.UpdateAssetResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAsset indicates an expected call of UpdateAsset.
+func (mr *MockTransactionServiceServerMockRecorder) UpdateAsset(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAsset", reflect.TypeOf((*MockTransactionServiceServer)(nil).UpdateAsset), arg0, arg1)
 }
 
 // UpdateTransaction mocks base method.

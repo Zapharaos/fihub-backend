@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
@@ -22,74 +23,67 @@ func (s *Service) CreateTransaction(ctx context.Context, req *transactionpb.Crea
 	// Parse the user ID from the request
 	userID, err := uuid.Parse(req.GetUserId())
 	if err != nil {
-		// Log the error and return an invalid response
 		zap.L().Error("Invalid user ID", zap.String("user_id", req.GetUserId()), zap.Error(err))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.InvalidArgument, "Invalid user ID")
+		return &transactionpb.CreateTransactionResponse{}, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
-	// Parse the broker ID from the request
-	brokerID, err := uuid.Parse(req.GetBrokerId())
+	// Construct and validate the transaction input object
+	transactionInput, err := parseTransactionInput(req.GetInput())
 	if err != nil {
-		// Log the error and return an invalid response
-		zap.L().Error("Invalid broker ID", zap.String("broker_id", req.GetBrokerId()), zap.Error(err))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.InvalidArgument, "Invalid broker ID")
+		zap.L().Warn("Transaction validation failed", zap.Error(err))
+		return &transactionpb.CreateTransactionResponse{}, status.Error(codes.InvalidArgument, err.Error())
 	}
-
-	// Construct the transaction input object
-	transactionInput := models.TransactionInput{
-		UserID:    userID,
-		BrokerID:  brokerID,
-		Date:      req.GetDate().AsTime(),
-		Type:      mappers.TransactionTypeFromProto(req.GetTransactionType()),
-		Asset:     req.GetAsset(),
-		Quantity:  req.GetQuantity(),
-		Price:     req.GetPrice(),
-		Fee:       req.GetFee(),
-		PriceUnit: req.GetPrice() / req.GetQuantity(),
-	}
-
-	// Validate the transaction input
-	_, validationErr := transactionInput.IsValid()
-	if validationErr != nil {
-		// Log the validation error and return an invalid response
-		zap.L().Error("Transaction validation failed", zap.Error(validationErr))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.InvalidArgument, validationErr.Error())
-	}
+	transactionInput.UserID = userID
 
 	// Create the transaction
 	transactionID, err := repositories.R().Create(transactionInput)
 	if err != nil {
 		zap.L().Error("Create transaction", zap.Error(err))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.Internal, "Failed to create transaction")
+		return &transactionpb.CreateTransactionResponse{}, writeErrorStatus(err, "Failed to create transaction")
 	}
 
 	// Get transaction back from database
 	t, ok, err := repositories.R().Get(transactionID)
 	if err != nil {
 		zap.L().Error("Cannot get transaction", zap.String("uuid", transactionID.String()), zap.Error(err))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.Internal, "Failed to get transaction")
+		return &transactionpb.CreateTransactionResponse{}, status.Error(codes.Internal, "Failed to get transaction")
 	}
 	if !ok {
 		zap.L().Error("Transaction not found after creation", zap.String("uuid", transactionID.String()))
-		return &transactionpb.CreateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.NotFound, "Transaction not found")
+		return &transactionpb.CreateTransactionResponse{}, status.Error(codes.NotFound, "Transaction not found")
 	}
 
 	// Return the created transaction
 	return &transactionpb.CreateTransactionResponse{
 		Transaction: mappers.TransactionToProto(t),
 	}, nil
+}
+
+// parseTransactionInput maps, normalizes and validates a proto TransactionInput
+func parseTransactionInput(in *transactionpb.TransactionInput) (models.TransactionInput, error) {
+	transactionInput, err := mappers.TransactionInputFromProto(in)
+	if err != nil {
+		return transactionInput, err
+	}
+	transactionInput.Normalize()
+	if _, err := transactionInput.IsValid(); err != nil {
+		return transactionInput, err
+	}
+	return transactionInput, nil
+}
+
+// writeErrorStatus converts a repository write error to a gRPC status error
+// (conflicts are returned with codes.Aborted, translated to HTTP 409 by the API gateway)
+func writeErrorStatus(err error, internalMessage string) error {
+	switch {
+	case errors.Is(err, models.ErrTransactionDup),
+		errors.Is(err, models.ErrAssetExists),
+		errors.Is(err, models.ErrAssetInUse):
+		return status.Error(codes.Aborted, err.Error())
+	case errors.Is(err, models.ErrAssetInvalid):
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	return status.Error(codes.Internal, internalMessage)
 }
 
 // GetTransaction implements the GetTransaction RPC method.
@@ -125,30 +119,97 @@ func (s *Service) GetTransaction(ctx context.Context, req *transactionpb.GetTran
 }
 
 // ListTransactions implements the ListTransactions RPC method.
+// The page size is bounded by models.MaxExportRows (the REST API enforces models.MaxPageSize for listings).
 func (s *Service) ListTransactions(ctx context.Context, req *transactionpb.ListTransactionsRequest) (*transactionpb.ListTransactionsResponse, error) {
-	// Parse the user ID from the request
-	userID, err := uuid.Parse(req.GetUserId())
+	filter, err := parseTransactionFilter(req)
 	if err != nil {
-		// Log the error and return an invalid response
-		zap.L().Error("Invalid user ID", zap.String("user_id", req.GetUserId()), zap.Error(err))
-		return &transactionpb.ListTransactionsResponse{
-			Transactions: nil,
-		}, status.Error(codes.InvalidArgument, "Invalid user ID")
+		zap.L().Warn("Invalid transactions filter", zap.Error(err))
+		return &transactionpb.ListTransactionsResponse{}, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	// Get all transactions
-	t, err := repositories.R().GetAll(userID)
+	// Get the page of transactions
+	t, total, err := repositories.R().List(filter)
 	if err != nil {
-		zap.L().Error("Cannot get transactions", zap.String("uuid", userID.String()), zap.Error(err))
-		return &transactionpb.ListTransactionsResponse{
-			Transactions: nil,
-		}, status.Error(codes.Internal, "Failed to get transaction")
+		if errors.Is(err, models.ErrSortInvalid) {
+			return &transactionpb.ListTransactionsResponse{}, status.Error(codes.InvalidArgument, err.Error())
+		}
+		zap.L().Error("Cannot get transactions", zap.String("uuid", filter.UserID.String()), zap.Error(err))
+		return &transactionpb.ListTransactionsResponse{}, status.Error(codes.Internal, "Failed to get transaction")
 	}
 
-	// Convert transactions to gRPC format
 	return &transactionpb.ListTransactionsResponse{
 		Transactions: mappers.TransactionsToProto(t),
+		Total:        total,
+		Page:         int32(filter.Page),
+		PageSize:     int32(filter.PageSize),
 	}, nil
+}
+
+// parseTransactionFilter validates a ListTransactionsRequest and converts it to a models.TransactionFilter
+func parseTransactionFilter(req *transactionpb.ListTransactionsRequest) (models.TransactionFilter, error) {
+	var filter models.TransactionFilter
+	var err error
+
+	if filter.UserID, err = uuid.Parse(req.GetUserId()); err != nil {
+		return filter, errors.New("invalid user ID")
+	}
+
+	filter.Page, filter.PageSize, err = models.NormalizePagination(int(req.GetPage()), int(req.GetPageSize()),
+		models.DefaultTransactionPageSize, models.MaxExportRows)
+	if err != nil {
+		return filter, err
+	}
+
+	filter.Sort = req.GetSort()
+	if filter.Sort == "" {
+		filter.Sort = models.DefaultTransactionSort
+	}
+	if !models.IsValidTransactionSort(filter.Sort) {
+		return filter, models.ErrSortInvalid
+	}
+
+	for _, id := range req.GetBrokerIds() {
+		brokerID, err := uuid.Parse(id)
+		if err != nil {
+			return filter, errors.New("broker-required")
+		}
+		filter.BrokerIDs = append(filter.BrokerIDs, brokerID)
+	}
+	for _, id := range req.GetAssetIds() {
+		assetID, err := uuid.Parse(id)
+		if err != nil {
+			return filter, models.ErrAssetInvalid
+		}
+		filter.AssetIDs = append(filter.AssetIDs, assetID)
+	}
+	for _, protoType := range req.GetTypes() {
+		t := mappers.TransactionTypeFromProto(protoType)
+		if ok, err := t.IsValid(); !ok {
+			return filter, err
+		}
+		filter.Types = append(filter.Types, t)
+	}
+
+	if req.GetCurrency() != "" {
+		filter.Currency = models.NormalizeCurrency(req.GetCurrency())
+		if !models.IsValidCurrency(filter.Currency) {
+			return filter, errors.New("currency-invalid")
+		}
+	}
+	if req.GetFrom() != nil {
+		from := req.GetFrom().AsTime().UTC()
+		filter.From = &from
+	}
+	if req.GetTo() != nil {
+		to := req.GetTo().AsTime().UTC()
+		filter.To = &to
+	}
+	if filter.From != nil && filter.To != nil && filter.From.After(*filter.To) {
+		return filter, errors.New("date-invalid")
+	}
+	filter.Search = req.GetSearch()
+
+	return filter, nil
 }
 
 // UpdateTransaction implements the UpdateTransaction RPC method.
@@ -174,39 +235,14 @@ func (s *Service) UpdateTransaction(ctx context.Context, req *transactionpb.Upda
 		}, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
-	// Parse the broker ID from the request
-	brokerID, err := uuid.Parse(req.GetBrokerId())
+	// Construct and validate the transaction input object
+	transactionInput, err := parseTransactionInput(req.GetInput())
 	if err != nil {
-		// Log the error and return an invalid response
-		zap.L().Error("Invalid broker ID", zap.String("broker_id", req.GetBrokerId()), zap.Error(err))
-		return &transactionpb.UpdateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.InvalidArgument, "Invalid broker ID")
+		zap.L().Warn("Transaction validation failed", zap.Error(err))
+		return &transactionpb.UpdateTransactionResponse{}, status.Error(codes.InvalidArgument, err.Error())
 	}
-
-	// Construct the transaction input object
-	transactionInput := models.TransactionInput{
-		ID:        transactionID,
-		UserID:    userID,
-		BrokerID:  brokerID,
-		Date:      req.GetDate().AsTime(),
-		Type:      mappers.TransactionTypeFromProto(req.GetTransactionType()),
-		Asset:     req.GetAsset(),
-		Quantity:  req.GetQuantity(),
-		Price:     req.GetPrice(),
-		Fee:       req.GetFee(),
-		PriceUnit: req.GetPrice() / req.GetQuantity(),
-	}
-
-	// Validate the transaction input
-	_, validationErr := transactionInput.IsValid()
-	if validationErr != nil {
-		// Log the validation error and return an invalid response
-		zap.L().Error("Transaction validation failed", zap.Error(validationErr))
-		return &transactionpb.UpdateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.InvalidArgument, validationErr.Error())
-	}
+	transactionInput.ID = transactionID
+	transactionInput.UserID = userID
 
 	// Verify that the transaction belongs to the user
 	oldTransaction, ok, err := repositories.R().Get(transactionID)
@@ -233,9 +269,7 @@ func (s *Service) UpdateTransaction(ctx context.Context, req *transactionpb.Upda
 	err = repositories.R().Update(transactionInput)
 	if err != nil {
 		zap.L().Error("Cannot update transaction", zap.String("uuid", transactionID.String()), zap.Error(err))
-		return &transactionpb.UpdateTransactionResponse{
-			Transaction: nil,
-		}, status.Error(codes.Internal, "Failed to update transaction")
+		return &transactionpb.UpdateTransactionResponse{}, writeErrorStatus(err, "Failed to update transaction")
 	}
 
 	// Get transaction back from database

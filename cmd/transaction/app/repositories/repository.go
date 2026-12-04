@@ -16,7 +16,7 @@ type Repository interface {
 	Delete(transaction models.Transaction) error
 	DeleteByBroker(transaction models.Transaction) error
 	Exists(transactionID uuid.UUID, userID uuid.UUID) (bool, error)
-	GetAll(userID uuid.UUID) ([]models.Transaction, error)
+	List(filter models.TransactionFilter) ([]models.Transaction, int64, error)
 }
 
 var (
@@ -41,4 +41,37 @@ func ReplaceGlobals(repository Repository) func() {
 	prev := _globalRepository
 	_globalRepository = repository
 	return func() { ReplaceGlobals(prev) }
+}
+
+// AssetRepository is a storage interface for Asset
+type AssetRepository interface {
+	Create(input models.AssetInput) (uuid.UUID, error)
+	Get(assetID uuid.UUID) (models.Asset, bool, error)
+	Update(assetID uuid.UUID, input models.AssetInput) error
+	Delete(assetID uuid.UUID) error
+	List(filter models.AssetFilter) ([]models.Asset, int64, error)
+	FindDuplicate(input models.AssetInput) (models.Asset, bool, error)
+}
+
+var (
+	_globalAssetRepositoryMu sync.RWMutex
+	_globalAssetRepository   AssetRepository
+)
+
+// A is used to access the global asset repository singleton
+func A() AssetRepository {
+	_globalAssetRepositoryMu.RLock()
+	defer _globalAssetRepositoryMu.RUnlock()
+
+	return _globalAssetRepository
+}
+
+// ReplaceAssetGlobals affect a new repository to the global asset repository singleton
+func ReplaceAssetGlobals(repository AssetRepository) func() {
+	_globalAssetRepositoryMu.Lock()
+	defer _globalAssetRepositoryMu.Unlock()
+
+	prev := _globalAssetRepository
+	_globalAssetRepository = repository
+	return func() { ReplaceAssetGlobals(prev) }
 }

@@ -1,203 +1,158 @@
 package models
 
 import (
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
 )
 
-// TestTransactionTypeIsValid tests the IsValid method of TransactionType
 func TestTransactionTypeIsValid(t *testing.T) {
-	// Define test cases
-	tests := []struct {
-		name     string          // Test case name
-		input    TransactionType // TransactionType instance to test
-		expected bool            // Expected result
-	}{
-		{"Valid BUY", BUY, true},
-		{"Valid SELL", SELL, true},
-		{"Invalid Type", TransactionType("INVALID"), false},
+	for _, tt := range TransactionTypes {
+		ok, err := tt.IsValid()
+		assert.True(t, ok, tt)
+		assert.NoError(t, err)
 	}
+	ok, err := TransactionType("INVALID").IsValid()
+	assert.False(t, ok)
+	assert.Equal(t, errTypeInvalid, err)
+}
 
-	// Run tests
+func TestTransactionSourceIsValid(t *testing.T) {
+	assert.True(t, SourceManual.IsValid())
+	assert.True(t, SourceCSV.IsValid())
+	assert.True(t, SourceAPI.IsValid())
+	assert.False(t, TransactionSource("other").IsValid())
+}
+
+func TestIsValidCurrency(t *testing.T) {
+	for _, c := range []string{"EUR", "USD", "USDT", "BTC", "1INCH"} {
+		assert.True(t, IsValidCurrency(c), c)
+	}
+	for _, c := range []string{"", "E", "eur", "EU R", "ABCDEFGHIJK"} {
+		assert.False(t, IsValidCurrency(c), c)
+	}
+	assert.Equal(t, "EUR", NormalizeCurrency(" eur "))
+}
+
+func TestIsValidTransactionSort(t *testing.T) {
+	for _, s := range []string{"date", "-date", "price", "-price", "quantity", "-quantity", "asset", "-asset"} {
+		assert.True(t, IsValidTransactionSort(s), s)
+	}
+	for _, s := range []string{"", "id", "--date", "date;DROP", "fee"} {
+		assert.False(t, IsValidTransactionSort(s), s)
+	}
+}
+
+func TestComputePriceUnit(t *testing.T) {
+	assert.True(t, decimal.RequireFromString("39").Equal(ComputePriceUnit(decimal.RequireFromString("19.5"), decimal.RequireFromString("0.5"))))
+	assert.True(t, decimal.Zero.Equal(ComputePriceUnit(decimal.RequireFromString("10"), decimal.Zero)))
+	assert.True(t, decimal.Zero.Equal(ComputePriceUnit(decimal.RequireFromString("10"), decimal.RequireFromString("-1"))))
+}
+
+func validInput() TransactionInput {
+	return TransactionInput{
+		BrokerID: uuid.New(),
+		AssetID:  uuid.New(),
+		Date:     time.Now().AddDate(0, 0, -1),
+		Type:     BUY,
+		Quantity: decimal.RequireFromString("0.5"),
+		Price:    decimal.RequireFromString("19.5"),
+		Fee:      decimal.Zero,
+	}
+}
+
+func TestTransactionInputNormalize(t *testing.T) {
+	loc := time.FixedZone("UTC+2", 2*3600)
+	empty := "  "
+	input := validInput()
+	input.Date = time.Date(2026, 12, 4, 1, 0, 0, 0, loc)
+	input.Currency = "usd"
+	input.Notes = &empty
+	input.ExternalID = &empty
+	input.Normalize()
+
+	assert.Equal(t, time.UTC, input.Date.Location())
+	assert.Equal(t, 3, input.Date.Day())
+	assert.Equal(t, "USD", input.Currency)
+	assert.Equal(t, "USD", input.FeeCurrency)
+	assert.Equal(t, SourceManual, input.Source)
+	assert.True(t, input.PriceUnit.Valid)
+	assert.Equal(t, "39", input.PriceUnit.Decimal.String())
+	assert.Nil(t, input.Notes)
+	assert.Nil(t, input.ExternalID)
+
+	// defaults and provided price unit
+	input = validInput()
+	input.FeeCurrency = "btc"
+	input.PriceUnit = decimal.NewNullDecimal(decimal.RequireFromString("40"))
+	input.Normalize()
+	assert.Equal(t, DefaultCurrency, input.Currency)
+	assert.Equal(t, "BTC", input.FeeCurrency)
+	assert.Equal(t, "40", input.PriceUnit.Decimal.String())
+
+	// zero quantity
+	input = validInput()
+	input.Type = DIVIDEND
+	input.Quantity = decimal.Zero
+	input.Normalize()
+	assert.True(t, input.PriceUnit.Decimal.IsZero())
+}
+
+func TestTransactionInputIsValid(t *testing.T) {
+	long := strings.Repeat("é", NotesMaxLength+1)
+	longID := strings.Repeat("a", ExternalIDMaxLength+1)
+	neg := decimal.RequireFromString("-1")
+
+	tests := []struct {
+		name   string
+		mutate func(i *TransactionInput)
+		err    error
+	}{
+		{"valid", func(i *TransactionInput) {}, nil},
+		{"valid zero quantity", func(i *TransactionInput) { i.Type = INTEREST; i.Quantity = decimal.Zero }, nil},
+		{"broker", func(i *TransactionInput) { i.BrokerID = uuid.Nil }, errBrokerRequired},
+		{"asset", func(i *TransactionInput) { i.AssetID = uuid.Nil }, ErrAssetInvalid},
+		{"date zero", func(i *TransactionInput) { i.Date = time.Time{} }, errDateInvalid},
+		{"date future", func(i *TransactionInput) { i.Date = time.Now().Add(time.Hour) }, errDateInvalid},
+		{"type", func(i *TransactionInput) { i.Type = "NOPE" }, errTypeInvalid},
+		{"quantity", func(i *TransactionInput) { i.Quantity = neg }, errQuantityInvalid},
+		{"price", func(i *TransactionInput) { i.Price = neg }, errPriceInvalid},
+		{"price unit", func(i *TransactionInput) { i.PriceUnit = decimal.NewNullDecimal(neg) }, errPriceInvalid},
+		{"fee", func(i *TransactionInput) { i.Fee = neg }, errFeeInvalid},
+		{"currency", func(i *TransactionInput) { i.Currency = "€" }, errCurrencyInvalid},
+		{"fee currency", func(i *TransactionInput) { i.FeeCurrency = "e" }, errCurrencyInvalid},
+		{"source", func(i *TransactionInput) { i.Source = "x" }, errSourceInvalid},
+		{"external id", func(i *TransactionInput) { i.ExternalID = &longID }, errExternalIDInvalid},
+		{"notes", func(i *TransactionInput) { i.Notes = &long }, errNotesInvalid},
+	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			valid, _ := tt.input.IsValid()
-			assert.Equal(t, tt.expected, valid)
+			input := validInput()
+			input.Normalize()
+			tt.mutate(&input)
+			ok, err := input.IsValid()
+			assert.Equal(t, tt.err == nil, ok)
+			assert.Equal(t, tt.err, err)
 		})
 	}
 }
 
-// TestTransactionInputIsValid tests the IsValid method of TransactionInput
-func TestTransactionInputIsValid(t *testing.T) {
-	// Define valid values
-	validUUID := uuid.New()
-	validDate := time.Now().Add(-time.Hour) // 1 hour in the past
-	validTransactionType := BUY
-	validAsset := "AAPL"
-	validQuantity := 10.0
-	validPrice := 150.0
-	validFee := 1.0
+func TestTransactionJSON(t *testing.T) {
+	// Decimal amounts are strings in JSON, both ways
+	var input TransactionInput
+	err := json.Unmarshal([]byte(`{"quantity":"0.00012345","price":"19.5","fee":"0","price_unit":null,"date":"2026-12-04T00:00:00Z"}`), &input)
+	assert.NoError(t, err)
+	assert.Equal(t, "0.00012345", input.Quantity.String())
+	assert.False(t, input.PriceUnit.Valid)
+	assert.Equal(t, time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC), input.Date)
 
-	// Define test cases
-	tests := []struct {
-		name     string           // Test case name
-		input    TransactionInput // TransactionInput instance to test
-		expected bool             // Expected result
-		error    error            // Expected error
-	}{
-		{
-			"Valid TransactionInput",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			true,
-			nil,
-		},
-		{
-			"Invalid BrokerID",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: uuid.Nil,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errBrokerRequired,
-		},
-		{
-			"Empty Date",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     time.Time{},
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errDateRequired,
-		},
-		{
-			"Future Date",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     time.Now().Add(time.Hour), // 1 hour in the future
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errDateFuture,
-		},
-		{
-			"Invalid Type",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     TransactionType("INVALID"),
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errTypeInvalid,
-		},
-		{
-			"Empty Asset",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    "",
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errAssetRequired,
-		},
-		{
-			"Negative Quantity",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: -10,
-				Price:    validPrice,
-				Fee:      validFee,
-			},
-			false,
-			errQuantityInvalid,
-		},
-		{
-			"Negative Price",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    -150,
-				Fee:      validFee,
-			},
-			false,
-			errPriceInvalid,
-		},
-		{
-			"Negative Fee",
-			TransactionInput{
-				ID:       validUUID,
-				UserID:   validUUID,
-				BrokerID: validUUID,
-				Date:     validDate,
-				Type:     validTransactionType,
-				Asset:    validAsset,
-				Quantity: validQuantity,
-				Price:    validPrice,
-				Fee:      -1,
-			},
-			false,
-			errFeeInvalid,
-		},
-	}
-
-	// Run tests
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			valid, _ := tt.input.IsValid()
-			assert.Equal(t, tt.expected, valid)
-		})
-	}
+	b, err := json.Marshal(Transaction{Quantity: decimal.RequireFromString("0.00000001"), Price: decimal.RequireFromString("1e3")})
+	assert.NoError(t, err)
+	assert.Contains(t, string(b), `"quantity":"0.00000001"`)
+	assert.Contains(t, string(b), `"price":"1000"`)
 }

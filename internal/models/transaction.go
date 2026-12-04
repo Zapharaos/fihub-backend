@@ -2,113 +2,252 @@ package models
 
 import (
 	"errors"
-	"github.com/google/uuid"
+	"regexp"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
+// TransactionType is the kind of operation of a transaction
 type TransactionType string
 
 // Declare constants of type TransactionType
 const (
-	BUY  TransactionType = "BUY"
-	SELL TransactionType = "SELL"
+	BUY           TransactionType = "BUY"
+	SELL          TransactionType = "SELL"
+	DEPOSIT       TransactionType = "DEPOSIT"
+	WITHDRAWAL    TransactionType = "WITHDRAWAL"
+	DIVIDEND      TransactionType = "DIVIDEND"
+	INTEREST      TransactionType = "INTEREST"
+	FEE           TransactionType = "FEE"
+	TransferIn    TransactionType = "TRANSFER_IN"
+	TransferOut   TransactionType = "TRANSFER_OUT"
+	StakingReward TransactionType = "STAKING_REWARD"
+	SPLIT         TransactionType = "SPLIT"
+)
+
+// TransactionTypes lists every valid TransactionType
+var TransactionTypes = []TransactionType{
+	BUY, SELL, DEPOSIT, WITHDRAWAL, DIVIDEND, INTEREST, FEE, TransferIn, TransferOut, StakingReward, SPLIT,
+}
+
+// TransactionSource is the origin of a transaction
+type TransactionSource string
+
+// Declare constants of type TransactionSource
+const (
+	SourceManual TransactionSource = "manual"
+	SourceCSV    TransactionSource = "csv"
+	SourceAPI    TransactionSource = "api"
+)
+
+const (
+	// DefaultCurrency is the currency used when none is provided
+	DefaultCurrency = "EUR"
+	// NotesMaxLength is the maximum length of the notes
+	NotesMaxLength = 500
+	// ExternalIDMaxLength is the maximum length of an external id
+	ExternalIDMaxLength = 255
 )
 
 var (
-	errBrokerRequired  = errors.New("broker-required")
-	errDateRequired    = errors.New("date-required")
-	errDateFuture      = errors.New("date-future")
-	errTypeInvalid     = errors.New("type-invalid")
-	errAssetRequired   = errors.New("asset-required")
-	errQuantityInvalid = errors.New("quantity-invalid")
-	errPriceInvalid    = errors.New("price-invalid")
-	errFeeInvalid      = errors.New("fee-invalid")
+	errBrokerRequired     = errors.New("broker-required")
+	errDateInvalid        = errors.New("date-invalid")
+	errTypeInvalid        = errors.New("type-invalid")
+	errQuantityInvalid    = errors.New("quantity-invalid")
+	errPriceInvalid       = errors.New("price-invalid")
+	errFeeInvalid         = errors.New("fee-invalid")
+	errCurrencyInvalid    = errors.New("currency-invalid")
+	errNotesInvalid       = errors.New("notes-invalid")
+	errSourceInvalid      = errors.New("source-invalid")
+	errExternalIDInvalid  = errors.New("external-id-invalid")
+	ErrTransactionDup     = errors.New("transaction-duplicate")
+	ErrSortInvalid        = errors.New("sort-invalid")
+	ErrFormatInvalid      = errors.New("format-invalid")
+	currencyRegex         = regexp.MustCompile(`^[A-Z0-9]{2,10}$`)
+	transactionSortFields = []string{"date", "price", "quantity", "asset"}
 )
 
-// TransactionInput represents a transaction entity in the system
+// DefaultTransactionSort is the sort used when none is provided
+const DefaultTransactionSort = "-date"
+
+// TransactionInput represents the writable fields of a transaction
 type TransactionInput struct {
-	ID        uuid.UUID       `json:"id"`
-	UserID    uuid.UUID       `json:"user_id"`
-	BrokerID  uuid.UUID       `json:"broker_id"`
-	Date      time.Time       `json:"date"`
-	Type      TransactionType `json:"transaction_type"`
-	Asset     string          `json:"asset"`
-	Quantity  float64         `json:"quantity"`
-	Price     float64         `json:"price"`
-	PriceUnit float64         `json:"price_unit"`
-	Fee       float64         `json:"fee"`
+	ID          uuid.UUID           `json:"-"`
+	UserID      uuid.UUID           `json:"-"`
+	BrokerID    uuid.UUID           `json:"broker_id"`
+	AssetID     uuid.UUID           `json:"asset_id"`
+	Date        time.Time           `json:"date"`
+	Type        TransactionType     `json:"transaction_type"`
+	Quantity    decimal.Decimal     `json:"quantity" swaggertype:"string" example:"0.5"`
+	Price       decimal.Decimal     `json:"price" swaggertype:"string" example:"19.5"`
+	PriceUnit   decimal.NullDecimal `json:"price_unit" swaggertype:"string" example:"39"`
+	Currency    string              `json:"currency" example:"EUR"`
+	Fee         decimal.Decimal     `json:"fee" swaggertype:"string" example:"0"`
+	FeeCurrency string              `json:"fee_currency" example:"EUR"`
+	Source      TransactionSource   `json:"-"`
+	ExternalID  *string             `json:"-"`
+	Notes       *string             `json:"notes"`
 }
 
 // Transaction represents a transaction entity in the system
 type Transaction struct {
-	ID        uuid.UUID       `json:"id" db:"id"`
-	UserID    uuid.UUID       `json:"user_id" db:"user_id"`
-	Broker    Broker          `json:"broker" db:"broker"`
-	Date      time.Time       `json:"date" db:"date"`
-	Type      TransactionType `json:"transaction_type" db:"transaction_type"`
-	Asset     string          `json:"asset" db:"asset"`
-	Quantity  float64         `json:"quantity" db:"quantity"`
-	Price     float64         `json:"price" db:"price"`
-	PriceUnit float64         `json:"price_unit" db:"price_unit"`
-	Fee       float64         `json:"fee" db:"fee"`
+	ID          uuid.UUID         `json:"id" db:"id"`
+	UserID      uuid.UUID         `json:"user_id" db:"user_id"`
+	BrokerID    uuid.UUID         `json:"broker_id" db:"broker_id"`
+	Broker      Broker            `json:"broker" db:"broker"`
+	AssetID     uuid.UUID         `json:"asset_id" db:"asset_id"`
+	Asset       Asset             `json:"asset" db:"asset"`
+	Date        time.Time         `json:"date" db:"date"`
+	Type        TransactionType   `json:"transaction_type" db:"transaction_type"`
+	Quantity    decimal.Decimal   `json:"quantity" db:"quantity" swaggertype:"string" example:"0.5"`
+	Price       decimal.Decimal   `json:"price" db:"price" swaggertype:"string" example:"19.5"`
+	PriceUnit   decimal.Decimal   `json:"price_unit" db:"price_unit" swaggertype:"string" example:"39"`
+	Currency    string            `json:"currency" db:"currency" example:"EUR"`
+	Fee         decimal.Decimal   `json:"fee" db:"fee" swaggertype:"string" example:"0"`
+	FeeCurrency string            `json:"fee_currency" db:"fee_currency" example:"EUR"`
+	Source      TransactionSource `json:"source" db:"source"`
+	ExternalID  *string           `json:"external_id" db:"external_id"`
+	Notes       *string           `json:"notes" db:"notes"`
+	CreatedAt   time.Time         `json:"created_at" db:"created_at"`
+	UpdatedAt   time.Time         `json:"updated_at" db:"updated_at"`
 }
 
-// IsValid checks if a TransactionType is valid and
+// TransactionFilter holds the list parameters for transactions
+type TransactionFilter struct {
+	UserID    uuid.UUID
+	BrokerIDs []uuid.UUID
+	AssetIDs  []uuid.UUID
+	Types     []TransactionType
+	Currency  string
+	From      *time.Time
+	To        *time.Time
+	Search    string
+	Sort      string
+	Page      int
+	PageSize  int
+}
+
+// IsValid checks if a TransactionType is valid
 func (t TransactionType) IsValid() (bool, error) {
-	if t == BUY || t == SELL {
-		return true, nil
+	for _, v := range TransactionTypes {
+		if t == v {
+			return true, nil
+		}
 	}
 	return false, errTypeInvalid
 }
 
-// IsValid checks if a TransactionInput is valid and has no missing mandatory PGFields
-// * BrokerID must not be empty
-// * Date must not be empty
-// * Date must not be in the future
+// IsValid checks if a TransactionSource is valid
+func (s TransactionSource) IsValid() bool {
+	return s == SourceManual || s == SourceCSV || s == SourceAPI
+}
+
+// IsValidCurrency checks if a currency code matches ^[A-Z0-9]{2,10}$
+func IsValidCurrency(currency string) bool {
+	return currencyRegex.MatchString(currency)
+}
+
+// NormalizeCurrency trims and upper-cases a currency code
+func NormalizeCurrency(currency string) string {
+	return strings.ToUpper(strings.TrimSpace(currency))
+}
+
+// IsValidTransactionSort checks if a sort key is allowed (date, -date, price, -price, quantity, -quantity, asset, -asset)
+func IsValidTransactionSort(sort string) bool {
+	field := strings.TrimPrefix(sort, "-")
+	for _, f := range transactionSortFields {
+		if field == f {
+			return true
+		}
+	}
+	return false
+}
+
+// Normalize applies defaults to a TransactionInput
+// * Date is converted to UTC
+// * Currency defaults to EUR, FeeCurrency defaults to Currency (both upper-cased)
+// * Source defaults to manual
+// * PriceUnit is computed as Price / Quantity when missing (0 when Quantity is 0)
+// * Empty notes / external id become nil
+func (t *TransactionInput) Normalize() {
+	t.Date = t.Date.UTC()
+
+	t.Currency = NormalizeCurrency(t.Currency)
+	if t.Currency == "" {
+		t.Currency = DefaultCurrency
+	}
+	t.FeeCurrency = NormalizeCurrency(t.FeeCurrency)
+	if t.FeeCurrency == "" {
+		t.FeeCurrency = t.Currency
+	}
+
+	if t.Source == "" {
+		t.Source = SourceManual
+	}
+
+	if !t.PriceUnit.Valid {
+		t.PriceUnit = decimal.NewNullDecimal(ComputePriceUnit(t.Price, t.Quantity))
+	}
+
+	if t.Notes != nil && strings.TrimSpace(*t.Notes) == "" {
+		t.Notes = nil
+	}
+	if t.ExternalID != nil && strings.TrimSpace(*t.ExternalID) == "" {
+		t.ExternalID = nil
+	}
+}
+
+// ComputePriceUnit returns price / quantity, or 0 when quantity is not positive
+func ComputePriceUnit(price, quantity decimal.Decimal) decimal.Decimal {
+	if !quantity.IsPositive() {
+		return decimal.Zero
+	}
+	return price.Div(quantity)
+}
+
+// IsValid checks if a TransactionInput is valid (call Normalize first)
+// * BrokerID and AssetID must not be empty
+// * Date must not be empty nor in the future
 // * Type must be valid (see TransactionType)
-// * Asset must not be empty
-// * Quantity must be positive
-// * Price must be positive
-// * PriceUnit must be positive
-// * Fee must not be negative
+// * Quantity, Price, PriceUnit and Fee must be >= 0
+// * Currency and FeeCurrency must match ^[A-Z0-9]{2,10}$
+// * Source must be valid, ExternalID max 255 characters, Notes max 500 characters
 func (t *TransactionInput) IsValid() (bool, error) {
-	// Broker
 	if t.BrokerID == uuid.Nil {
 		return false, errBrokerRequired
 	}
-
-	// Date
-	if t.Date.IsZero() {
-		return false, errDateRequired
+	if t.AssetID == uuid.Nil {
+		return false, ErrAssetInvalid
 	}
-	if !t.Date.Before(time.Now()) {
-		return false, errDateFuture
+	if t.Date.IsZero() || t.Date.After(time.Now()) {
+		return false, errDateInvalid
 	}
-
-	// Transaction Type
 	if ok, err := t.Type.IsValid(); !ok {
 		return false, err
 	}
-
-	// Asset
-	if t.Asset == "" {
-		return false, errAssetRequired
-	}
-
-	// Quantity
-	if t.Quantity <= 0 {
+	if t.Quantity.IsNegative() {
 		return false, errQuantityInvalid
 	}
-
-	// Price
-	if t.Price <= 0 {
+	if t.Price.IsNegative() || (t.PriceUnit.Valid && t.PriceUnit.Decimal.IsNegative()) {
 		return false, errPriceInvalid
 	}
-
-	// Fee
-	if t.Fee < 0 {
+	if t.Fee.IsNegative() {
 		return false, errFeeInvalid
 	}
-
+	if !IsValidCurrency(t.Currency) || !IsValidCurrency(t.FeeCurrency) {
+		return false, errCurrencyInvalid
+	}
+	if !t.Source.IsValid() {
+		return false, errSourceInvalid
+	}
+	if t.ExternalID != nil && len(*t.ExternalID) > ExternalIDMaxLength {
+		return false, errExternalIDInvalid
+	}
+	if t.Notes != nil && len([]rune(*t.Notes)) > NotesMaxLength {
+		return false, errNotesInvalid
+	}
 	return true, nil
 }
