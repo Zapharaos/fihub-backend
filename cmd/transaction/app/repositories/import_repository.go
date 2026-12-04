@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"strings"
 	"time"
 
+	"github.com/Zapharaos/fihub-backend/internal/ledger"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/internal/utils"
 	"github.com/google/uuid"
@@ -30,36 +30,9 @@ type assetKey struct {
 	isin   string
 }
 
-// resolveAsset finds an existing asset: by ISIN when given, otherwise (or as a fallback) by symbol
-// among assets without ISIN, then by symbol alone when no ISIN was given.
-func resolveAsset(q sqlx.Queryer, symbol string, isin *string) (uuid.UUID, bool, error) {
-	var id uuid.UUID
-	queries := make([]struct {
-		query string
-		arg   string
-	}, 0, 3)
-	if isin != nil && *isin != "" {
-		queries = append(queries, struct{ query, arg string }{`SELECT id FROM assets WHERE isin = $1`, *isin})
-	}
-	queries = append(queries, struct{ query, arg string }{`SELECT id FROM assets WHERE symbol = $1 AND isin IS NULL`, symbol})
-	if isin == nil || *isin == "" {
-		queries = append(queries, struct{ query, arg string }{`SELECT id FROM assets WHERE symbol = $1 ORDER BY created_at, id LIMIT 1`, symbol})
-	}
-	for _, q2 := range queries {
-		err := sqlx.Get(q, &id, q2.query, q2.arg)
-		if err == nil {
-			return id, true, nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return uuid.Nil, false, err
-		}
-	}
-	return uuid.Nil, false, nil
-}
-
-// ResolveAsset finds an existing asset (see resolveAsset)
+// ResolveAsset finds an existing asset (see ledger.ResolveAsset)
 func (r *PostgresImportRepository) ResolveAsset(symbol string, isin *string) (uuid.UUID, bool, error) {
-	return resolveAsset(r.conn, symbol, isin)
+	return ledger.ResolveAsset(r.conn, symbol, isin)
 }
 
 // ExistingExternalIDs returns the external ids already imported in an account
@@ -169,7 +142,7 @@ func (r *PostgresImportRepository) Commit(userID, importID uuid.UUID, skip map[i
 		assetID, known := assets[key]
 		if !known {
 			var created bool
-			assetID, created, err = findOrCreateAsset(tx, t, assetType)
+			assetID, created, err = ledger.FindOrCreateAsset(tx, t.AssetSymbol, t.AssetISIN, t.AssetName, assetType)
 			if err != nil {
 				return result, err
 			}
@@ -179,21 +152,16 @@ func (r *PostgresImportRepository) Commit(userID, importID uuid.UUID, skip map[i
 			assets[key] = assetID
 		}
 
-		var inserted sql.Result
-		inserted, err = tx.Exec(`INSERT INTO transactions (id, user_id, broker_id, account_id, asset_id, date,
-				transaction_type, quantity, price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-			ON CONFLICT (account_id, external_id) WHERE external_id IS NOT NULL DO NOTHING`,
-			uuid.New(), userID, p.BrokerID, p.AccountID, assetID, t.Date.UTC(), t.Type, t.Quantity, t.Price,
-			t.PriceUnit, t.Currency, t.Fee, t.FeeCurrency, models.SourceCSV, row.ExternalID, t.Notes, importID)
+		var inserted bool
+		inserted, err = ledger.InsertTransaction(tx, ledger.Entry{
+			UserID: userID, BrokerID: p.BrokerID, AccountID: p.AccountID, AssetID: assetID, Date: t.Date, Type: t.Type,
+			Quantity: t.Quantity, Price: t.Price, PriceUnit: t.PriceUnit, Currency: t.Currency, Fee: t.Fee,
+			FeeCurrency: t.FeeCurrency, Source: models.SourceCSV, ExternalID: row.ExternalID, Notes: t.Notes, ImportID: &importID,
+		})
 		if err != nil {
 			return result, err
 		}
-		var affected int64
-		if affected, err = inserted.RowsAffected(); err != nil {
-			return result, err
-		}
-		if affected == 0 {
+		if !inserted {
 			// imported meanwhile (another import of the same rows)
 			result.Duplicates++
 			continue
@@ -209,44 +177,6 @@ func (r *PostgresImportRepository) Commit(userID, importID uuid.UUID, skip map[i
 	}
 	err = tx.Commit()
 	return result, err
-}
-
-// findOrCreateAsset resolves the asset of an imported transaction, creating it when missing
-func findOrCreateAsset(tx *sqlx.Tx, t *models.ImportTransaction, assetType models.AssetType) (uuid.UUID, bool, error) {
-	id, found, err := resolveAsset(tx, t.AssetSymbol, t.AssetISIN)
-	if err != nil || found {
-		return id, false, err
-	}
-	name := t.AssetSymbol
-	if t.AssetName != nil && strings.TrimSpace(*t.AssetName) != "" {
-		name = strings.TrimSpace(*t.AssetName)
-	}
-	var isin *string
-	if t.AssetISIN != nil && len(*t.AssetISIN) == 12 {
-		isin = t.AssetISIN
-	}
-	err = tx.Get(&id, `INSERT INTO assets (symbol, name, type, isin) VALUES ($1, $2, $3, $4)
-		ON CONFLICT DO NOTHING RETURNING id`, t.AssetSymbol, truncate(name, 255), assetType, isin)
-	if errors.Is(err, sql.ErrNoRows) {
-		// created concurrently: resolve again
-		id, found, err = resolveAsset(tx, t.AssetSymbol, isin)
-		if err == nil && !found {
-			err = models.ErrAssetInvalid
-		}
-		return id, false, err
-	}
-	if err != nil {
-		return uuid.Nil, false, err
-	}
-	return id, true, nil
-}
-
-func truncate(s string, max int) string {
-	runes := []rune(s)
-	if len(runes) <= max {
-		return s
-	}
-	return string(runes[:max])
 }
 
 // List returns a page of the committed imports of a user
