@@ -5,6 +5,13 @@
 ALTER TABLE "transactions"
     ALTER COLUMN "date" TYPE timestamptz USING "date" AT TIME ZONE 'UTC';
 
+-- 1b. The previous UI sent "date only" entries as local midnight (Europe/Paris), e.g. 2024-12-01T23:00Z
+--     for 2024-12-02. The new convention is midnight UTC of the chosen day: normalise those rows so
+--     they keep their calendar day.
+UPDATE "transactions"
+SET "date" = (("date" AT TIME ZONE 'Europe/Paris')::date)::timestamp AT TIME ZONE 'UTC'
+WHERE ("date" AT TIME ZONE 'Europe/Paris')::time = '00:00:00';
+
 -- 2. Assets catalog
 CREATE TABLE "assets"
 (
@@ -123,6 +130,11 @@ ALTER TABLE "transactions"
     DROP COLUMN "asset_id";
 
 DROP TABLE "assets";
+
+-- 1b. Restore the previous convention for date-only entries (midnight Europe/Paris)
+UPDATE "transactions"
+SET "date" = (("date" AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'Europe/Paris'
+WHERE ("date" AT TIME ZONE 'UTC')::time = '00:00:00';
 
 -- 1. Back to naive timestamps expressed in UTC
 ALTER TABLE "transactions"
