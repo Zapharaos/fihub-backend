@@ -7,3 +7,4 @@ package proto
 //go:generate mockgen -source=../gen/go/securitypb/security_public_grpc.pb.go -destination=../test/mocks/security_client_public.go -package=mocks PublicSecurityServiceClient
 //go:generate mockgen -source=../gen/go/transactionpb/transaction_grpc.pb.go -destination=../test/mocks/transaction_client.go -package=mocks TransactionServiceClient
 //go:generate mockgen -source=../gen/go/brokerpb/broker_grpc.pb.go -destination=../test/mocks/broker_client.go -package=mocks BrokerServiceClient
+//go:generate mockgen -source=../gen/go/syncpb/sync_grpc.pb.go -destination=../test/mocks/sync_client.go -package=mocks SyncServiceClient

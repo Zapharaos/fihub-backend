@@ -17,6 +17,9 @@ const accountSelect = `SELECT ac.id, ac.user_id, ac.broker_id, ac.name, ac.type,
        ac.created_at, ac.updated_at,
        EXISTS(SELECT 1 FROM account_credentials c WHERE c.account_id = ac.id) AS has_credentials,
        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = ac.id) AS transactions_count,
+       ac.sync_provider, ac.auto_sync,
+       (SELECT s.last_success_at FROM sync_state s WHERE s.account_id = ac.id) AS last_sync_at,
+       (SELECT r.status FROM sync_runs r WHERE r.account_id = ac.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_sync_status,
        b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled"
 FROM accounts AS ac
 JOIN brokers AS b ON ac.broker_id = b.id`

@@ -266,6 +266,10 @@ message Account {
   int64 transactions_count = 11;
   google.protobuf.Timestamp created_at = 12;
   google.protobuf.Timestamp updated_at = 13;
+  optional string sync_provider = 14;
+  bool auto_sync = 15;
+  google.protobuf.Timestamp last_sync_at = 16;
+  optional string last_sync_status = 17;
 }
 
 // AccountInput carries the writable fields of an account

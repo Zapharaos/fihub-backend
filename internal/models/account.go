@@ -73,6 +73,10 @@ type Account struct {
 	Archived          bool        `json:"archived" db:"archived"`
 	HasCredentials    bool        `json:"has_credentials" db:"has_credentials"`
 	TransactionsCount int64       `json:"transactions_count" db:"transactions_count"`
+	SyncProvider      *string     `json:"sync_provider" db:"sync_provider" example:"binance"`
+	AutoSync          bool        `json:"auto_sync" db:"auto_sync"`
+	LastSyncAt        *time.Time  `json:"last_sync_at" db:"last_sync_at"`
+	LastSyncStatus    *string     `json:"last_sync_status" db:"last_sync_status" enums:"queued,running,success,error"`
 	CreatedAt         time.Time   `json:"created_at" db:"created_at"`
 	UpdatedAt         time.Time   `json:"updated_at" db:"updated_at"`
 }
