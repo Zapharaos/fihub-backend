@@ -3,6 +3,7 @@ package render
 import (
 	"encoding/json"
 	"errors"
+	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -29,11 +30,14 @@ type CountResponse struct {
 func Error(w http.ResponseWriter, r *http.Request, err error, message string) {
 	resp := ErrorResponse{Title: TitleInternalServerError}
 	if err != nil {
+		detail := err.Error()
 		if message != "" {
-			zap.L().Error(message, zap.Error(err))
-			resp.Message = message + ": " + err.Error()
-		} else {
-			resp.Message = err.Error()
+			detail = message + ": " + detail
+		}
+		zap.L().Error("Internal server error", zap.String("detail", detail))
+		// Internal error details (paths, SQL, upstream messages) are only exposed outside production
+		if viper.GetString("APP_ENV") != "production" {
+			resp.Message = detail
 		}
 	}
 	w.WriteHeader(http.StatusInternalServerError)
