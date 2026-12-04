@@ -68,6 +68,14 @@ CORS_ALLOWED_ORIGIN = "http://localhost:4200"
 # Default value: "false"
 HTTP_SERVER_API_TRUST_PROXY = "false"
 
+# Authentication cookie (HttpOnly) settings, used by browser clients
+# AUTH_COOKIE_SECURE: send the cookie over HTTPS only. Default: "true" in production, "false" otherwise
+# AUTH_COOKIE_SAMESITE: "strict", "lax" or "none" (none requires Secure). Default: "strict"
+# AUTH_COOKIE_DOMAIN: cookie domain, e.g. ".fihub.com" to share it between app. and api. subdomains. Default: "" (API host)
+AUTH_COOKIE_SECURE = ""
+AUTH_COOKIE_SAMESITE = "strict"
+AUTH_COOKIE_DOMAIN = ""
+
 # Rate limiting on the login endpoint (/auth/token), per client IP
 # Default values: "10" requests per "1m"
 LOGIN_RATE_LIMIT = "10"

@@ -44,6 +44,8 @@ REDIS_PORT = "6379"
 
 # Specify the Redis password
 # Used to authenticate with the Redis database
+# REQUIRED in production: provide it through the FIHUB_REDIS_PASSWORD environment variable (.env).
+# The docker-compose Redis service uses the same variable for --requirepass.
 # Default value: ""
 REDIS_PASSWORD = ""
 

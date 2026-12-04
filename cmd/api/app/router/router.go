@@ -55,10 +55,10 @@ func New(config server.Config) *chi.Mux {
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins:   strings.Split(config.AllowOrigin, ","),
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
 			ExposedHeaders:   []string{"Link"},
-			AllowCredentials: false,
-			MaxAge:           300, // Maximum value not ignored by any of major browsers
+			AllowCredentials: true, // required by the HttpOnly authentication cookie
+			MaxAge:           300,  // Maximum value not ignored by any of major browsers
 		}))
 	}
 
@@ -90,6 +90,7 @@ func New(config server.Config) *chi.Mux {
 				loginRateWindow = 1 * time.Minute
 			}
 			r.With(httprate.LimitByIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
+			r.Post("/logout", handlers.Logout)
 
 			// User registration
 			r.Route("/register", func(r chi.Router) {

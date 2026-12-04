@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine AS development
+FROM golang:1.27-alpine AS development
 
 # Install: Air = hot-reload; Delve = debugger
 RUN go install github.com/air-verse/air@latest && \
@@ -11,7 +11,7 @@ COPY ../auth .
 # Run the microservice with Air for hot-reloading
 CMD ["air", "-c", "cmd/auth/.air.toml"]
 
-FROM golang:1.23-alpine AS build-production
+FROM golang:1.27-alpine AS build-production
 
 # Copy whole project (shared + microservices) to the build stage
 WORKDIR /app

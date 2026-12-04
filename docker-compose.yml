@@ -15,6 +15,8 @@ services:
   redis:
     image: redis:latest
     restart: unless-stopped
+    # Require a password (FIHUB_REDIS_PASSWORD from .env, also used by the auth service)
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$FIHUB_REDIS_PASSWORD\""]
     env_file:
       - .env
     volumes:
@@ -49,6 +51,22 @@ services:
       - .env
     depends_on:
       - api
+    volumes:
+      - ./:/app
+    networks:
+      - backend
+
+  auth:
+    build:
+      context: .
+      dockerfile: cmd/auth/Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - user
     volumes:
       - ./:/app
     networks:
