@@ -91,7 +91,7 @@ func (s *AuthService) createToken(user models.User) (string, error) {
 func (s *AuthService) parseToken(tokenStr string) (jwt.MapClaims, error) {
 	token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
 		return s.signingKey, nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
 	if err != nil || !token.Valid {
 		return nil, status.Error(codes.InvalidArgument, "invalid token")
 	}

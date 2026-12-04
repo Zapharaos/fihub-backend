@@ -69,6 +69,12 @@ func main() {
 		Security:    viper.GetBool("HTTP_SERVER_API_ENABLE_SECURITY"),
 		GatewayMode: viper.GetBool("HTTP_SERVER_API_ENABLE_GATEWAY_MODE"),
 		AllowOrigin: viper.GetString("CORS_ALLOWED_ORIGIN"),
+		TrustProxy:  viper.GetBool("HTTP_SERVER_API_TRUST_PROXY"),
+	}
+
+	// Refuse insecure authentication settings in production
+	if viper.GetString("APP_ENV") == "production" && (!authConfig.Security || authConfig.GatewayMode) {
+		zap.L().Fatal("HTTP_SERVER_API_ENABLE_SECURITY must be true and HTTP_SERVER_API_ENABLE_GATEWAY_MODE false in production")
 	}
 
 	// Create api

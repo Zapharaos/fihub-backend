@@ -40,3 +40,8 @@ BROKER_MICROSERVICE_PORT = "50005"
 # This port is used to run the gRPC TransactionService
 # Default value: "50006"
 TRANSACTION_MICROSERVICE_PORT = "50006"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""

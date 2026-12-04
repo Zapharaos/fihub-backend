@@ -60,8 +60,18 @@ HTTP_SERVER_API_ENABLE_GATEWAY_MODE = "false"
 # Specify the allowed origin for CORS (Cross-Origin Resource Sharing)
 # This is used to control which domains can access the API
 # Items must be separated by commas and can include wildcards
-# Default value: "https://*,http://*"
-CORS_ALLOWED_ORIGIN = "https://*,http://*"
+# Default value: "http://localhost:4200" (set your real UI origin(s) in production)
+CORS_ALLOWED_ORIGIN = "http://localhost:4200"
+
+# Trust X-Forwarded-For / X-Real-IP headers to determine the client IP (used by rate limiting)
+# Only enable when the API runs behind a trusted reverse proxy that overwrites these headers
+# Default value: "false"
+HTTP_SERVER_API_TRUST_PROXY = "false"
+
+# Rate limiting on the login endpoint (/auth/token), per client IP
+# Default values: "10" requests per "1m"
+LOGIN_RATE_LIMIT = "10"
+LOGIN_RATE_WINDOW = "1m"
 
 # Specify the port for the Health microservice
 # This port is used to run the gRPC HealthService
@@ -179,3 +189,8 @@ OTP_INPUT_ATTEMPT_LIMIT = "5"
 # Expressed as a Golang duration
 # Default value: "30m"
 OTP_INPUT_ATTEMPT_WINDOW = "30m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""

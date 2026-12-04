@@ -158,24 +158,11 @@ func TestExtractToken(t *testing.T) {
 		queryToken  string
 		want        string
 	}{
-		{
-			name:        "token in header",
-			headerToken: "header-token",
-			queryToken:  "query-token",
-			want:        "header-token",
-		},
-		{
-			name:        "token in query only",
-			headerToken: "",
-			queryToken:  "query-token",
-			want:        "query-token",
-		},
-		{
-			name:        "no token",
-			headerToken: "",
-			queryToken:  "",
-			want:        "",
-		},
+		{name: "raw token in header", headerToken: "header-token", want: "header-token"},
+		{name: "bearer token in header", headerToken: "Bearer header-token", want: "header-token"},
+		{name: "lowercase bearer", headerToken: "bearer header-token", want: "header-token"},
+		{name: "token in query is ignored", queryToken: "query-token", want: ""},
+		{name: "no token", want: ""},
 	}
 
 	for _, tt := range tests {

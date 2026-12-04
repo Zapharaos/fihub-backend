@@ -9,7 +9,6 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
-	"google.golang.org/grpc"
 	"time"
 )
 
@@ -35,7 +34,7 @@ func main() {
 	}
 
 	// Register gRPC services
-	s := grpc.NewServer()
+	s := grpcutil.NewServer()
 	publicService := &service.PublicService{}
 	securitypb.RegisterPublicSecurityServiceServer(s, publicService)
 	securitypb.RegisterSecurityServiceServer(s, &service.Service{})

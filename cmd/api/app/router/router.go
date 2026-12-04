@@ -9,9 +9,28 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
 	"github.com/spf13/viper"
+	"net/http"
 	"strings"
 	"time"
 )
+
+// maxRequestBodySize limits the size of incoming request bodies (broker images included).
+const maxRequestBodySize = 10 << 20 // 10 MiB
+
+// securityHeaders sets HTTP security headers on every response.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		if r.TLS != nil {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
 // New Sets up the api's router
 func New(config server.Config) *chi.Mux {
@@ -21,9 +40,15 @@ func New(config server.Config) *chi.Mux {
 
 	// Setup router
 	r.Use(mw.RequestID)
-	r.Use(mw.RealIP)
+	// Only trust client IP headers behind a trusted reverse proxy, otherwise
+	// IP-based rate limiting can be bypassed by spoofing X-Forwarded-For.
+	if config.TrustProxy {
+		r.Use(mw.RealIP)
+	}
 	r.Use(mw.Logger)
 	r.Use(mw.Recoverer)
+	r.Use(securityHeaders)
+	r.Use(mw.RequestSize(maxRequestBodySize))
 
 	// CORS
 	if config.CORS {
@@ -55,8 +80,16 @@ func New(config server.Config) *chi.Mux {
 		// Authentication
 		r.Route("/auth", func(r chi.Router) {
 
-			// Token
-			r.Post("/token", handlers.GetToken)
+			// Token : rate limited to mitigate credentials brute force
+			loginRateLimit := viper.GetInt("LOGIN_RATE_LIMIT")
+			if loginRateLimit == 0 {
+				loginRateLimit = 10
+			}
+			loginRateWindow := viper.GetDuration("LOGIN_RATE_WINDOW")
+			if loginRateWindow == 0 {
+				loginRateWindow = 1 * time.Minute
+			}
+			r.With(httprate.LimitByIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
 
 			// User registration
 			r.Route("/register", func(r chi.Router) {
