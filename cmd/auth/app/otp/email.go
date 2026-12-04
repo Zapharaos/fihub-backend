@@ -2,8 +2,8 @@ package otp
 
 import (
 	"fmt"
-	"github.com/Zapharaos/fihub-backend/pkg/email/templates"
-	"github.com/Zapharaos/fihub-backend/pkg/translation"
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/otp/templates"
+	"github.com/Zapharaos/lingo"
 	"go.uber.org/zap"
 	"golang.org/x/text/language"
 	"time"
@@ -12,15 +12,15 @@ import (
 // BuildOtpEmailContents prepares the email contents for OTP verification
 func BuildOtpEmailContents(userLanguage language.Tag, otp string, timeLimit time.Duration) (subject, plainTextContent, htmlContent string, err error) {
 	// Get localizer
-	loc, _, err := translation.S().Localizer(userLanguage)
+	loc, _, err := lingo.GetLocalizer(userLanguage)
 	if err != nil {
 		zap.L().Error("Failed to get localizer", zap.Error(err))
 		return
 	}
 
 	// Prepare email data with translations
-	subject = translation.S().MustTranslate(loc, &translation.Message{ID: "EmailOtpTitle"})
-	plainTextContent = translation.S().MustTranslate(loc, &translation.Message{
+	subject = lingo.MustTranslate(loc, &lingo.Message{ID: "EmailOtpTitle"})
+	plainTextContent = lingo.MustTranslate(loc, &lingo.Message{
 		ID: "EmailOtpPlainTextContent",
 		Data: map[string]interface{}{
 			"Otp": otp,
@@ -30,20 +30,20 @@ func BuildOtpEmailContents(userLanguage language.Tag, otp string, timeLimit time
 	// Prepare email html template
 	htmlContentTemplate := templates.NewOtpTemplate(templates.OtpData{
 		OTP:      otp,
-		Greeting: translation.S().MustTranslate(loc, &translation.Message{ID: "EmailGreeting"}),
-		MainContent: translation.S().MustTranslate(loc, &translation.Message{
+		Greeting: lingo.MustTranslate(loc, &lingo.Message{ID: "EmailGreeting"}),
+		MainContent: lingo.MustTranslate(loc, &lingo.Message{
 			ID: "EmailOtpContentForgotPassword",
 			Data: map[string]interface{}{
 				"Duration": fmt.Sprintf("%d", int(timeLimit.Minutes())),
 			},
 		}),
-		DoNotShare: translation.S().MustTranslate(loc, &translation.Message{ID: "EmailOtpDoNotShare"}),
+		DoNotShare: lingo.MustTranslate(loc, &lingo.Message{ID: "EmailOtpDoNotShare"}),
 	})
 
 	// Prepare email layout labels
 	labels := templates.LayoutLabels{
-		Help: translation.S().MustTranslate(loc, &translation.Message{ID: "EmailFooterHelp"}),
-		Copyrights: translation.S().MustTranslate(loc, &translation.Message{
+		Help: lingo.MustTranslate(loc, &lingo.Message{ID: "EmailFooterHelp"}),
+		Copyrights: lingo.MustTranslate(loc, &lingo.Message{
 			ID: "EmailFooterCopyrights",
 			Data: map[string]interface{}{
 				"Year": time.Now().Year(),
@@ -52,7 +52,7 @@ func BuildOtpEmailContents(userLanguage language.Tag, otp string, timeLimit time
 	}
 
 	// Render email html content
-	htmlContent, err = htmlContentTemplate.Build(labels)
+	htmlContent, err = templates.Build(htmlContentTemplate, labels)
 	if err != nil {
 		// Log error and use plain text content instead of HTML
 		zap.L().Error("Render email content", zap.Error(err))

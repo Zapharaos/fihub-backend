@@ -22,10 +22,10 @@
 //
 // To build the full email HTML content with the specified data:
 //
-//	htmlContent, err := htmlContentTemplate.Build(labels)
+//	htmlContent, err := templates.Build(htmlContentTemplate, labels)
 //	if err != nil {
 //	    // Handle error
 //	}
 //
-// For more information, see the documentation for the text/template and html/template packages.
+// Templates are rendered with github.com/Zapharaos/go-at.
 package templates
