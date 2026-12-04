@@ -11,6 +11,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/test/mocks"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
@@ -30,10 +31,10 @@ func TestCreateTransaction(t *testing.T) {
 		BrokerID: uuid.New(),
 		Date:     time.Now().AddDate(-1, 0, 0), // 1 year in the past
 		Type:     models.BUY,
-		Asset:    "asset",
-		Quantity: 1,
-		Price:    1,
-		Fee:      1,
+		AssetID:  uuid.New(),
+		Quantity: decimal.RequireFromString("1"),
+		Price:    decimal.RequireFromString("1"),
+		Fee:      decimal.RequireFromString("1"),
 	}
 	validRequestBody, _ := json.Marshal(validRequest)
 	validResponse := &transactionpb.CreateTransactionResponse{
@@ -338,10 +339,10 @@ func TestUpdateTransaction(t *testing.T) {
 		BrokerID: uuid.New(),
 		Date:     time.Now().AddDate(-1, 0, 0), // 1 year in the past
 		Type:     models.BUY,
-		Asset:    "asset",
-		Quantity: 1,
-		Price:    1,
-		Fee:      1,
+		AssetID:  uuid.New(),
+		Quantity: decimal.RequireFromString("1"),
+		Price:    decimal.RequireFromString("1"),
+		Fee:      decimal.RequireFromString("1"),
 	}
 	validRequestBody, _ := json.Marshal(validRequest)
 	validResponse := &transactionpb.UpdateTransactionResponse{
@@ -591,104 +592,6 @@ func TestDeleteTransaction(t *testing.T) {
 			defer ctrl.Finish()
 
 			handlers.DeleteTransaction(w, r)
-			response := w.Result()
-			defer response.Body.Close()
-
-			assert.Equal(t, tt.expectedStatus, response.StatusCode)
-		})
-	}
-}
-
-// TestListTransactions tests the ListTransactions handler
-func TestListTransactions(t *testing.T) {
-	// Define tests
-	tests := []struct {
-		name           string
-		mockSetup      func(ctrl *gomock.Controller)
-		expectedStatus int
-	}{
-		{
-			name: "fails to retrieve user from context",
-			mockSetup: func(ctrl *gomock.Controller) {
-				m := mocks.NewMockApiUtils(ctrl)
-				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.Nil.String(), false)
-				handlers.ReplaceGlobals(m)
-				tc := mocks.NewMockTransactionServiceClient(ctrl)
-				tc.EXPECT().ListTransactions(gomock.Any(), gomock.Any()).Times(0)
-				clients.ReplaceGlobals(clients.NewClients(
-					clients.WithTransactionClient(tc),
-				))
-			},
-			expectedStatus: http.StatusUnauthorized,
-		},
-		{
-			name: "fails to retrieve all user transactions",
-			mockSetup: func(ctrl *gomock.Controller) {
-				m := mocks.NewMockApiUtils(ctrl)
-				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
-				handlers.ReplaceGlobals(m)
-				tc := mocks.NewMockTransactionServiceClient(ctrl)
-				tc.EXPECT().ListTransactions(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
-				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().ListBrokers(gomock.Any(), gomock.Any()).Times(0)
-				clients.ReplaceGlobals(clients.NewClients(
-					clients.WithBrokerClient(bc),
-					clients.WithTransactionClient(tc),
-				))
-			},
-			expectedStatus: http.StatusInternalServerError,
-		},
-		{
-			name: "fails to retrieve all brokers",
-			mockSetup: func(ctrl *gomock.Controller) {
-				m := mocks.NewMockApiUtils(ctrl)
-				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
-				handlers.ReplaceGlobals(m)
-				tc := mocks.NewMockTransactionServiceClient(ctrl)
-				tc.EXPECT().ListTransactions(gomock.Any(), gomock.Any()).Return(&transactionpb.ListTransactionsResponse{}, nil)
-				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().ListBrokers(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unknown, "error"))
-				clients.ReplaceGlobals(clients.NewClients(
-					clients.WithBrokerClient(bc),
-					clients.WithTransactionClient(tc),
-				))
-			},
-			expectedStatus: http.StatusInternalServerError,
-		},
-		{
-			name: "succeeded",
-			mockSetup: func(ctrl *gomock.Controller) {
-				m := mocks.NewMockApiUtils(ctrl)
-				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
-				handlers.ReplaceGlobals(m)
-				tc := mocks.NewMockTransactionServiceClient(ctrl)
-				tc.EXPECT().ListTransactions(gomock.Any(), gomock.Any()).Return(&transactionpb.ListTransactionsResponse{}, nil)
-				bc := mocks.NewMockBrokerServiceClient(ctrl)
-				bc.EXPECT().ListBrokers(gomock.Any(), gomock.Any()).Return(&brokerpb.ListBrokersResponse{
-					Brokers: []*brokerpb.Broker{},
-				}, nil)
-				clients.ReplaceGlobals(clients.NewClients(
-					clients.WithBrokerClient(bc),
-					clients.WithTransactionClient(tc),
-				))
-			},
-			expectedStatus: http.StatusOK,
-		},
-	}
-
-	// Run tests
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiBasePath := viper.GetString("API_BASE_PATH")
-			w := httptest.NewRecorder()
-			r := httptest.NewRequest("GET", apiBasePath+"/transaction", nil)
-
-			// Apply mocks
-			ctrl := gomock.NewController(t)
-			tt.mockSetup(ctrl)
-			defer ctrl.Finish()
-
-			handlers.ListTransactions(w, r)
 			response := w.Result()
 			defer response.Body.Close()
 

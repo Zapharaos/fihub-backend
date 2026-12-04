@@ -77,7 +77,7 @@ func New(config server.Config) *chi.Mux {
 			AllowedOrigins:   strings.Split(config.AllowOrigin, ","),
 			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With"},
-			ExposedHeaders:   []string{"Link"},
+			ExposedHeaders:   []string{"Link", "Content-Disposition", "X-Export-Truncated"},
 			AllowCredentials: true, // required by the HttpOnly authentication cookie
 			MaxAge:           300,  // Maximum value not ignored by any of major browsers
 		}))
@@ -304,11 +304,24 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.Route("/transaction", func(r chi.Router) {
 			r.Post("/", handlers.CreateTransaction)
 			r.Get("/", handlers.ListTransactions)
+			r.Get("/export", handlers.ExportTransactions)
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetTransaction)
 				r.Put("/", handlers.UpdateTransaction)
 				r.Delete("/", handlers.DeleteTransaction)
+			})
+		})
+
+		// Asset
+		r.Route("/asset", func(r chi.Router) {
+			r.Post("/", handlers.CreateAsset)
+			r.Get("/", handlers.ListAssets)
+
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", handlers.GetAsset)
+				r.Put("/", handlers.UpdateAsset)
+				r.Delete("/", handlers.DeleteAsset)
 			})
 		})
 	}
