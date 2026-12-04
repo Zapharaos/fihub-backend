@@ -1,5 +1,7 @@
 package templates
 
+import "github.com/Zapharaos/go-at"
+
 // OtpData contains the data for the OTP template
 type OtpData struct {
 	OTP         string
@@ -9,9 +11,9 @@ type OtpData struct {
 }
 
 // NewOtpTemplate creates a new OTP template
-func NewOtpTemplate(data OtpData) Template {
+func NewOtpTemplate(data OtpData) goat.Template {
 	// Prepare otp template
-	return Template{
+	return goat.Template{
 		Name:       "otp",
 		ContentRaw: otpHtml,
 		Data:       data,

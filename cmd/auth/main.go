@@ -7,8 +7,8 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
-	"github.com/Zapharaos/fihub-backend/pkg/email"
-	"github.com/Zapharaos/fihub-backend/pkg/translation"
+	"github.com/Zapharaos/go-at"
+	"github.com/Zapharaos/lingo"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"golang.org/x/text/language"
@@ -30,16 +30,20 @@ func main() {
 	defer app.CleanResources() // Clean up regardless of shutdown cause
 
 	// Setup Email
-	email.ReplaceGlobals(email.NewSendgridService())
+	goat.SetSenderService(goat.NewSendgridService(
+		viper.GetString("SENDGRID_API_KEY"),
+		viper.GetString("SENDGRID_SENDER_NAME"),
+		viper.GetString("SENDGRID_SENDER_EMAIL"),
+	))
 
 	// Setup Translations
 	defaultLang := language.MustParse(viper.GetString("DEFAULT_LANGUAGE"))
-	translationService, err := translation.NewI18nService(defaultLang, "config/translations/", "active")
+	translationService, err := lingo.NewI18n(defaultLang, "config/translations/", "active")
 	if err != nil {
 		zap.L().Fatal("Failed to initialize translation service", zap.Error(err))
 	}
 	zap.L().Info("Initialized translation service")
-	translation.ReplaceGlobals(translationService)
+	lingo.SetLocalizerService(translationService)
 
 	// Setup gRPC microservice
 	serviceName := "AUTH"

@@ -111,7 +111,7 @@ OTP_DURATION = "30m"
 OTP_FINAL_REQUEST_DURATION = "15m"
 
 # Specify the SendGrid API key
-# Used for sending emails through the SendGrid service
+# Used for sending emails through the SendGrid service (via github.com/Zapharaos/go-at)
 # Default value: "YOUR_SENDGRID_API_KEY"
 SENDGRID_API_KEY = "YOUR_SENDGRID_API_KEY"
 

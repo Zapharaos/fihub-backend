@@ -2,7 +2,7 @@ package models
 
 import (
 	"errors"
-	"github.com/Zapharaos/fihub-backend/pkg/email"
+	"github.com/Zapharaos/go-at"
 	"github.com/google/uuid"
 	"time"
 )
@@ -58,7 +58,7 @@ func (u User) IsValid() (bool, error) {
 	if u.Email == "" {
 		return false, ErrEmailRequired
 	}
-	if !email.IsValid(u.Email) {
+	if !goat.IsEmailValid(u.Email) {
 		return false, ErrEmailInvalid
 	}
 	return true, nil
