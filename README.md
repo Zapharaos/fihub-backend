@@ -48,7 +48,7 @@ This project is using Docker. Get started [here](https://www.docker.com/get-star
 - In production, the following secrets are **required** (services refuse to start otherwise), each at least 32 bytes (e.g. `openssl rand -base64 48`):
   - `FIHUB_JWT_SIGNING_KEY`: JWT signing key (auth service). Must be stable and shared by every auth instance.
   - `FIHUB_INTERNAL_SERVICE_TOKEN`: shared secret authenticating gRPC calls between microservices (same value for every service).
-- Behind a trusted reverse proxy, set `FIHUB_HTTP_SERVER_API_TRUST_PROXY=true` so rate limiting uses the real client IP.
+- Behind trusted reverse proxies, set `FIHUB_HTTP_SERVER_API_TRUSTED_PROXIES` to their number so rate limiting uses the real client IP.
 - Set `FIHUB_CORS_ALLOWED_ORIGIN` to your UI origin(s).
 
 #### Build

@@ -63,10 +63,10 @@ HTTP_SERVER_API_ENABLE_GATEWAY_MODE = "false"
 # Default value: "http://localhost:4200" (set your real UI origin(s) in production)
 CORS_ALLOWED_ORIGIN = "http://localhost:4200"
 
-# Trust X-Forwarded-For / X-Real-IP headers to determine the client IP (used by rate limiting)
-# Only enable when the API runs behind a trusted reverse proxy that overwrites these headers
-# Default value: "false"
-HTTP_SERVER_API_TRUST_PROXY = "false"
+# Number of trusted reverse proxies in front of the API, used to resolve the client IP from X-Forwarded-For
+# (rate limiting). 0 = use the TCP remote address. Never set it higher than the real number of proxies.
+# Default value: "0"
+HTTP_SERVER_API_TRUSTED_PROXIES = "0"
 
 # Authentication cookie (HttpOnly) settings, used by browser clients
 # AUTH_COOKIE_SECURE: send the cookie over HTTPS only. Default: "true" in production, "false" otherwise

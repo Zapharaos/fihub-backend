@@ -1,0 +1,13 @@
+version: "2"
+
+linters:
+  exclusions:
+    rules:
+      # Unchecked Close/Setenv errors are acceptable in tests
+      - path: _test\.go
+        linters:
+          - errcheck
+      # Stylistic quick-fix suggestions, not defects
+      - linters:
+          - staticcheck
+        text: "QF1008:"

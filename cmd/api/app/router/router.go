@@ -32,6 +32,19 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// clientIPKey keys rate limiting off the client IP resolved by the ClientIPFrom* middleware.
+func clientIPKey(r *http.Request) (string, error) {
+	if ip := mw.GetClientIP(r.Context()); ip != "" {
+		return ip, nil
+	}
+	return httprate.KeyByIP(r)
+}
+
+// limitByClientIP rate limits requests per resolved client IP.
+func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Handler) http.Handler {
+	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
+}
+
 // New Sets up the api's router
 func New(config server.Config) *chi.Mux {
 
@@ -40,10 +53,12 @@ func New(config server.Config) *chi.Mux {
 
 	// Setup router
 	r.Use(mw.RequestID)
-	// Only trust client IP headers behind a trusted reverse proxy, otherwise
-	// IP-based rate limiting can be bypassed by spoofing X-Forwarded-For.
-	if config.TrustProxy {
-		r.Use(mw.RealIP)
+	// Resolve the client IP with an explicit trust model: X-Forwarded-For is only honoured for the
+	// configured number of trusted proxies, otherwise the TCP remote address is used (not spoofable).
+	if config.TrustedProxies > 0 {
+		r.Use(mw.ClientIPFromXFFTrustedProxies(config.TrustedProxies))
+	} else {
+		r.Use(mw.ClientIPFromRemoteAddr)
 	}
 	r.Use(mw.Logger)
 	r.Use(mw.Recoverer)
@@ -89,7 +104,7 @@ func New(config server.Config) *chi.Mux {
 			if loginRateWindow == 0 {
 				loginRateWindow = 1 * time.Minute
 			}
-			r.With(httprate.LimitByIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
 			r.Post("/logout", handlers.Logout)
 
 			// User registration
@@ -109,8 +124,8 @@ func New(config server.Config) *chi.Mux {
 					otpInputAttemptWindow = 1 * time.Hour
 				}
 
-				r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateSignupOTP)
-				r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateSignupOTP)
+				r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateSignupOTP)
+				r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateSignupOTP)
 				r.Post("/", handlers.RegisterUser)
 			})
 
@@ -134,8 +149,8 @@ func New(config server.Config) *chi.Mux {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
-					r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
 					r.Put("/", handlers.ResetForgottenPassword)
 				})
 			})
@@ -181,8 +196,8 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(httprate.LimitByIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
-					r.With(httprate.LimitByIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
 					r.Put("/", handlers.SubmitChangePassword)
 				})
 			})

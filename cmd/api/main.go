@@ -66,11 +66,11 @@ func main() {
 
 	// Auth configuration
 	authConfig := server.Config{
-		CORS:        viper.GetBool("HTTP_SERVER_API_ENABLE_CORS"),
-		Security:    viper.GetBool("HTTP_SERVER_API_ENABLE_SECURITY"),
-		GatewayMode: viper.GetBool("HTTP_SERVER_API_ENABLE_GATEWAY_MODE"),
-		AllowOrigin: viper.GetString("CORS_ALLOWED_ORIGIN"),
-		TrustProxy:  viper.GetBool("HTTP_SERVER_API_TRUST_PROXY"),
+		CORS:           viper.GetBool("HTTP_SERVER_API_ENABLE_CORS"),
+		Security:       viper.GetBool("HTTP_SERVER_API_ENABLE_SECURITY"),
+		GatewayMode:    viper.GetBool("HTTP_SERVER_API_ENABLE_GATEWAY_MODE"),
+		AllowOrigin:    viper.GetString("CORS_ALLOWED_ORIGIN"),
+		TrustedProxies: viper.GetInt("HTTP_SERVER_API_TRUSTED_PROXIES"),
 	}
 
 	// Credentialed CORS (authentication cookie) must never allow wildcard origins
