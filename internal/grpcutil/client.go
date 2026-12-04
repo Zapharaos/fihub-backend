@@ -8,12 +8,17 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
+	"strings"
 	"time"
 )
 
 // GetClientAddress retrieves the address of a gRPC service based on its name
 func GetClientAddress(serviceName string) string {
 	host := viper.GetString(fmt.Sprintf("%s_MICROSERVICE_HOST", serviceName))
+	if host == "" {
+		// Default to the service name, which is its hostname on the docker-compose network
+		host = strings.ToLower(serviceName)
+	}
 	port := viper.GetString(fmt.Sprintf("%s_MICROSERVICE_PORT", serviceName))
 	return fmt.Sprintf("%s:%s", host, port)
 }

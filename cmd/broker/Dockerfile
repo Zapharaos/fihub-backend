@@ -6,7 +6,7 @@ RUN go install github.com/air-verse/air@latest && \
 
 # Copy project files
 WORKDIR /app
-COPY ../brokers .
+COPY . .
 
 # Run the microservice with Air for hot-reloading
 CMD ["air", "-c", "cmd/broker/.air.toml"]
@@ -15,7 +15,7 @@ FROM golang:1.27-alpine AS build-production
 
 # Copy whole project (shared + microservices) to the build stage
 WORKDIR /app
-COPY ../brokers .
+COPY . .
 
 # Build the Go microservice
 WORKDIR /app/cmd/broker

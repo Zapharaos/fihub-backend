@@ -6,6 +6,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"go.uber.org/zap"
 )
 
 func main() {
@@ -35,6 +36,11 @@ func main() {
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
+	<-grpcutil.WaitForShutdown()
+
+	// Shutdown
+	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))
+	s.GracefulStop() // Stop server cleanly
 }
 
 // registerGrpcConnections registers the gRPC connections for the health statuses.
