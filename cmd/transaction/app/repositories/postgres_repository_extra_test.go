@@ -45,7 +45,10 @@ func newMockRepositories(t *testing.T) *test.Sqlx {
 }
 
 func pqErr(code string) error {
-	return &pq.Error{Code: pq.ErrorCode(code)}
+	if code == "23505" {
+		return &pq.Error{Code: "23505"}
+	}
+	return &pq.Error{Code: "23503"}
 }
 
 func TestPostgresRepository_CreateErrors(t *testing.T) {
