@@ -1,0 +1,8 @@
+User_ID,UTC_Time,Account,Operation,Coin,Change,Remark
+123456,2024-01-10 09:00:00,Spot,Deposit,EUR,500,
+123456,2024-01-10 09:05:00,Spot,Transaction Buy,BTC,0.01,
+123456,2024-01-10 09:05:00,Spot,Transaction Spend,EUR,-420.5,
+123456,2024-01-10 09:05:00,Spot,Transaction Fee,BTC,-0.00001,
+123456,2024-02-01 00:00:00,Earn,Simple Earn Flexible Interest,USDT,0.0123,
+123456,2024-02-01 00:00:00,Earn,Simple Earn Flexible Interest,USDT,0.0123,
+123456,2024-02-02 00:00:00,Spot,Mystery Operation,BTC,1,

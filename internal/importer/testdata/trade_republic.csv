@@ -1,0 +1,4 @@
+datetime;date;account_type;category;type;asset_class;name;symbol;shares;price;amount;fee;tax;currency;transaction_id
+2024-04-02T09:15:00Z;2024-04-02;DEFAULT;TRADING;BUY;STOCK;Apple Inc.;US0378331005;2,5;160,40;-401,00;1,00;0;EUR;tr-1
+2024-05-10T07:00:00Z;2024-05-10;DEFAULT;CASH;DIVIDEND;STOCK;Apple Inc.;US0378331005;;;0,60;;0,09;EUR;tr-2
+2024-05-11T07:00:00Z;2024-05-11;DEFAULT;CASH;CUSTOMER_INBOUND;;;;;;1000;;;EUR;tr-3

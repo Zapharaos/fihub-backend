@@ -13,7 +13,6 @@ import (
 
 var (
 	errInputMissing  = errors.New("input-missing")
-	errBrokerInvalid = errors.New("broker-required")
 	errQuantityParse = errors.New("quantity-invalid")
 	errPriceParse    = errors.New("price-invalid")
 	errFeeParse      = errors.New("fee-invalid")
@@ -92,6 +91,7 @@ func timeFromProto(ts *timestamppb.Timestamp) time.Time {
 // TransactionInputToProto converts a models.TransactionInput to a transactionpb.TransactionInput
 func TransactionInputToProto(t models.TransactionInput) *transactionpb.TransactionInput {
 	input := &transactionpb.TransactionInput{
+		AccountId:       t.AccountID.String(),
 		BrokerId:        t.BrokerID.String(),
 		AssetId:         t.AssetID.String(),
 		Date:            timestamppb.New(t.Date),
@@ -123,9 +123,11 @@ func TransactionInputFromProto(in *transactionpb.TransactionInput) (models.Trans
 		return t, errInputMissing
 	}
 
-	if t.BrokerID, err = uuid.Parse(in.GetBrokerId()); err != nil {
-		return t, errBrokerInvalid
+	if t.AccountID, err = uuid.Parse(in.GetAccountId()); err != nil {
+		return t, models.ErrAccountRequired
 	}
+	// broker_id is optional: the service fills it from the account
+	t.BrokerID = parseUUIDOrNil(in.GetBrokerId())
 	if t.AssetID, err = uuid.Parse(in.GetAssetId()); err != nil {
 		return t, models.ErrAssetInvalid
 	}
@@ -186,6 +188,12 @@ func TransactionToProto(t models.Transaction) *transactionpb.Transaction {
 		Notes:           t.Notes,
 		CreatedAt:       timestamppb.New(t.CreatedAt),
 		UpdatedAt:       timestamppb.New(t.UpdatedAt),
+		AccountId:       t.AccountID.String(),
+		Account: &transactionpb.AccountSummary{
+			Id:   t.Account.ID.String(),
+			Name: t.Account.Name,
+			Type: string(t.Account.Type),
+		},
 	}
 }
 
@@ -211,6 +219,10 @@ func TransactionFromProto(t *transactionpb.Transaction) models.Transaction {
 		Notes:       t.Notes,
 		CreatedAt:   timeFromProto(t.GetCreatedAt()),
 		UpdatedAt:   timeFromProto(t.GetUpdatedAt()),
+		AccountID:   parseUUIDOrNil(t.GetAccountId()),
+	}
+	if a := t.GetAccount(); a != nil {
+		result.Account = models.AccountSummary{ID: parseUUIDOrNil(a.GetId()), Name: a.GetName(), Type: models.AccountType(a.GetType())}
 	}
 	if t.GetAsset() != nil {
 		result.Asset = AssetFromProto(t.GetAsset())

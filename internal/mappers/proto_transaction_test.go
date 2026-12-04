@@ -70,14 +70,14 @@ func Test_TransactionInputProtoRoundTrip(t *testing.T) {
 
 func Test_TransactionInputFromProtoErrors(t *testing.T) {
 	valid := func() *transactionpb.TransactionInput {
-		return &transactionpb.TransactionInput{BrokerId: uuid.NewString(), AssetId: uuid.NewString()}
+		return &transactionpb.TransactionInput{AccountId: uuid.NewString(), AssetId: uuid.NewString()}
 	}
 	tests := []struct {
 		name   string
 		mutate func(in *transactionpb.TransactionInput)
 		err    string
 	}{
-		{"broker", func(in *transactionpb.TransactionInput) { in.BrokerId = "x" }, "broker-required"},
+		{"account", func(in *transactionpb.TransactionInput) { in.AccountId = "x" }, "account-required"},
 		{"asset", func(in *transactionpb.TransactionInput) { in.AssetId = "x" }, "asset-invalid"},
 		{"quantity", func(in *transactionpb.TransactionInput) { in.Quantity = "abc" }, "quantity-invalid"},
 		{"price", func(in *transactionpb.TransactionInput) { in.Price = "abc" }, "price-invalid"},
