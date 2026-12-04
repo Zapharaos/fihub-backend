@@ -159,7 +159,7 @@ func (u *utils) ReadImage(w http.ResponseWriter, r *http.Request) ([]byte, strin
 		render.BadRequest(w, r, err)
 		return nil, "", false
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	// Read the file
 	data, err := io.ReadAll(file)

@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
 	"github.com/spf13/viper"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -37,7 +38,12 @@ func clientIPKey(r *http.Request) (string, error) {
 	if ip := mw.GetClientIP(r.Context()); ip != "" {
 		return ip, nil
 	}
-	return httprate.KeyByIP(r)
+	// Fallback: TCP peer address (not spoofable)
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr, nil
+	}
+	return host, nil
 }
 
 // limitByClientIP rate limits requests per resolved client IP.

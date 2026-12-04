@@ -57,7 +57,7 @@ func (r *UserPostgresRepository) Get(userBroker models.BrokerUser) (models.Broke
 	if err != nil {
 		return models.BrokerUser{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.BrokerUser](rows)
 }
@@ -97,7 +97,7 @@ func (r *UserPostgresRepository) Exists(userBroker models.BrokerUser) (bool, err
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
@@ -118,7 +118,7 @@ func (r *UserPostgresRepository) GetAll(userID uuid.UUID) ([]models.BrokerUser, 
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.BrokerUser](rows)
 }

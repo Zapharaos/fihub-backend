@@ -61,7 +61,7 @@ func (r *PermissionPostgresRepository) Get(permissionUUID uuid.UUID) (models.Per
 	if err != nil {
 		return models.Permission{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.Permission](rows)
 }
@@ -117,7 +117,7 @@ func (r *PermissionPostgresRepository) List() (models.Permissions, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Permission](rows)
 }

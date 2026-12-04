@@ -39,7 +39,7 @@ func (r *BrokerPostgresRepository) Create(broker models.Broker) (uuid.UUID, erro
 	if err != nil {
 		return uuid.Nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	// Retrieve the created transaction ID
 	var id uuid.UUID
@@ -69,7 +69,7 @@ func (r *BrokerPostgresRepository) Get(id uuid.UUID) (models.Broker, bool, error
 	if err != nil {
 		return models.Broker{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.Broker](rows)
 }
@@ -130,7 +130,7 @@ func (r *BrokerPostgresRepository) Exists(id uuid.UUID) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
@@ -150,7 +150,7 @@ func (r *BrokerPostgresRepository) ExistsByName(name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
@@ -167,7 +167,7 @@ func (r *BrokerPostgresRepository) GetAll() ([]models.Broker, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Broker](rows)
 }
@@ -185,7 +185,7 @@ func (r *BrokerPostgresRepository) GetAllEnabled() ([]models.Broker, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.Broker](rows)
 }
@@ -225,7 +225,7 @@ func (r *BrokerPostgresRepository) HasImage(id uuid.UUID) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }

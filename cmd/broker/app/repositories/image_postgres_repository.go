@@ -58,7 +58,7 @@ func (r *ImagePostgresRepository) Get(brokerImageID uuid.UUID) (models.BrokerIma
 	if err != nil {
 		return models.BrokerImage{}, false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return utils.ScanFirstStruct[models.BrokerImage](rows)
 }
@@ -119,7 +119,7 @@ func (r *ImagePostgresRepository) Exists(brokerID uuid.UUID, brokerImageID uuid.
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return rows.Next(), nil
 }
