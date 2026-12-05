@@ -23,3 +23,7 @@ services:
   transaction:
     build:
       target: development
+
+  sync:
+    build:
+      target: development

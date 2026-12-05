@@ -53,7 +53,7 @@ jobs:
           goose -dir migrations up
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f test/migrations/check_phase1.sql
 
-      - name: Repository integration tests (IDOR, import commit)
+      - name: Repository integration tests (IDOR, import commit, sync queue)
         env:
           FIHUB_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
-        run: go test ./cmd/transaction/app/repositories/ -run TestPostgresIntegration -v
+        run: go test ./cmd/transaction/app/repositories/ ./cmd/sync/app/repositories/ -run TestPostgresIntegration -v
