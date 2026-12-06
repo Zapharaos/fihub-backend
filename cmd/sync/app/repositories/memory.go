@@ -95,7 +95,7 @@ func (m *Memory) DisableSync(accountID uuid.UUID) error {
 	m.Accounts[accountID] = a
 	runs := m.Runs[:0]
 	for _, r := range m.Runs {
-		if !(r.AccountID == accountID && r.Status == models.SyncRunQueued) {
+		if r.AccountID != accountID || r.Status != models.SyncRunQueued {
 			runs = append(runs, r)
 		}
 	}
