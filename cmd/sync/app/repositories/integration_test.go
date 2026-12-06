@@ -66,10 +66,10 @@ func TestPostgresIntegration(t *testing.T) {
 	completion := Completion{
 		Run: *run, Account: account, Provider: "bitcoin", Cursor: "cursor", StartedAt: *run.StartedAt,
 		Transactions: []connector.NormalizedTx{
-			{ExternalID: "btc:1", Date: date, Type: models.TransferIn, AssetSymbol: "SYNCTESTBTC", AssetName: &name,
-				Quantity: decimal.RequireFromString("1.5"), Currency: "EUR", FeeCurrency: "SYNCTESTBTC"},
+			{ExternalID: "btc:1", Date: date, Type: models.TransferIn, AssetSymbol: "SYNCBTC", AssetName: &name,
+				Quantity: decimal.RequireFromString("1.5"), Currency: "EUR", FeeCurrency: "SYNCBTC"},
 		},
-		Balances: []connector.Balance{{AssetSymbol: "SYNCTESTBTC", Quantity: decimal.RequireFromString("1.5"), AsOf: date}},
+		Balances: []connector.Balance{{AssetSymbol: "SYNCBTC", Quantity: decimal.RequireFromString("1.5"), AsOf: date}},
 	}
 	imported, duplicates, err := repo.Complete(completion)
 	require.NoError(t, err)
@@ -89,7 +89,7 @@ func TestPostgresIntegration(t *testing.T) {
 	balances, err := repo.ListBalances(accountID)
 	require.NoError(t, err)
 	require.Len(t, balances, 1)
-	assert.Equal(t, "SYNCTESTBTC", balances[0].Asset.Symbol)
+	assert.Equal(t, "SYNCBTC", balances[0].Asset.Symbol)
 	assert.Equal(t, "bitcoin", balances[0].Source)
 
 	// second run: duplicate transaction, unchanged balance (no new row), asset gone -> zero
