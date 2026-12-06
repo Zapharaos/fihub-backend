@@ -5,6 +5,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
+	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 )
@@ -16,6 +17,7 @@ type Clients struct {
 	security    securitypb.SecurityServiceClient
 	broker      brokerpb.BrokerServiceClient
 	transaction transactionpb.TransactionServiceClient
+	sync        syncpb.SyncServiceClient
 }
 
 type ClientOption func(*Clients)
@@ -42,6 +44,10 @@ func WithBrokerClient(broker brokerpb.BrokerServiceClient) ClientOption {
 
 func WithTransactionClient(transaction transactionpb.TransactionServiceClient) ClientOption {
 	return func(c *Clients) { c.transaction = transaction }
+}
+
+func WithSyncClient(sync syncpb.SyncServiceClient) ClientOption {
+	return func(c *Clients) { c.sync = sync }
 }
 
 func NewClients(opts ...ClientOption) Clients {
@@ -74,6 +80,10 @@ func (c Clients) Broker() brokerpb.BrokerServiceClient {
 
 func (c Clients) Transaction() transactionpb.TransactionServiceClient {
 	return c.transaction
+}
+
+func (c Clients) Sync() syncpb.SyncServiceClient {
+	return c.sync
 }
 
 var _globalClients Clients

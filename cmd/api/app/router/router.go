@@ -55,6 +55,16 @@ func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Han
 	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
 }
 
+// limitByUser rate limits requests per authenticated user (per client IP when there is none)
+func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler) http.Handler {
+	return httprate.LimitBy(requestLimit, windowLength, func(r *http.Request) (string, error) {
+		if userID, ok := handlers.U().GetUserIDFromContext(r); ok {
+			return "user:" + userID, nil
+		}
+		return clientIPKey(r)
+	})
+}
+
 // requestSize limits the request body size (larger for file imports)
 func requestSize(next http.Handler) http.Handler {
 	defaultLimit := mw.RequestSize(maxRequestBodySize)(next)
@@ -345,8 +355,32 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 					r.Put("/", handlers.SetAccountCredentials)
 					r.Delete("/", handlers.DeleteAccountCredentials)
 				})
+
+				// Synchronization : runs and tests call external providers, rate limited per user
+				r.Route("/sync", func(r chi.Router) {
+					syncRateLimit := viper.GetInt("SYNC_RATE_LIMIT")
+					if syncRateLimit == 0 {
+						syncRateLimit = 6
+					}
+					syncRateWindow := viper.GetDuration("SYNC_RATE_WINDOW")
+					if syncRateWindow == 0 {
+						syncRateWindow = time.Minute
+					}
+					limiter := limitByUser(syncRateLimit, syncRateWindow)
+
+					r.Get("/", handlers.GetAccountSync)
+					r.Put("/", handlers.SetAccountSync)
+					r.Delete("/", handlers.DeleteAccountSync)
+					r.With(limiter).Post("/run", handlers.RunAccountSync)
+					r.With(limiter).Post("/test", handlers.TestAccountSync)
+					r.Get("/runs", handlers.ListAccountSyncRuns)
+				})
+				r.Get("/balances", handlers.ListAccountBalances)
 			})
 		})
+
+		// Synchronization providers
+		r.Get("/sync/providers", handlers.ListSyncProviders)
 
 		// Imports : scoped by the userID of the context
 		r.Route("/import", func(r chi.Router) {
