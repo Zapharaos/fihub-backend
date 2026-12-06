@@ -10,14 +10,14 @@ import (
 )
 
 func optionalTimestamp(t *time.Time) *timestamppb.Timestamp {
-	if t == nil {
+	if t == nil || t.IsZero() {
 		return nil
 	}
 	return timestamppb.New(*t)
 }
 
 func optionalTime(ts *timestamppb.Timestamp) *time.Time {
-	if ts == nil {
+	if ts == nil || ts.AsTime().IsZero() {
 		return nil
 	}
 	t := ts.AsTime().UTC()
