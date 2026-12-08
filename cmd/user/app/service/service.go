@@ -28,8 +28,10 @@ func (s *Service) CreateUser(ctx context.Context, req *userpb.CreateUserRequest)
 		UserInputPassword: models.UserInputPassword{
 			UserWithPassword: models.UserWithPassword{
 				User: models.User{
-					ID:    uuid.New(),
-					Email: req.GetEmail(),
+					ID:        uuid.New(),
+					Email:     req.GetEmail(),
+					FirstName: strings.TrimSpace(req.GetFirstName()),
+					LastName:  strings.TrimSpace(req.GetLastName()),
 				},
 				Password: req.GetPassword(),
 			},

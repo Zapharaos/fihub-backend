@@ -47,12 +47,14 @@ func (r *PostgresRepository) Create(user models.UserWithPassword) (uuid.UUID, er
 	updateTS := creationTS
 
 	// Prepare query
-	query := `INSERT INTO Users (ID, email, password, created_at, updated_at)
-				VALUES (:ID, :email, :password, :created_at, :updated_at)`
+	query := `INSERT INTO Users (ID, email, password, first_name, last_name, created_at, updated_at)
+				VALUES (:ID, :email, :password, :first_name, :last_name, :created_at, :updated_at)`
 	params := map[string]interface{}{
 		"ID":         userID,
 		"email":      user.Email,
 		"password":   hashedPassword,
+		"first_name": user.FirstName,
+		"last_name":  user.LastName,
 		"created_at": creationTS,
 		"updated_at": updateTS,
 	}

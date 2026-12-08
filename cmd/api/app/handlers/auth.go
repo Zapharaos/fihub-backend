@@ -385,6 +385,8 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 		Password:     userInputCreate.Password,
 		Confirmation: userInputCreate.Confirmation,
 		Checkbox:     userInputCreate.Checkbox,
+		FirstName:    userInputCreate.FirstName,
+		LastName:     userInputCreate.LastName,
 	})
 	if err != nil {
 		zap.L().Error("CreateUser", zap.Error(err))

@@ -184,6 +184,8 @@ type CreateUserRequest struct {
 	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	Confirmation  string                 `protobuf:"bytes,3,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	Checkbox      bool                   `protobuf:"varint,4,opt,name=checkbox,proto3" json:"checkbox,omitempty"`
+	FirstName     string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName      string                 `protobuf:"bytes,6,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -244,6 +246,20 @@ func (x *CreateUserRequest) GetCheckbox() bool {
 		return x.Checkbox
 	}
 	return false
+}
+
+func (x *CreateUserRequest) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
 }
 
 type CreateUserResponse struct {
@@ -1412,12 +1428,15 @@ const file_user_proto_rawDesc = "" +
 	"\x11alert_strong_move\x18\f \x01(\bR\x0falertStrongMove\x12*\n" +
 	"\x11alert_sync_broken\x18\r \x01(\bR\x0falertSyncBroken\x12.\n" +
 	"\x13alert_missing_price\x18\x0e \x01(\bR\x11alertMissingPrice\x124\n" +
-	"\x16alert_consent_expiring\x18\x0f \x01(\bR\x14alertConsentExpiring\"\x85\x01\n" +
+	"\x16alert_consent_expiring\x18\x0f \x01(\bR\x14alertConsentExpiring\"\xc1\x01\n" +
 	"\x11CreateUserRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\"\n" +
 	"\fconfirmation\x18\x03 \x01(\tR\fconfirmation\x12\x1a\n" +
-	"\bcheckbox\x18\x04 \x01(\bR\bcheckbox\"4\n" +
+	"\bcheckbox\x18\x04 \x01(\bR\bcheckbox\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x05 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x06 \x01(\tR\blastName\"4\n" +
 	"\x12CreateUserResponse\x12\x1e\n" +
 	"\x04user\x18\x01 \x01(\v2\n" +
 	".user.UserR\x04user\" \n" +

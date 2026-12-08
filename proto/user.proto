@@ -44,6 +44,8 @@ message CreateUserRequest {
 	string password = 2;
 	string confirmation = 3;
 	bool checkbox = 4;
+	string first_name = 5;
+	string last_name = 6;
 }
 
 message CreateUserResponse {
