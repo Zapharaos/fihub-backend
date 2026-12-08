@@ -45,6 +45,10 @@ TRANSACTION_MICROSERVICE_PORT = "50006"
 # Default value: "50007"
 SYNC_MICROSERVICE_PORT = "50007"
 
+# Specify the port for the Pricing microservice
+# Default value: "50008"
+PRICING_MICROSERVICE_PORT = "50008"
+
 # Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)

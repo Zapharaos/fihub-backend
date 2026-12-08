@@ -1791,6 +1791,12 @@ type Asset struct {
 	Isin          *string                `protobuf:"bytes,5,opt,name=isin,proto3,oneof" json:"isin,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	QuoteCurrency *string                `protobuf:"bytes,8,opt,name=quote_currency,json=quoteCurrency,proto3,oneof" json:"quote_currency,omitempty"`
+	Exchange      *string                `protobuf:"bytes,9,opt,name=exchange,proto3,oneof" json:"exchange,omitempty"`
+	PriceSource   string                 `protobuf:"bytes,10,opt,name=price_source,json=priceSource,proto3" json:"price_source,omitempty"`
+	PriceSourceId *string                `protobuf:"bytes,11,opt,name=price_source_id,json=priceSourceId,proto3,oneof" json:"price_source_id,omitempty"`
+	// Day of the last known close (YYYY-MM-DD)
+	LastPriceDate *string `protobuf:"bytes,12,opt,name=last_price_date,json=lastPriceDate,proto3,oneof" json:"last_price_date,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1874,6 +1880,41 @@ func (x *Asset) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Asset) GetQuoteCurrency() string {
+	if x != nil && x.QuoteCurrency != nil {
+		return *x.QuoteCurrency
+	}
+	return ""
+}
+
+func (x *Asset) GetExchange() string {
+	if x != nil && x.Exchange != nil {
+		return *x.Exchange
+	}
+	return ""
+}
+
+func (x *Asset) GetPriceSource() string {
+	if x != nil {
+		return x.PriceSource
+	}
+	return ""
+}
+
+func (x *Asset) GetPriceSourceId() string {
+	if x != nil && x.PriceSourceId != nil {
+		return *x.PriceSourceId
+	}
+	return ""
+}
+
+func (x *Asset) GetLastPriceDate() string {
+	if x != nil && x.LastPriceDate != nil {
+		return *x.LastPriceDate
+	}
+	return ""
+}
+
 // AssetInput carries the writable fields of an asset
 type AssetInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1881,6 +1922,10 @@ type AssetInput struct {
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
 	Isin          *string                `protobuf:"bytes,4,opt,name=isin,proto3,oneof" json:"isin,omitempty"`
+	QuoteCurrency *string                `protobuf:"bytes,5,opt,name=quote_currency,json=quoteCurrency,proto3,oneof" json:"quote_currency,omitempty"`
+	Exchange      *string                `protobuf:"bytes,6,opt,name=exchange,proto3,oneof" json:"exchange,omitempty"`
+	PriceSource   string                 `protobuf:"bytes,7,opt,name=price_source,json=priceSource,proto3" json:"price_source,omitempty"`
+	PriceSourceId *string                `protobuf:"bytes,8,opt,name=price_source_id,json=priceSourceId,proto3,oneof" json:"price_source_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1939,6 +1984,34 @@ func (x *AssetInput) GetType() string {
 func (x *AssetInput) GetIsin() string {
 	if x != nil && x.Isin != nil {
 		return *x.Isin
+	}
+	return ""
+}
+
+func (x *AssetInput) GetQuoteCurrency() string {
+	if x != nil && x.QuoteCurrency != nil {
+		return *x.QuoteCurrency
+	}
+	return ""
+}
+
+func (x *AssetInput) GetExchange() string {
+	if x != nil && x.Exchange != nil {
+		return *x.Exchange
+	}
+	return ""
+}
+
+func (x *AssetInput) GetPriceSource() string {
+	if x != nil {
+		return x.PriceSource
+	}
+	return ""
+}
+
+func (x *AssetInput) GetPriceSourceId() string {
+	if x != nil && x.PriceSourceId != nil {
+		return *x.PriceSourceId
 	}
 	return ""
 }
@@ -2520,8 +2593,11 @@ type Account struct {
 	AutoSync          bool                   `protobuf:"varint,15,opt,name=auto_sync,json=autoSync,proto3" json:"auto_sync,omitempty"`
 	LastSyncAt        *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=last_sync_at,json=lastSyncAt,proto3" json:"last_sync_at,omitempty"`
 	LastSyncStatus    *string                `protobuf:"bytes,17,opt,name=last_sync_status,json=lastSyncStatus,proto3,oneof" json:"last_sync_status,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Opening date (YYYY-MM-DD)
+	OpenedAt      *string `protobuf:"bytes,18,opt,name=opened_at,json=openedAt,proto3,oneof" json:"opened_at,omitempty"`
+	TrackCash     bool    `protobuf:"varint,19,opt,name=track_cash,json=trackCash,proto3" json:"track_cash,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Account) Reset() {
@@ -2673,15 +2749,32 @@ func (x *Account) GetLastSyncStatus() string {
 	return ""
 }
 
+func (x *Account) GetOpenedAt() string {
+	if x != nil && x.OpenedAt != nil {
+		return *x.OpenedAt
+	}
+	return ""
+}
+
+func (x *Account) GetTrackCash() bool {
+	if x != nil {
+		return x.TrackCash
+	}
+	return false
+}
+
 // AccountInput carries the writable fields of an account
 type AccountInput struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BrokerId      string                 `protobuf:"bytes,1,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	Currency      string                 `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
-	ExternalRef   *string                `protobuf:"bytes,5,opt,name=external_ref,json=externalRef,proto3,oneof" json:"external_ref,omitempty"`
-	Archived      bool                   `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	BrokerId    string                 `protobuf:"bytes,1,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Type        string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Currency    string                 `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
+	ExternalRef *string                `protobuf:"bytes,5,opt,name=external_ref,json=externalRef,proto3,oneof" json:"external_ref,omitempty"`
+	Archived    bool                   `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
+	// Opening date (YYYY-MM-DD)
+	OpenedAt      *string `protobuf:"bytes,7,opt,name=opened_at,json=openedAt,proto3,oneof" json:"opened_at,omitempty"`
+	TrackCash     bool    `protobuf:"varint,8,opt,name=track_cash,json=trackCash,proto3" json:"track_cash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2754,6 +2847,20 @@ func (x *AccountInput) GetExternalRef() string {
 func (x *AccountInput) GetArchived() bool {
 	if x != nil {
 		return x.Archived
+	}
+	return false
+}
+
+func (x *AccountInput) GetOpenedAt() string {
+	if x != nil && x.OpenedAt != nil {
+		return *x.OpenedAt
+	}
+	return ""
+}
+
+func (x *AccountInput) GetTrackCash() bool {
+	if x != nil {
+		return x.TrackCash
 	}
 	return false
 }
@@ -4237,7 +4344,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x0eAccountSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\"\xef\x01\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\"\x81\x04\n" +
 	"\x05Asset\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06symbol\x18\x02 \x01(\tR\x06symbol\x12\x12\n" +
@@ -4247,15 +4354,32 @@ const file_transaction_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\a\n" +
-	"\x05_isin\"n\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12*\n" +
+	"\x0equote_currency\x18\b \x01(\tH\x01R\rquoteCurrency\x88\x01\x01\x12\x1f\n" +
+	"\bexchange\x18\t \x01(\tH\x02R\bexchange\x88\x01\x01\x12!\n" +
+	"\fprice_source\x18\n" +
+	" \x01(\tR\vpriceSource\x12+\n" +
+	"\x0fprice_source_id\x18\v \x01(\tH\x03R\rpriceSourceId\x88\x01\x01\x12+\n" +
+	"\x0flast_price_date\x18\f \x01(\tH\x04R\rlastPriceDate\x88\x01\x01B\a\n" +
+	"\x05_isinB\x11\n" +
+	"\x0f_quote_currencyB\v\n" +
+	"\t_exchangeB\x12\n" +
+	"\x10_price_source_idB\x12\n" +
+	"\x10_last_price_date\"\xbf\x02\n" +
 	"\n" +
 	"AssetInput\x12\x16\n" +
 	"\x06symbol\x18\x01 \x01(\tR\x06symbol\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x17\n" +
-	"\x04isin\x18\x04 \x01(\tH\x00R\x04isin\x88\x01\x01B\a\n" +
-	"\x05_isin\"C\n" +
+	"\x04isin\x18\x04 \x01(\tH\x00R\x04isin\x88\x01\x01\x12*\n" +
+	"\x0equote_currency\x18\x05 \x01(\tH\x01R\rquoteCurrency\x88\x01\x01\x12\x1f\n" +
+	"\bexchange\x18\x06 \x01(\tH\x02R\bexchange\x88\x01\x01\x12!\n" +
+	"\fprice_source\x18\a \x01(\tR\vpriceSource\x12+\n" +
+	"\x0fprice_source_id\x18\b \x01(\tH\x03R\rpriceSourceId\x88\x01\x01B\a\n" +
+	"\x05_isinB\x11\n" +
+	"\x0f_quote_currencyB\v\n" +
+	"\t_exchangeB\x12\n" +
+	"\x10_price_source_id\"C\n" +
 	"\x12CreateAssetRequest\x12-\n" +
 	"\x05input\x18\x01 \x01(\v2\x17.transaction.AssetInputR\x05input\"?\n" +
 	"\x13CreateAssetResponse\x12(\n" +
@@ -4287,7 +4411,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
 	"\bimage_id\x18\x03 \x01(\tH\x00R\aimageId\x88\x01\x01\x12\x1a\n" +
 	"\bdisabled\x18\x04 \x01(\bR\bdisabledB\v\n" +
-	"\t_image_id\"\xc5\x05\n" +
+	"\t_image_id\"\x94\x06\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1b\n" +
@@ -4309,18 +4433,28 @@ const file_transaction_proto_rawDesc = "" +
 	"\tauto_sync\x18\x0f \x01(\bR\bautoSync\x12<\n" +
 	"\flast_sync_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastSyncAt\x12-\n" +
-	"\x10last_sync_status\x18\x11 \x01(\tH\x02R\x0elastSyncStatus\x88\x01\x01B\x0f\n" +
+	"\x10last_sync_status\x18\x11 \x01(\tH\x02R\x0elastSyncStatus\x88\x01\x01\x12 \n" +
+	"\topened_at\x18\x12 \x01(\tH\x03R\bopenedAt\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"track_cash\x18\x13 \x01(\bR\ttrackCashB\x0f\n" +
 	"\r_external_refB\x10\n" +
 	"\x0e_sync_providerB\x13\n" +
-	"\x11_last_sync_status\"\xc4\x01\n" +
+	"\x11_last_sync_statusB\f\n" +
+	"\n" +
+	"_opened_at\"\x93\x02\n" +
 	"\fAccountInput\x12\x1b\n" +
 	"\tbroker_id\x18\x01 \x01(\tR\bbrokerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
 	"\bcurrency\x18\x04 \x01(\tR\bcurrency\x12&\n" +
 	"\fexternal_ref\x18\x05 \x01(\tH\x00R\vexternalRef\x88\x01\x01\x12\x1a\n" +
-	"\barchived\x18\x06 \x01(\bR\barchivedB\x0f\n" +
-	"\r_external_ref\"`\n" +
+	"\barchived\x18\x06 \x01(\bR\barchived\x12 \n" +
+	"\topened_at\x18\a \x01(\tH\x01R\bopenedAt\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"track_cash\x18\b \x01(\bR\ttrackCashB\x0f\n" +
+	"\r_external_refB\f\n" +
+	"\n" +
+	"_opened_at\"`\n" +
 	"\x14CreateAccountRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12/\n" +
 	"\x05input\x18\x02 \x01(\v2\x19.transaction.AccountInputR\x05input\"<\n" +

@@ -26,28 +26,73 @@ const (
 // AssetTypes lists every valid AssetType
 var AssetTypes = []AssetType{AssetCrypto, AssetStock, AssetETF, AssetFund, AssetBond, AssetCash, AssetOther}
 
+// PriceSource is the provider of the daily closes of an asset
+type PriceSource string
+
+// Declare constants of type PriceSource
+const (
+	PriceSourceYahoo     PriceSource = "yahoo"
+	PriceSourceCoinGecko PriceSource = "coingecko"
+	PriceSourceManual    PriceSource = "manual"
+	PriceSourceNone      PriceSource = "none"
+)
+
+// PriceSources lists every valid PriceSource
+var PriceSources = []PriceSource{PriceSourceYahoo, PriceSourceCoinGecko, PriceSourceManual, PriceSourceNone}
+
+// IsValid checks if a PriceSource is valid
+func (p PriceSource) IsValid() bool {
+	for _, v := range PriceSources {
+		if p == v {
+			return true
+		}
+	}
+	return false
+}
+
+// IsProvider indicates whether the closes are fetched from an external provider
+func (p PriceSource) IsProvider() bool {
+	return p == PriceSourceYahoo || p == PriceSourceCoinGecko
+}
+
 const (
 	assetSymbolMaxLength = 100
 	assetNameMaxLength   = 255
+	// AssetExchangeMaxLength is the maximum length of the exchange (place of quotation) of an asset
+	AssetExchangeMaxLength = 50
+	// AssetPriceSourceIDMaxLength is the maximum length of the identifier of an asset at its price provider
+	AssetPriceSourceIDMaxLength = 100
 )
 
 var (
 	ErrAssetInvalid = errors.New("asset-invalid")
 	ErrAssetExists  = errors.New("asset-exists")
 	ErrAssetInUse   = errors.New("asset-in-use")
+	// ErrAssetPriceMappingInvalid: invalid price source, missing source id or quote currency
+	ErrAssetPriceMappingInvalid = errors.New("asset-price-mapping-invalid")
 
 	isinRegex = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{9}[0-9]$`)
 )
 
 // Asset represents a financial asset (crypto, stock, etf...)
 type Asset struct {
-	ID        uuid.UUID `json:"id" db:"id"`
-	Symbol    string    `json:"symbol" db:"symbol"`
-	Name      string    `json:"name" db:"name"`
-	Type      AssetType `json:"type" db:"type"`
-	ISIN      *string   `json:"isin" db:"isin"`
-	CreatedAt time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
+	ID     uuid.UUID `json:"id" db:"id"`
+	Symbol string    `json:"symbol" db:"symbol"`
+	Name   string    `json:"name" db:"name"`
+	Type   AssetType `json:"type" db:"type"`
+	ISIN   *string   `json:"isin" db:"isin"`
+	// QuoteCurrency is the currency of the quotation (and of the closes)
+	QuoteCurrency *string `json:"quote_currency" db:"quote_currency" example:"EUR"`
+	// Exchange is the place of quotation (e.g. EPA, NMS)
+	Exchange *string `json:"exchange" db:"exchange" example:"EPA"`
+	// PriceSource is the provider of the daily closes
+	PriceSource PriceSource `json:"price_source" db:"price_source" enums:"yahoo,coingecko,manual,none"`
+	// PriceSourceID is the identifier of the asset at its provider (e.g. CW8.PA, bitcoin)
+	PriceSourceID *string `json:"price_source_id" db:"price_source_id" example:"CW8.PA"`
+	// LastPriceDate is the day of the last known close
+	LastPriceDate *time.Time `json:"last_price_date" db:"last_price_date" swaggertype:"string" format:"date"`
+	CreatedAt     time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 // AssetInput is the writable part of an Asset
@@ -56,6 +101,12 @@ type AssetInput struct {
 	Name   string    `json:"name"`
 	Type   AssetType `json:"type"`
 	ISIN   *string   `json:"isin,omitempty"`
+	// QuoteCurrency is required for a yahoo or manual price source (coingecko defaults to USD)
+	QuoteCurrency *string     `json:"quote_currency,omitempty" example:"EUR"`
+	Exchange      *string     `json:"exchange,omitempty" example:"EPA"`
+	PriceSource   PriceSource `json:"price_source,omitempty" enums:"yahoo,coingecko,manual,none"`
+	// PriceSourceID is required for the yahoo and coingecko price sources
+	PriceSourceID *string `json:"price_source_id,omitempty" example:"CW8.PA"`
 }
 
 // AssetFilter holds the list parameters for assets
@@ -89,6 +140,36 @@ func (a *AssetInput) Normalize() {
 			a.ISIN = &isin
 		}
 	}
+	a.PriceSource = PriceSource(strings.ToLower(strings.TrimSpace(string(a.PriceSource))))
+	if a.PriceSource == "" {
+		a.PriceSource = PriceSourceNone
+	}
+	a.QuoteCurrency = trimOptional(a.QuoteCurrency)
+	if a.QuoteCurrency != nil {
+		currency := NormalizeCurrency(*a.QuoteCurrency)
+		a.QuoteCurrency = &currency
+	}
+	if a.QuoteCurrency == nil && a.PriceSource == PriceSourceCoinGecko {
+		usd := "USD"
+		a.QuoteCurrency = &usd
+	}
+	a.Exchange = trimOptional(a.Exchange)
+	a.PriceSourceID = trimOptional(a.PriceSourceID)
+	if a.PriceSource == PriceSourceNone {
+		a.PriceSourceID = nil
+	}
+}
+
+// trimOptional trims an optional string (an empty string becomes nil)
+func trimOptional(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*s)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
 }
 
 // IsValid checks if an AssetInput is valid
@@ -109,5 +190,37 @@ func (a *AssetInput) IsValid() (bool, error) {
 	if a.ISIN != nil && !isinRegex.MatchString(*a.ISIN) {
 		return false, ErrAssetInvalid
 	}
+	return a.isPriceMappingValid()
+}
+
+// isPriceMappingValid checks the price mapping of an AssetInput (an empty source means none)
+func (a *AssetInput) isPriceMappingValid() (bool, error) {
+	source := a.PriceSource
+	if source == "" {
+		source = PriceSourceNone
+	}
+	if !source.IsValid() {
+		return false, ErrAssetPriceMappingInvalid
+	}
+	if a.QuoteCurrency != nil && !IsValidCurrency(*a.QuoteCurrency) {
+		return false, ErrAssetPriceMappingInvalid
+	}
+	if a.Exchange != nil && len(*a.Exchange) > AssetExchangeMaxLength {
+		return false, ErrAssetPriceMappingInvalid
+	}
+	if a.PriceSourceID != nil && len(*a.PriceSourceID) > AssetPriceSourceIDMaxLength {
+		return false, ErrAssetPriceMappingInvalid
+	}
+	if source.IsProvider() && a.PriceSourceID == nil {
+		return false, ErrAssetPriceMappingInvalid
+	}
+	if source != PriceSourceNone && a.QuoteCurrency == nil {
+		return false, ErrAssetPriceMappingInvalid
+	}
 	return true, nil
+}
+
+// IsValidISIN checks if a value is a 12 characters ISIN code
+func IsValidISIN(value string) bool {
+	return isinRegex.MatchString(value)
 }

@@ -19,10 +19,18 @@ const (
 	AccountTypeExchange  AccountType = "exchange"
 	AccountTypeWallet    AccountType = "wallet"
 	AccountTypeOther     AccountType = "other"
+	// French wrappers
+	AccountTypePEA          AccountType = "pea"
+	AccountTypePEAPME       AccountType = "pea_pme"
+	AccountTypeCTO          AccountType = "cto"
+	AccountTypeAssuranceVie AccountType = "assurance_vie"
+	AccountTypePER          AccountType = "per"
+	AccountTypeSavings      AccountType = "savings"
 )
 
 // AccountTypes lists every valid AccountType
-var AccountTypes = []AccountType{AccountTypeBank, AccountTypeBrokerage, AccountTypeExchange, AccountTypeWallet, AccountTypeOther}
+var AccountTypes = []AccountType{AccountTypeBank, AccountTypeBrokerage, AccountTypeExchange, AccountTypeWallet, AccountTypeOther,
+	AccountTypePEA, AccountTypePEAPME, AccountTypeCTO, AccountTypeAssuranceVie, AccountTypePER, AccountTypeSavings}
 
 const (
 	// AccountNameMaxLength is the maximum length of an account name
@@ -41,6 +49,7 @@ var (
 	ErrAccountTypeInvalid     = errors.New("account-type-invalid")
 	ErrAccountExternalRefLong = errors.New("external-ref-invalid")
 	ErrBrokerInvalid          = errors.New("broker-invalid")
+	ErrAccountOpenedAtInvalid = errors.New("opened-at-invalid")
 )
 
 // IsValid checks if an AccountType is valid
@@ -57,7 +66,7 @@ func (t AccountType) IsValid() bool {
 type AccountSummary struct {
 	ID   uuid.UUID   `json:"id" db:"id"`
 	Name string      `json:"name" db:"name"`
-	Type AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other"`
+	Type AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other,pea,pea_pme,cto,assurance_vie,per,savings"`
 }
 
 // Account is a user account held at a provider (broker)
@@ -67,10 +76,12 @@ type Account struct {
 	BrokerID          uuid.UUID   `json:"broker_id" db:"broker_id"`
 	Broker            Broker      `json:"broker" db:"broker"`
 	Name              string      `json:"name" db:"name"`
-	Type              AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other"`
+	Type              AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other,pea,pea_pme,cto,assurance_vie,per,savings"`
 	Currency          string      `json:"currency" db:"currency" example:"EUR"`
 	ExternalRef       *string     `json:"external_ref" db:"external_ref"`
 	Archived          bool        `json:"archived" db:"archived"`
+	OpenedAt          *time.Time  `json:"opened_at" db:"opened_at" swaggertype:"string" format:"date" example:"2020-01-31"`
+	TrackCash         bool        `json:"track_cash" db:"track_cash"`
 	HasCredentials    bool        `json:"has_credentials" db:"has_credentials"`
 	TransactionsCount int64       `json:"transactions_count" db:"transactions_count"`
 	SyncProvider      *string     `json:"sync_provider" db:"sync_provider" example:"binance"`
@@ -85,10 +96,14 @@ type Account struct {
 type AccountInput struct {
 	BrokerID    uuid.UUID   `json:"broker_id"`
 	Name        string      `json:"name"`
-	Type        AccountType `json:"type" enums:"bank,brokerage,exchange,wallet,other"`
+	Type        AccountType `json:"type" enums:"bank,brokerage,exchange,wallet,other,pea,pea_pme,cto,assurance_vie,per,savings"`
 	Currency    string      `json:"currency" example:"EUR"`
 	ExternalRef *string     `json:"external_ref"`
 	Archived    bool        `json:"archived"`
+	// OpenedAt is the opening date of the account (YYYY-MM-DD, optional)
+	OpenedAt *string `json:"opened_at" example:"2020-01-31"`
+	// TrackCash: the external flows are the deposits and withdrawals (true) or every buy and sell (false)
+	TrackCash bool `json:"track_cash"`
 }
 
 // AccountFilter holds the list parameters for accounts
@@ -114,6 +129,26 @@ func (a *AccountInput) Normalize() {
 			a.ExternalRef = &ref
 		}
 	}
+	if a.OpenedAt != nil {
+		openedAt := strings.TrimSpace(*a.OpenedAt)
+		if openedAt == "" {
+			a.OpenedAt = nil
+		} else {
+			a.OpenedAt = &openedAt
+		}
+	}
+}
+
+// OpenedAtDate returns the parsed opening date (nil when absent or invalid)
+func (a *AccountInput) OpenedAtDate() *time.Time {
+	if a.OpenedAt == nil {
+		return nil
+	}
+	d, err := time.Parse(time.DateOnly, *a.OpenedAt)
+	if err != nil {
+		return nil
+	}
+	return &d
 }
 
 // IsValid checks an AccountInput (call Normalize first). checkBroker is false on update (broker is immutable).
@@ -132,6 +167,12 @@ func (a *AccountInput) IsValid(checkBroker bool) (bool, error) {
 	}
 	if a.ExternalRef != nil && utf8.RuneCountInString(*a.ExternalRef) > AccountExternalRefMaxLength {
 		return false, ErrAccountExternalRefLong
+	}
+	if a.OpenedAt != nil {
+		d := a.OpenedAtDate()
+		if d == nil || d.After(time.Now().UTC()) || d.Year() < 1900 {
+			return false, ErrAccountOpenedAtInvalid
+		}
 	}
 	return true, nil
 }

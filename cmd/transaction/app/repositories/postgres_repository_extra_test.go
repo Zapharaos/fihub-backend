@@ -172,12 +172,14 @@ func TestPostgresRepository_List(t *testing.T) {
 	}
 }
 
-var assetColumns = []string{"id", "symbol", "name", "type", "isin", "created_at", "updated_at"}
+var assetColumns = []string{"id", "symbol", "name", "type", "isin", "quote_currency", "exchange", "price_source",
+	"price_source_id", "last_price_date", "created_at", "updated_at"}
 
 func assetRows(n int) *sqlxmock.Rows {
 	rows := sqlxmock.NewRows(assetColumns)
 	for i := 0; i < n; i++ {
-		rows.AddRow(uuid.New(), "AAPL", "Apple", "stock", "US0378331005", time.Now(), time.Now())
+		rows.AddRow(uuid.New(), "AAPL", "Apple", "stock", "US0378331005", "USD", "NMS", "yahoo", "AAPL", time.Now(),
+			time.Now(), time.Now())
 	}
 	return rows
 }
@@ -217,6 +219,19 @@ func TestPostgresAssetRepository(t *testing.T) {
 	assert.Equal(t, models.ErrAssetExists, repositories.A().Update(uuid.New(), input))
 	m.ExpectExec("UPDATE assets").WillReturnError(errors.New("error"))
 	assert.Error(t, repositories.A().Update(uuid.New(), input))
+
+	// SetPriceMapping (only an asset without mapping)
+	m.ExpectExec("UPDATE assets SET quote_currency .* price_source = 'none'").WillReturnResult(sqlxmock.NewResult(0, 1))
+	updated, err := repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.NoError(t, err)
+	assert.True(t, updated)
+	m.ExpectExec("UPDATE assets SET quote_currency").WillReturnResult(sqlxmock.NewResult(0, 0))
+	updated, err = repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.NoError(t, err)
+	assert.False(t, updated)
+	m.ExpectExec("UPDATE assets SET quote_currency").WillReturnError(errors.New("error"))
+	_, err = repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.Error(t, err)
 
 	// Delete
 	m.ExpectExec("DELETE FROM assets").WillReturnResult(sqlxmock.NewResult(0, 1))

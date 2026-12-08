@@ -251,26 +251,36 @@ func TransactionsFromProto(transactions []*transactionpb.Transaction) []models.T
 // AssetToProto converts a models.Asset to a transactionpb.Asset
 func AssetToProto(a models.Asset) *transactionpb.Asset {
 	return &transactionpb.Asset{
-		Id:        a.ID.String(),
-		Symbol:    a.Symbol,
-		Name:      a.Name,
-		Type:      string(a.Type),
-		Isin:      a.ISIN,
-		CreatedAt: timestamppb.New(a.CreatedAt),
-		UpdatedAt: timestamppb.New(a.UpdatedAt),
+		Id:            a.ID.String(),
+		Symbol:        a.Symbol,
+		Name:          a.Name,
+		Type:          string(a.Type),
+		Isin:          a.ISIN,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   string(a.PriceSource),
+		PriceSourceId: a.PriceSourceID,
+		LastPriceDate: DateToProto(a.LastPriceDate),
+		CreatedAt:     timestamppb.New(a.CreatedAt),
+		UpdatedAt:     timestamppb.New(a.UpdatedAt),
 	}
 }
 
 // AssetFromProto converts a transactionpb.Asset to a models.Asset
 func AssetFromProto(a *transactionpb.Asset) models.Asset {
 	return models.Asset{
-		ID:        parseUUIDOrNil(a.GetId()),
-		Symbol:    a.GetSymbol(),
-		Name:      a.GetName(),
-		Type:      models.AssetType(a.GetType()),
-		ISIN:      a.Isin,
-		CreatedAt: timeFromProto(a.GetCreatedAt()),
-		UpdatedAt: timeFromProto(a.GetUpdatedAt()),
+		ID:            parseUUIDOrNil(a.GetId()),
+		Symbol:        a.GetSymbol(),
+		Name:          a.GetName(),
+		Type:          models.AssetType(a.GetType()),
+		ISIN:          a.Isin,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   models.PriceSource(a.GetPriceSource()),
+		PriceSourceID: a.PriceSourceId,
+		LastPriceDate: DateFromProto(a.LastPriceDate),
+		CreatedAt:     timeFromProto(a.GetCreatedAt()),
+		UpdatedAt:     timeFromProto(a.GetUpdatedAt()),
 	}
 }
 
@@ -295,19 +305,27 @@ func AssetsFromProto(assets []*transactionpb.Asset) []models.Asset {
 // AssetInputToProto converts a models.AssetInput
 func AssetInputToProto(a models.AssetInput) *transactionpb.AssetInput {
 	return &transactionpb.AssetInput{
-		Symbol: a.Symbol,
-		Name:   a.Name,
-		Type:   string(a.Type),
-		Isin:   a.ISIN,
+		Symbol:        a.Symbol,
+		Name:          a.Name,
+		Type:          string(a.Type),
+		Isin:          a.ISIN,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   string(a.PriceSource),
+		PriceSourceId: a.PriceSourceID,
 	}
 }
 
 // AssetInputFromProto converts a transactionpb.AssetInput
 func AssetInputFromProto(a *transactionpb.AssetInput) models.AssetInput {
 	return models.AssetInput{
-		Symbol: a.GetSymbol(),
-		Name:   a.GetName(),
-		Type:   models.AssetType(a.GetType()),
-		ISIN:   a.Isin,
+		Symbol:        a.GetSymbol(),
+		Name:          a.GetName(),
+		Type:          models.AssetType(a.GetType()),
+		ISIN:          a.Isin,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   models.PriceSource(a.GetPriceSource()),
+		PriceSourceID: a.PriceSourceId,
 	}
 }

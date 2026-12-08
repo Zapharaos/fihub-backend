@@ -428,3 +428,60 @@ func TestAssets(t *testing.T) {
 		return err
 	}, codes.OK)
 }
+
+// TestCreateAsset_PriceMapping tests that a candidate chosen by a user maps an existing asset without price mapping
+func TestCreateAsset_PriceMapping(t *testing.T) {
+	service := &Service{}
+	ctx := context.Background()
+	unmapped := models.Asset{ID: uuid.New(), Symbol: "CW8", Name: "Amundi", Type: models.AssetETF, PriceSource: models.PriceSourceNone}
+	sourceID, eur := "CW8.PA", "EUR"
+	mapped := unmapped
+	mapped.PriceSource, mapped.PriceSourceID, mapped.QuoteCurrency = models.PriceSourceYahoo, &sourceID, &eur
+	input := &transactionpb.AssetInput{Symbol: "CW8", Name: "Amundi", Type: "etf", PriceSource: "yahoo",
+		PriceSourceId: &sourceID, QuoteCurrency: &eur}
+
+	run := func(name string, setup func(ar *mocks.AssetsRepository), code codes.Code) {
+		t.Run(name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			ar := mocks.NewAssetsRepository(ctrl)
+			ar.EXPECT().Create(gomock.Any()).Return(uuid.Nil, models.ErrAssetExists)
+			setup(ar)
+			restore := repositories.ReplaceAssetGlobals(ar)
+			defer restore()
+			resp, err := service.CreateAsset(ctx, &transactionpb.CreateAssetRequest{Input: input})
+			assertCode(t, code, err)
+			if code == codes.OK {
+				assert.Equal(t, "yahoo", resp.GetAsset().GetPriceSource())
+			}
+		})
+	}
+
+	run("existing asset mapped", func(ar *mocks.AssetsRepository) {
+		ar.EXPECT().FindDuplicate(gomock.Any()).Return(unmapped, true, nil)
+		ar.EXPECT().SetPriceMapping(unmapped.ID, gomock.Any()).Return(true, nil)
+		ar.EXPECT().Get(unmapped.ID).Return(mapped, true, nil)
+	}, codes.OK)
+	run("existing asset already mapped", func(ar *mocks.AssetsRepository) {
+		ar.EXPECT().FindDuplicate(gomock.Any()).Return(mapped, true, nil).Times(2)
+	}, codes.Aborted)
+	run("mapping error", func(ar *mocks.AssetsRepository) {
+		ar.EXPECT().FindDuplicate(gomock.Any()).Return(unmapped, true, nil).Times(2)
+		ar.EXPECT().SetPriceMapping(unmapped.ID, gomock.Any()).Return(false, errors.New("error"))
+	}, codes.Aborted)
+	run("mapped meanwhile", func(ar *mocks.AssetsRepository) {
+		ar.EXPECT().FindDuplicate(gomock.Any()).Return(unmapped, true, nil).Times(2)
+		ar.EXPECT().SetPriceMapping(unmapped.ID, gomock.Any()).Return(false, nil)
+	}, codes.Aborted)
+	run("reload error", func(ar *mocks.AssetsRepository) {
+		ar.EXPECT().FindDuplicate(gomock.Any()).Return(unmapped, true, nil).Times(2)
+		ar.EXPECT().SetPriceMapping(unmapped.ID, gomock.Any()).Return(true, nil)
+		ar.EXPECT().Get(unmapped.ID).Return(models.Asset{}, false, errors.New("error"))
+	}, codes.Aborted)
+
+	t.Run("invalid mapping", func(t *testing.T) {
+		_, err := service.CreateAsset(ctx, &transactionpb.CreateAssetRequest{Input: &transactionpb.AssetInput{
+			Symbol: "CW8", Name: "Amundi", Type: "etf", PriceSource: "yahoo"}})
+		assertCode(t, codes.InvalidArgument, err)
+		assert.Equal(t, "asset-price-mapping-invalid", status.Convert(err).Message())
+	})
+}

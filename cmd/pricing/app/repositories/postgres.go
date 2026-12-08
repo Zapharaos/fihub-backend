@@ -1,0 +1,115 @@
+package repositories
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
+)
+
+const assetSelect = `SELECT id, symbol, name, type, isin, quote_currency, exchange, price_source, price_source_id,
+       last_price_date, created_at, updated_at FROM assets`
+
+// Postgres is the postgres implementation of Repository
+type Postgres struct {
+	conn *sqlx.DB
+}
+
+// NewPostgres returns a new postgres repository
+func NewPostgres(conn *sqlx.DB) Repository {
+	return &Postgres{conn: conn}
+}
+
+// GetAsset implements Repository
+func (r *Postgres) GetAsset(ctx context.Context, assetID uuid.UUID) (models.Asset, bool, error) {
+	var asset models.Asset
+	err := r.conn.GetContext(ctx, &asset, assetSelect+` WHERE id = $1`, assetID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.Asset{}, false, nil
+	}
+	if err != nil {
+		return models.Asset{}, false, err
+	}
+	return asset, true, nil
+}
+
+// likePattern escapes the LIKE wildcards of a search and surrounds it with %
+func likePattern(s string) string {
+	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s) + "%"
+}
+
+// SearchAssets implements Repository (exact symbol and isin matches first)
+func (r *Postgres) SearchAssets(ctx context.Context, query string, limit int) ([]models.Asset, error) {
+	assets := []models.Asset{}
+	query = strings.TrimSpace(query)
+	err := r.conn.SelectContext(ctx, &assets, assetSelect+`
+		WHERE symbol ILIKE $1 OR name ILIKE $1 OR isin ILIKE $1
+		ORDER BY (UPPER(symbol) = UPPER($2) OR isin = UPPER($2)) DESC, symbol ASC, name ASC LIMIT $3`,
+		likePattern(query), query, limit)
+	if err != nil {
+		return nil, err
+	}
+	return assets, nil
+}
+
+// HeldAssets implements Repository
+func (r *Postgres) HeldAssets(ctx context.Context) ([]HeldAsset, error) {
+	assets := []HeldAsset{}
+	err := r.conn.SelectContext(ctx, &assets, `SELECT a.id, a.price_source, a.price_source_id, a.quote_currency,
+			MIN(t.date) AS first_date
+		FROM assets a JOIN transactions t ON t.asset_id = a.id
+		WHERE a.price_source IN ('yahoo', 'coingecko') AND a.price_source_id IS NOT NULL
+		GROUP BY a.id, a.price_source, a.price_source_id, a.quote_currency
+		ORDER BY a.id`)
+	if err != nil {
+		return nil, err
+	}
+	return assets, nil
+}
+
+// FirstTransactionDate implements Repository
+func (r *Postgres) FirstTransactionDate(ctx context.Context, assetID uuid.UUID) (*time.Time, error) {
+	var first sql.NullTime
+	if err := r.conn.GetContext(ctx, &first, `SELECT MIN(date) FROM transactions WHERE asset_id = $1`, assetID); err != nil {
+		return nil, err
+	}
+	if !first.Valid {
+		return nil, nil
+	}
+	return &first.Time, nil
+}
+
+// HoldsAsset implements Repository
+func (r *Postgres) HoldsAsset(ctx context.Context, userID, assetID uuid.UUID) (bool, error) {
+	var holds bool
+	err := r.conn.GetContext(ctx, &holds, `SELECT EXISTS(SELECT 1 FROM transactions WHERE user_id = $1 AND asset_id = $2)`,
+		userID, assetID)
+	return holds, err
+}
+
+// CurrencyPairs implements Repository: the currencies of the transactions and the quote currencies of the assets
+// of every user, paired with the analysis currency of the user, from the first transaction in that currency
+func (r *Postgres) CurrencyPairs(ctx context.Context) ([]CurrencyPair, error) {
+	pairs := []CurrencyPair{}
+	err := r.conn.SelectContext(ctx, &pairs, `SELECT c.currency AS from_currency, u.analysis_currency AS to_currency,
+			MIN(c.first_date) AS first_date
+		FROM (SELECT t.user_id, t.currency, MIN(t.date) AS first_date FROM transactions t GROUP BY t.user_id, t.currency
+		      UNION ALL
+		      SELECT t.user_id, a.quote_currency AS currency, MIN(t.date) AS first_date
+		      FROM transactions t JOIN assets a ON a.id = t.asset_id
+		      WHERE a.quote_currency IS NOT NULL
+		      GROUP BY t.user_id, a.quote_currency) AS c
+		JOIN users u ON u.id = c.user_id
+		WHERE c.currency <> u.analysis_currency
+		GROUP BY c.currency, u.analysis_currency
+		ORDER BY 1, 2`)
+	if err != nil {
+		return nil, err
+	}
+	return pairs, nil
+}

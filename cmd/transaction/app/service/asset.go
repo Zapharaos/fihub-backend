@@ -48,6 +48,10 @@ func (s *Service) CreateAsset(ctx context.Context, req *transactionpb.CreateAsse
 
 	assetID, err := repositories.A().Create(input)
 	if errors.Is(err, models.ErrAssetExists) {
+		// An existing asset without price mapping receives the mapping of the chosen candidate
+		if asset, mapped := mapExistingAsset(input); mapped {
+			return &transactionpb.CreateAssetResponse{Asset: mappers.AssetToProto(asset)}, nil
+		}
 		return &transactionpb.CreateAssetResponse{}, assetExistsStatus(input)
 	}
 	if err != nil {
@@ -164,6 +168,30 @@ func (s *Service) ListAssets(ctx context.Context, req *transactionpb.ListAssetsR
 		Page:     int32(page),
 		PageSize: int32(pageSize),
 	}, nil
+}
+
+// mapExistingAsset sets the price mapping of the input on the asset it conflicts with, when that asset has no
+// mapping yet (e.g. created by an import). Mapped assets are only changed by the administrators.
+func mapExistingAsset(input models.AssetInput) (models.Asset, bool) {
+	if input.PriceSource == models.PriceSourceNone || input.PriceSource == "" {
+		return models.Asset{}, false
+	}
+	existing, found, err := repositories.A().FindDuplicate(input)
+	if err != nil || !found || (existing.PriceSource != models.PriceSourceNone && existing.PriceSource != "") {
+		return models.Asset{}, false
+	}
+	updated, err := repositories.A().SetPriceMapping(existing.ID, input)
+	if err != nil || !updated {
+		if err != nil {
+			zap.L().Warn("Set asset price mapping", zap.String("uuid", existing.ID.String()), zap.Error(err))
+		}
+		return models.Asset{}, false
+	}
+	asset, found, err := repositories.A().Get(existing.ID)
+	if err != nil || !found {
+		return models.Asset{}, false
+	}
+	return asset, true
 }
 
 // assetExistsStatus builds an asset-exists conflict error carrying the existing asset as status detail

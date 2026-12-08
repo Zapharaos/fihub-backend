@@ -438,15 +438,38 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			})
 		})
 
+		// Pricing : searches and refreshes call external providers, rate limited per user
+		pricingRateLimit := viper.GetInt("PRICING_RATE_LIMIT")
+		if pricingRateLimit == 0 {
+			pricingRateLimit = 30
+		}
+		pricingRateWindow := viper.GetDuration("PRICING_RATE_WINDOW")
+		if pricingRateWindow == 0 {
+			pricingRateWindow = time.Minute
+		}
+		pricingLimiter := limitByUser(pricingRateLimit, pricingRateWindow)
+
+		// Asset search (local assets and price providers)
+		r.With(pricingLimiter).Get("/assets/search", handlers.SearchAssets)
+
 		// Asset
 		r.Route("/asset", func(r chi.Router) {
 			r.Post("/", handlers.CreateAsset)
 			r.Get("/", handlers.ListAssets)
+			r.With(pricingLimiter).Post("/prices/refresh", handlers.RefreshAllPrices)
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetAsset)
 				r.Put("/", handlers.UpdateAsset)
 				r.Delete("/", handlers.DeleteAsset)
+
+				// Daily closes (manual prices for the assets with a manual price source)
+				r.Route("/prices", func(r chi.Router) {
+					r.Get("/", handlers.GetAssetPrices)
+					r.Put("/", handlers.SetAssetManualPrice)
+					r.With(pricingLimiter).Post("/refresh", handlers.RefreshAssetPrices)
+					r.Delete("/{date}", handlers.DeleteAssetManualPrice)
+				})
 			})
 		})
 	}

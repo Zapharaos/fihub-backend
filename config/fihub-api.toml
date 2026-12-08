@@ -151,6 +151,21 @@ SYNC_MICROSERVICE_PORT = "50007"
 # Default value: "sync"
 SYNC_MICROSERVICE_HOST = "sync"
 
+# Specify the port for the Pricing microservice
+# This port is used to communicate with the gRPC PricingService
+# Default value: "50008"
+PRICING_MICROSERVICE_PORT = "50008"
+
+# Specify the host for the Pricing microservice
+# Use "pricing" when running through Docker, "localhost" otherwise
+# Default value: "pricing"
+PRICING_MICROSERVICE_HOST = "pricing"
+
+# Rate limit of the price refreshes and asset searches (POST /asset/prices/refresh, GET /assets/search), per user
+# Default value: "30" requests per "1m"
+PRICING_RATE_LIMIT = "30"
+PRICING_RATE_WINDOW = "1m"
+
 # Rate limit of the synchronization runs and tests (POST /account/{id}/sync/run and /sync/test), per user
 # Default value: "6" requests per "1m"
 SYNC_RATE_LIMIT = "6"

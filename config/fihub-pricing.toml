@@ -1,0 +1,113 @@
+### DO NOT COMMIT ANY ENVIRONMENT CHANGE ON THIS FILE
+### If you need to use another environment, edit this file localy, and do not propagate the changes.
+
+# Specify the application environment
+# Possible values: "production", "development"
+# Default value: "production"
+APP_ENV = "production"
+
+# Specify the logging level
+# Possible values: "debug", "info", "warn", "error"
+# Default value: "debug"
+LOGGER_LEVEL = "debug"
+
+# Specify the port for the Pricing microservice
+# This port is used to run the gRPC PricingService (daily closes of the assets, asset search)
+# Default value: "50008"
+PRICING_MICROSERVICE_PORT = "50008"
+
+# Specify the PostgreSQL username
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_USER = "postgres"
+
+# Specify the PostgreSQL password
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_PASSWORD = "postgres"
+
+# Specify the PostgreSQL host
+# Use "postgres" when running through Docker, "localhost" otherwise
+# Default value: "postgres"
+POSTGRES_HOST = "postgres"
+
+# Specify the PostgreSQL database name
+# The name of the database to connect to
+# Default value: "fihub"
+POSTGRES_DB = "fihub"
+
+# Specify the PostgreSQL port
+# The port on which the PostgreSQL server is running
+# Default value: "5432"
+POSTGRES_PORT = "5432"
+
+# Specify the maximum number of open connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_OPEN_CONNS = "30"
+
+# Specify the maximum number of idle connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_IDLE_CONNS = "30"
+
+# Specify the maximum idle time for connections in the PostgreSQL connection pool
+# Expressed as a Golang duration
+# Default value: "15m"
+POSTGRES_MAX_IDLE_TIME = "15m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""
+
+# Hour (UTC, 0-23) after which the daily refresh of the closes and exchange rates runs
+# Default value: "22"
+PRICING_REFRESH_HOUR = "22"
+
+# Period of the scheduler checking whether the daily refresh is due, Golang duration
+# Default value: "5m"
+PRICING_SCHEDULER_PERIOD = "5m"
+
+# Maximum duration of a refresh (every held asset and the exchange rates), Golang duration
+# Default value: "2h"
+PRICING_RUN_TIMEOUT = "2h"
+
+# History (days) refreshed on demand for an asset which has no transaction
+# Default value: "365"
+PRICING_ON_DEMAND_HISTORY_DAYS = "365"
+
+# Timeout of a request to a price provider, Golang duration
+# Default value: "30s"
+PRICING_REQUEST_TIMEOUT = "30s"
+
+# Yahoo Finance API base URL (chart and search endpoints, no key)
+# Default value: "https://query1.finance.yahoo.com"
+PRICING_YAHOO_BASE_URL = "https://query1.finance.yahoo.com"
+
+# Minimum delay between two Yahoo Finance requests, Golang duration
+# Default value: "500ms"
+PRICING_YAHOO_MIN_INTERVAL = "500ms"
+
+# CoinGecko API base URL
+# Default value: "https://api.coingecko.com/api/v3"
+PRICING_COINGECKO_BASE_URL = "https://api.coingecko.com/api/v3"
+
+# CoinGecko demo API key (optional, raises the rate limit)
+# Provide it through the FIHUB_PRICING_COINGECKO_API_KEY environment variable (.env), never commit it
+PRICING_COINGECKO_API_KEY = ""
+
+# Minimum delay between two CoinGecko requests, Golang duration (30 calls/min with a demo key)
+# Default value: "" (2.5s with a key, 6s without)
+PRICING_COINGECKO_MIN_INTERVAL = ""
+
+# Depth (days) of the CoinGecko history served by the plan (365 for the public and demo plans, -1: unbounded)
+# Default value: "365"
+PRICING_COINGECKO_HISTORY_DAYS = "365"
+
+# Base URL of the Frankfurter API (free ECB daily exchange rates, no API key)
+# Used to convert the statistics into the analysis currency of the user
+# Default value: "https://api.frankfurter.dev/v1"
+FX_BASE_URL = "https://api.frankfurter.dev/v1"
+
+# Timeout (seconds) of the requests to the exchange rates provider
+# Default value: "10"
+FX_REQUEST_TIMEOUT_SECONDS = "10"

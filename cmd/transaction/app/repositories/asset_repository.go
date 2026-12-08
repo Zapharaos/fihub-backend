@@ -9,7 +9,8 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-const assetSelect = `SELECT id, symbol, name, type, isin, created_at, updated_at FROM assets`
+const assetSelect = `SELECT id, symbol, name, type, isin, quote_currency, exchange, price_source, price_source_id,
+       last_price_date, created_at, updated_at FROM assets`
 
 // PostgresAssetRepository is a postgres implementation of AssetRepository
 type PostgresAssetRepository struct {
@@ -24,8 +25,10 @@ func NewPostgresAssetRepository(dbClient *sqlx.DB) AssetRepository {
 // Create creates an Asset (asset-exists on symbol/isin conflict)
 func (r PostgresAssetRepository) Create(input models.AssetInput) (uuid.UUID, error) {
 	var id uuid.UUID
-	err := r.conn.QueryRowx(`INSERT INTO assets (id, symbol, name, type, isin) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		uuid.New(), input.Symbol, input.Name, input.Type, input.ISIN).Scan(&id)
+	err := r.conn.QueryRowx(`INSERT INTO assets (id, symbol, name, type, isin, quote_currency, exchange, price_source,
+			price_source_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+		uuid.New(), input.Symbol, input.Name, input.Type, input.ISIN, input.QuoteCurrency, input.Exchange,
+		priceSource(input.PriceSource), input.PriceSourceID).Scan(&id)
 	if err != nil {
 		if isPgError(err, pgUniqueViolation) {
 			return uuid.Nil, models.ErrAssetExists
@@ -48,8 +51,10 @@ func (r PostgresAssetRepository) Get(assetID uuid.UUID) (models.Asset, bool, err
 
 // Update updates an Asset (asset-exists on symbol/isin conflict)
 func (r PostgresAssetRepository) Update(assetID uuid.UUID, input models.AssetInput) error {
-	result, err := r.conn.Exec(`UPDATE assets SET symbol = $2, name = $3, type = $4, isin = $5, updated_at = NOW() WHERE id = $1`,
-		assetID, input.Symbol, input.Name, input.Type, input.ISIN)
+	result, err := r.conn.Exec(`UPDATE assets SET symbol = $2, name = $3, type = $4, isin = $5, quote_currency = $6,
+		exchange = $7, price_source = $8, price_source_id = $9, updated_at = NOW() WHERE id = $1`,
+		assetID, input.Symbol, input.Name, input.Type, input.ISIN, input.QuoteCurrency, input.Exchange,
+		priceSource(input.PriceSource), input.PriceSourceID)
 	if err != nil {
 		if isPgError(err, pgUniqueViolation) {
 			return models.ErrAssetExists
@@ -57,6 +62,30 @@ func (r PostgresAssetRepository) Update(assetID uuid.UUID, input models.AssetInp
 		return err
 	}
 	return utils.CheckRowAffected(result, 1)
+}
+
+// SetPriceMapping sets the price mapping of an asset which has none yet (returns false when the asset
+// is unknown or already mapped)
+func (r PostgresAssetRepository) SetPriceMapping(assetID uuid.UUID, input models.AssetInput) (bool, error) {
+	result, err := r.conn.Exec(`UPDATE assets SET quote_currency = $2, exchange = COALESCE($3, exchange), price_source = $4,
+		price_source_id = $5, updated_at = NOW() WHERE id = $1 AND price_source = 'none'`,
+		assetID, input.QuoteCurrency, input.Exchange, priceSource(input.PriceSource), input.PriceSourceID)
+	if err != nil {
+		return false, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return affected == 1, nil
+}
+
+// priceSource defaults an empty price source to none
+func priceSource(source models.PriceSource) models.PriceSource {
+	if source == "" {
+		return models.PriceSourceNone
+	}
+	return source
 }
 
 // Delete deletes an Asset (asset-in-use when referenced by transactions)

@@ -54,6 +54,8 @@ type AssetRepository interface {
 	Delete(assetID uuid.UUID) error
 	List(filter models.AssetFilter) ([]models.Asset, int64, error)
 	FindDuplicate(input models.AssetInput) (models.Asset, bool, error)
+	// SetPriceMapping sets the price mapping of an asset which has none yet (false when unknown or already mapped)
+	SetPriceMapping(assetID uuid.UUID, input models.AssetInput) (bool, error)
 }
 
 var (

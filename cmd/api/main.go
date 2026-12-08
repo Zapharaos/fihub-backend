@@ -11,6 +11,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
+	"github.com/Zapharaos/fihub-backend/gen/go/pricingpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
@@ -153,6 +154,7 @@ func initGrpcClients() {
 	brokerConn := grpcutil.ConnectToClient("BROKER")
 	transactionConn := grpcutil.ConnectToClient("TRANSACTION")
 	syncConn := grpcutil.ConnectToClient("SYNC")
+	pricingConn := grpcutil.ConnectToClient("PRICING")
 
 	// Create gRPC clients
 	healthClient := healthpb.NewHealthServiceClient(healthConn)
@@ -163,6 +165,7 @@ func initGrpcClients() {
 	brokerClient := brokerpb.NewBrokerServiceClient(brokerConn)
 	transactionClient := transactionpb.NewTransactionServiceClient(transactionConn)
 	syncClient := syncpb.NewSyncServiceClient(syncConn)
+	pricingClient := pricingpb.NewPricingServiceClient(pricingConn)
 	notificationClient := notificationpb.NewNotificationServiceClient(userConn)
 	auditClient := auditpb.NewAuditServiceClient(securityConn)
 
@@ -178,6 +181,7 @@ func initGrpcClients() {
 		clients.WithBrokerClient(brokerClient),
 		clients.WithTransactionClient(transactionClient),
 		clients.WithSyncClient(syncClient),
+		clients.WithPricingClient(pricingClient),
 		clients.WithNotificationClient(notificationClient),
 		clients.WithAuditClient(auditClient),
 	))

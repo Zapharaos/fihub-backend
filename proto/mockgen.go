@@ -10,3 +10,4 @@ package proto
 //go:generate mockgen -source=../gen/go/syncpb/sync_grpc.pb.go -destination=../test/mocks/sync_client.go -package=mocks SyncServiceClient
 //go:generate mockgen -source=../gen/go/notificationpb/notification_grpc.pb.go -destination=../test/mocks/notification_client.go -package=mocks NotificationServiceClient
 //go:generate mockgen -source=../gen/go/auditpb/audit_grpc.pb.go -destination=../test/mocks/audit_client.go -package=mocks AuditServiceClient
+//go:generate mockgen -source=../gen/go/pricingpb/pricing_grpc.pb.go -destination=../test/mocks/pricing_client.go -package=mocks PricingServiceClient
