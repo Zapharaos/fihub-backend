@@ -32,5 +32,8 @@ COPY --from=build-production /app/cmd/security/security /security
 # Copy config files from the build stage
 COPY --from=build-production /app/config /config
 
+# Copy the GeoIP database (optional, see README)
+COPY --from=build-production /app/data /data
+
 # Run the compiled binary
 CMD ["/security"]

@@ -99,6 +99,21 @@ func (mr *TransactionsRepositoryMockRecorder) Exists(transactionID, userID any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Exists", reflect.TypeOf((*TransactionsRepository)(nil).Exists), transactionID, userID)
 }
 
+// FindExistingExternalIDs mocks base method.
+func (m *TransactionsRepository) FindExistingExternalIDs(userID, brokerID uuid.UUID, externalIDs []string) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindExistingExternalIDs", userID, brokerID, externalIDs)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindExistingExternalIDs indicates an expected call of FindExistingExternalIDs.
+func (mr *TransactionsRepositoryMockRecorder) FindExistingExternalIDs(userID, brokerID, externalIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindExistingExternalIDs", reflect.TypeOf((*TransactionsRepository)(nil).FindExistingExternalIDs), userID, brokerID, externalIDs)
+}
+
 // Get mocks base method.
 func (m *TransactionsRepository) Get(transactionID uuid.UUID) (models.Transaction, bool, error) {
 	m.ctrl.T.Helper()
@@ -129,6 +144,21 @@ func (m *TransactionsRepository) List(filter models.TransactionFilter) ([]models
 func (mr *TransactionsRepositoryMockRecorder) List(filter any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*TransactionsRepository)(nil).List), filter)
+}
+
+// StatsRows mocks base method.
+func (m *TransactionsRepository) StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StatsRows", filter)
+	ret0, _ := ret[0].([]models.TransactionStatsRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// StatsRows indicates an expected call of StatsRows.
+func (mr *TransactionsRepositoryMockRecorder) StatsRows(filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StatsRows", reflect.TypeOf((*TransactionsRepository)(nil).StatsRows), filter)
 }
 
 // Update mocks base method.

@@ -225,3 +225,43 @@ func (r PostgresRepository) List(filter models.TransactionFilter) ([]models.Tran
 	}
 	return transactions, total, nil
 }
+
+// StatsRows retrieves, in a single query, the minimal projection of the user's transactions up to the filter end date,
+// ordered chronologically (the history before the start date is required by the average cost method)
+func (r PostgresRepository) StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error) {
+	args := &queryArgs{}
+	conditions := []string{"t.user_id = " + args.add(filter.UserID)}
+	if len(filter.BrokerIDs) > 0 {
+		conditions = append(conditions, "t.broker_id = ANY("+args.add(pq.Array(uuidStrings(filter.BrokerIDs)))+"::uuid[])")
+	}
+	if filter.To != nil {
+		conditions = append(conditions, "t.date <= "+args.add(filter.To.UTC()))
+	}
+
+	query := `SELECT t.date, t.transaction_type, t.quantity, t.price, t.fee, t.currency, t.fee_currency,
+       t.broker_id, b.name AS broker_name, t.asset_id, a.symbol AS asset_symbol, a.name AS asset_name, a.type AS asset_type
+FROM transactions AS t
+JOIN brokers AS b ON t.broker_id = b.id
+JOIN assets AS a ON t.asset_id = a.id
+WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY t.date ASC, t.created_at ASC, t.id ASC`
+
+	rows, err := r.conn.Queryx(query, args.values...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	return utils.ScanAllStruct[models.TransactionStatsRow](rows)
+}
+
+// FindExistingExternalIDs returns the subset of the external ids already used by a broker of the user
+func (r PostgresRepository) FindExistingExternalIDs(userID, brokerID uuid.UUID, externalIDs []string) ([]string, error) {
+	existing := []string{}
+	if len(externalIDs) == 0 {
+		return existing, nil
+	}
+	err := r.conn.Select(&existing, `SELECT external_id FROM transactions
+									 WHERE user_id = $1 AND broker_id = $2 AND external_id = ANY($3)`,
+		userID, brokerID, pq.Array(externalIDs))
+	return existing, err
+}

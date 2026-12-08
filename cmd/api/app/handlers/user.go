@@ -87,7 +87,7 @@ func GetUserSelf(w http.ResponseWriter, r *http.Request) {
 //	@Id				UpdateUserSelf
 //
 //	@Summary		Update the currently authenticated user
-//	@Description	Updates the currently authenticated user.
+//	@Description	Updates the currently authenticated user (email, first and last name).
 //	@Tags			User
 //	@Accept			json
 //	@Produce		json
@@ -117,8 +117,10 @@ func UpdateUserSelf(w http.ResponseWriter, r *http.Request) {
 
 	// Map User to gRPC UpdateUserRequest
 	updateUserRequest := &userpb.UpdateUserRequest{
-		Id:    userID,
-		Email: user.Email,
+		Id:        userID,
+		Email:     user.Email,
+		FirstName: user.FirstName,
+		LastName:  user.LastName,
 	}
 
 	// Update user

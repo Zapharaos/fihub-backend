@@ -86,6 +86,20 @@ func (mr *UserRepositoryMockRecorder) Delete(userID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*UserRepository)(nil).Delete), userID)
 }
 
+// DeleteAvatar mocks base method.
+func (m *UserRepository) DeleteAvatar(userID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAvatar", userID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteAvatar indicates an expected call of DeleteAvatar.
+func (mr *UserRepositoryMockRecorder) DeleteAvatar(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAvatar", reflect.TypeOf((*UserRepository)(nil).DeleteAvatar), userID)
+}
+
 // Exists mocks base method.
 func (m *UserRepository) Exists(email string) (bool, error) {
 	m.ctrl.T.Helper()
@@ -115,6 +129,22 @@ func (m *UserRepository) Get(userID uuid.UUID) (models.User, bool, error) {
 func (mr *UserRepositoryMockRecorder) Get(userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*UserRepository)(nil).Get), userID)
+}
+
+// GetAvatar mocks base method.
+func (m *UserRepository) GetAvatar(userID uuid.UUID) (models.UserAvatar, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAvatar", userID)
+	ret0, _ := ret[0].(models.UserAvatar)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetAvatar indicates an expected call of GetAvatar.
+func (mr *UserRepositoryMockRecorder) GetAvatar(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAvatar", reflect.TypeOf((*UserRepository)(nil).GetAvatar), userID)
 }
 
 // GetByEmail mocks base method.
@@ -148,6 +178,20 @@ func (mr *UserRepositoryMockRecorder) List() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*UserRepository)(nil).List))
 }
 
+// SetAvatar mocks base method.
+func (m *UserRepository) SetAvatar(userID uuid.UUID, mimeType string, data []byte) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAvatar", userID, mimeType, data)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetAvatar indicates an expected call of SetAvatar.
+func (mr *UserRepositoryMockRecorder) SetAvatar(userID, mimeType, data any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAvatar", reflect.TypeOf((*UserRepository)(nil).SetAvatar), userID, mimeType, data)
+}
+
 // Update mocks base method.
 func (m *UserRepository) Update(user models.User) error {
 	m.ctrl.T.Helper()
@@ -160,6 +204,20 @@ func (m *UserRepository) Update(user models.User) error {
 func (mr *UserRepositoryMockRecorder) Update(user any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*UserRepository)(nil).Update), user)
+}
+
+// UpdatePreferences mocks base method.
+func (m *UserRepository) UpdatePreferences(userID uuid.UUID, prefs models.UserPreferences) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdatePreferences", userID, prefs)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdatePreferences indicates an expected call of UpdatePreferences.
+func (mr *UserRepositoryMockRecorder) UpdatePreferences(userID, prefs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdatePreferences", reflect.TypeOf((*UserRepository)(nil).UpdatePreferences), userID, prefs)
 }
 
 // UpdateWithPassword mocks base method.

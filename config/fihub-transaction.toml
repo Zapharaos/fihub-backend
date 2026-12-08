@@ -63,3 +63,13 @@ POSTGRES_MAX_IDLE_TIME = "15m"
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)
 INTERNAL_SERVICE_TOKEN = ""
+
+
+# Base URL of the Frankfurter API (free ECB daily exchange rates, no API key)
+# Used to convert the statistics into the analysis currency of the user
+# Default value: "https://api.frankfurter.dev/v1"
+FX_BASE_URL = "https://api.frankfurter.dev/v1"
+
+# Timeout (seconds) of the requests to the exchange rates provider
+# Default value: "10"
+FX_REQUEST_TIMEOUT_SECONDS = "10"

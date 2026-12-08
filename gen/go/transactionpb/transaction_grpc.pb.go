@@ -25,6 +25,8 @@ const (
 	TransactionService_DeleteTransaction_FullMethodName         = "/transaction.TransactionService/DeleteTransaction"
 	TransactionService_DeleteTransactionByBroker_FullMethodName = "/transaction.TransactionService/DeleteTransactionByBroker"
 	TransactionService_ListTransactions_FullMethodName          = "/transaction.TransactionService/ListTransactions"
+	TransactionService_GetTransactionStats_FullMethodName       = "/transaction.TransactionService/GetTransactionStats"
+	TransactionService_FindExistingExternalIds_FullMethodName   = "/transaction.TransactionService/FindExistingExternalIds"
 	TransactionService_CreateAsset_FullMethodName               = "/transaction.TransactionService/CreateAsset"
 	TransactionService_GetAsset_FullMethodName                  = "/transaction.TransactionService/GetAsset"
 	TransactionService_UpdateAsset_FullMethodName               = "/transaction.TransactionService/UpdateAsset"
@@ -44,6 +46,8 @@ type TransactionServiceClient interface {
 	DeleteTransaction(ctx context.Context, in *DeleteTransactionRequest, opts ...grpc.CallOption) (*DeleteTransactionResponse, error)
 	DeleteTransactionByBroker(ctx context.Context, in *DeleteTransactionByBrokerRequest, opts ...grpc.CallOption) (*DeleteTransactionByBrokerResponse, error)
 	ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error)
+	GetTransactionStats(ctx context.Context, in *GetTransactionStatsRequest, opts ...grpc.CallOption) (*GetTransactionStatsResponse, error)
+	FindExistingExternalIds(ctx context.Context, in *FindExistingExternalIdsRequest, opts ...grpc.CallOption) (*FindExistingExternalIdsResponse, error)
 	CreateAsset(ctx context.Context, in *CreateAssetRequest, opts ...grpc.CallOption) (*CreateAssetResponse, error)
 	GetAsset(ctx context.Context, in *GetAssetRequest, opts ...grpc.CallOption) (*GetAssetResponse, error)
 	UpdateAsset(ctx context.Context, in *UpdateAssetRequest, opts ...grpc.CallOption) (*UpdateAssetResponse, error)
@@ -119,6 +123,26 @@ func (c *transactionServiceClient) ListTransactions(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *transactionServiceClient) GetTransactionStats(ctx context.Context, in *GetTransactionStatsRequest, opts ...grpc.CallOption) (*GetTransactionStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTransactionStatsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_GetTransactionStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) FindExistingExternalIds(ctx context.Context, in *FindExistingExternalIdsRequest, opts ...grpc.CallOption) (*FindExistingExternalIdsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FindExistingExternalIdsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_FindExistingExternalIds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *transactionServiceClient) CreateAsset(ctx context.Context, in *CreateAssetRequest, opts ...grpc.CallOption) (*CreateAssetResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateAssetResponse)
@@ -181,6 +205,8 @@ type TransactionServiceServer interface {
 	DeleteTransaction(context.Context, *DeleteTransactionRequest) (*DeleteTransactionResponse, error)
 	DeleteTransactionByBroker(context.Context, *DeleteTransactionByBrokerRequest) (*DeleteTransactionByBrokerResponse, error)
 	ListTransactions(context.Context, *ListTransactionsRequest) (*ListTransactionsResponse, error)
+	GetTransactionStats(context.Context, *GetTransactionStatsRequest) (*GetTransactionStatsResponse, error)
+	FindExistingExternalIds(context.Context, *FindExistingExternalIdsRequest) (*FindExistingExternalIdsResponse, error)
 	CreateAsset(context.Context, *CreateAssetRequest) (*CreateAssetResponse, error)
 	GetAsset(context.Context, *GetAssetRequest) (*GetAssetResponse, error)
 	UpdateAsset(context.Context, *UpdateAssetRequest) (*UpdateAssetResponse, error)
@@ -213,6 +239,12 @@ func (UnimplementedTransactionServiceServer) DeleteTransactionByBroker(context.C
 }
 func (UnimplementedTransactionServiceServer) ListTransactions(context.Context, *ListTransactionsRequest) (*ListTransactionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListTransactions not implemented")
+}
+func (UnimplementedTransactionServiceServer) GetTransactionStats(context.Context, *GetTransactionStatsRequest) (*GetTransactionStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionStats not implemented")
+}
+func (UnimplementedTransactionServiceServer) FindExistingExternalIds(context.Context, *FindExistingExternalIdsRequest) (*FindExistingExternalIdsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FindExistingExternalIds not implemented")
 }
 func (UnimplementedTransactionServiceServer) CreateAsset(context.Context, *CreateAssetRequest) (*CreateAssetResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAsset not implemented")
@@ -358,6 +390,42 @@ func _TransactionService_ListTransactions_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TransactionService_GetTransactionStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTransactionStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).GetTransactionStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_GetTransactionStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).GetTransactionStats(ctx, req.(*GetTransactionStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_FindExistingExternalIds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FindExistingExternalIdsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).FindExistingExternalIds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_FindExistingExternalIds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).FindExistingExternalIds(ctx, req.(*FindExistingExternalIdsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TransactionService_CreateAsset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateAssetRequest)
 	if err := dec(in); err != nil {
@@ -478,6 +546,14 @@ var TransactionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListTransactions",
 			Handler:    _TransactionService_ListTransactions_Handler,
+		},
+		{
+			MethodName: "GetTransactionStats",
+			Handler:    _TransactionService_GetTransactionStats_Handler,
+		},
+		{
+			MethodName: "FindExistingExternalIds",
+			Handler:    _TransactionService_FindExistingExternalIds_Handler,
 		},
 		{
 			MethodName: "CreateAsset",

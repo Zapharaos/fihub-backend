@@ -196,10 +196,88 @@ func TestExportTransactions(t *testing.T) {
 			if strings.HasPrefix(tt.contentType, "text/csv") {
 				lines := strings.Split(strings.TrimSpace(string(body)), "\n")
 				assert.Len(t, lines, 3)
-				assert.Equal(t, "date,type,broker,asset symbol,asset name,isin,quantity,price_unit,price,currency,fee,fee_currency,source,notes", strings.TrimSpace(lines[0]))
-				assert.Contains(t, lines[1], "BUY,Broker,AAPL,Apple,US0378331005,0.00012345,39,19.5,USD,0,USD,manual")
+				assert.Equal(t, "date,type,broker,asset_symbol,asset_name,asset_type,isin,quantity,price_unit,price,currency,fee,fee_currency,source,notes,external_id", strings.TrimSpace(lines[0]))
+				assert.Contains(t, lines[1], "BUY,Broker,AAPL,Apple,stock,US0378331005,0.00012345,39,19.5,USD,0,USD,manual")
 			} else {
 				assert.Equal(t, "PK", string(body[:2]))
+			}
+		})
+	}
+}
+
+func TestGetTransactionStats(t *testing.T) {
+	tests := []struct {
+		name           string
+		query          string
+		noUser         bool
+		statsErr       error
+		expectedStatus int
+		expectedError  string
+	}{
+		{name: "no user", noUser: true, expectedStatus: http.StatusUnauthorized},
+		{name: "bad date", query: "from=2026-12-04", expectedStatus: http.StatusBadRequest, expectedError: "date-invalid"},
+		{name: "stats error", statsErr: status.Error(codes.InvalidArgument, "currency-invalid"), expectedStatus: http.StatusBadRequest, expectedError: "currency-invalid"},
+		{name: "internal error", statsErr: status.Error(codes.Internal, "error"), expectedStatus: http.StatusInternalServerError},
+		{name: "success", query: "broker_id=b1&currency=EUR&from=2026-12-01T00:00:00Z&to=2026-12-04T23:59:59Z", expectedStatus: http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			m := mocks.NewMockApiUtils(ctrl)
+			if tt.noUser {
+				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return("", false)
+			} else {
+				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return("user-id", true)
+				tc := mocks.NewMockTransactionServiceClient(ctrl)
+				calls := 1
+				if tt.expectedError == "date-invalid" {
+					calls = 0
+				}
+				tc.EXPECT().GetTransactionStats(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ interface{}, req *transactionpb.GetTransactionStatsRequest, _ ...interface{}) (*transactionpb.GetTransactionStatsResponse, error) {
+						if tt.statsErr != nil {
+							return nil, tt.statsErr
+						}
+						assert.Equal(t, "user-id", req.UserId)
+						assert.Equal(t, []string{"b1"}, req.BrokerIds)
+						assert.Equal(t, "EUR", req.Currency)
+						assert.Equal(t, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), req.From.AsTime())
+						assert.Equal(t, time.Date(2026, 12, 4, 23, 59, 59, 999999999, time.UTC), req.To.AsTime())
+						return &transactionpb.GetTransactionStatsResponse{
+							Currency: "EUR",
+							Totals:   &transactionpb.TransactionStatsTotals{TransactionCount: 2, NetInvested: "100.5", RealizedPnl: "-3"},
+							Positions: []*transactionpb.TransactionStatsPosition{
+								{AssetId: uuid.NewString(), Symbol: "AAPL", Quantity: "0.5", AverageCost: "39", CostBasis: "19.5", Weight: "100"},
+							},
+							Series: []*transactionpb.TransactionStatsPoint{{Month: "2026-12", NetInvested: "100.5"}},
+						}, nil
+					}).Times(calls)
+				clients.ReplaceGlobals(clients.NewClients(clients.WithTransactionClient(tc)))
+			}
+			handlers.ReplaceGlobals(m)
+
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest("GET", "/transaction/stats?"+tt.query, nil)
+			handlers.GetTransactionStats(w, r)
+			response := w.Result()
+			defer response.Body.Close()
+
+			assert.Equal(t, tt.expectedStatus, response.StatusCode)
+			body, _ := io.ReadAll(response.Body)
+			if tt.expectedError != "" {
+				assert.Contains(t, string(body), tt.expectedError)
+			}
+			if tt.expectedStatus == http.StatusOK {
+				var stats models.TransactionStats
+				assert.NoError(t, json.Unmarshal(body, &stats))
+				assert.Equal(t, "EUR", stats.Currency)
+				assert.Equal(t, int64(2), stats.Totals.TransactionCount)
+				assert.Equal(t, "100.5", stats.Totals.NetInvested)
+				assert.Len(t, stats.Positions, 1)
+				assert.Empty(t, stats.AllocationByAsset)
+				assert.Contains(t, string(body), `"allocation_by_asset":[]`)
+				assert.Contains(t, string(body), `"average_cost":"39"`)
 			}
 		})
 	}

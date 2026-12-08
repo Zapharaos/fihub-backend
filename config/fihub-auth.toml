@@ -127,3 +127,28 @@ SENDGRID_SENDER_EMAIL = "contact@fihub.com"
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)
 INTERNAL_SERVICE_TOKEN = ""
+
+# Path of the GeoIP database (MaxMind format, country level) used to locate the sessions
+# Default value: "data/geoip/ip-to-country.mmdb"
+GEOIP_DB_PATH = "data/geoip/ip-to-country.mmdb"
+
+# Country assigned to loopback and private addresses (local development only, e.g. "FR")
+# Default value: "" (no country)
+GEOIP_DEV_COUNTRY = ""
+
+# Specify the email provider used by go-at
+# Possible values: "sendgrid", "brevo"
+# Default value: "sendgrid"
+EMAIL_PROVIDER = "sendgrid"
+
+# Specify the Brevo API key (EMAIL_PROVIDER = "brevo")
+# Default value: ""
+BREVO_API_KEY = ""
+
+# Specify the sender name for emails sent via Brevo
+# Default value: "Fihub"
+BREVO_SENDER_NAME = "Fihub"
+
+# Specify the sender email address for emails sent via Brevo
+# Default value: "contact@fihub.com"
+BREVO_SENDER_EMAIL = "contact@fihub.com"

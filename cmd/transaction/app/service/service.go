@@ -370,3 +370,28 @@ func (s *Service) DeleteTransactionByBroker(ctx context.Context, req *transactio
 	// Return success response
 	return &transactionpb.DeleteTransactionByBrokerResponse{}, nil
 }
+
+// maxExternalIDsLookup is the maximum number of external ids of a FindExistingExternalIds request
+const maxExternalIDsLookup = 5000
+
+// FindExistingExternalIds implements the FindExistingExternalIds RPC method.
+func (s *Service) FindExistingExternalIds(ctx context.Context, req *transactionpb.FindExistingExternalIdsRequest) (*transactionpb.FindExistingExternalIdsResponse, error) {
+	userID, err := uuid.Parse(req.GetUserId())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+	brokerID, err := uuid.Parse(req.GetBrokerId())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "broker-required")
+	}
+	if len(req.GetExternalIds()) > maxExternalIDsLookup {
+		return nil, status.Error(codes.InvalidArgument, "too many external ids")
+	}
+
+	existing, err := repositories.R().FindExistingExternalIDs(userID, brokerID, req.GetExternalIds())
+	if err != nil {
+		zap.L().Error("Cannot find the existing external ids", zap.Error(err))
+		return nil, status.Error(codes.Internal, "Failed to find the external ids")
+	}
+	return &transactionpb.FindExistingExternalIdsResponse{ExternalIds: existing}, nil
+}

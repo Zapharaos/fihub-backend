@@ -142,6 +142,26 @@ func (mr *MockTransactionServiceClientMockRecorder) DeleteTransactionByBroker(ct
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteTransactionByBroker), varargs...)
 }
 
+// FindExistingExternalIds mocks base method.
+func (m *MockTransactionServiceClient) FindExistingExternalIds(ctx context.Context, in *transactionpb.FindExistingExternalIdsRequest, opts ...grpc.CallOption) (*transactionpb.FindExistingExternalIdsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "FindExistingExternalIds", varargs...)
+	ret0, _ := ret[0].(*transactionpb.FindExistingExternalIdsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindExistingExternalIds indicates an expected call of FindExistingExternalIds.
+func (mr *MockTransactionServiceClientMockRecorder) FindExistingExternalIds(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindExistingExternalIds", reflect.TypeOf((*MockTransactionServiceClient)(nil).FindExistingExternalIds), varargs...)
+}
+
 // GetAsset mocks base method.
 func (m *MockTransactionServiceClient) GetAsset(ctx context.Context, in *transactionpb.GetAssetRequest, opts ...grpc.CallOption) (*transactionpb.GetAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -180,6 +200,26 @@ func (mr *MockTransactionServiceClientMockRecorder) GetTransaction(ctx, in any, 
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransaction), varargs...)
+}
+
+// GetTransactionStats mocks base method.
+func (m *MockTransactionServiceClient) GetTransactionStats(ctx context.Context, in *transactionpb.GetTransactionStatsRequest, opts ...grpc.CallOption) (*transactionpb.GetTransactionStatsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetTransactionStats", varargs...)
+	ret0, _ := ret[0].(*transactionpb.GetTransactionStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetTransactionStats indicates an expected call of GetTransactionStats.
+func (mr *MockTransactionServiceClientMockRecorder) GetTransactionStats(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransactionStats), varargs...)
 }
 
 // ListAssets mocks base method.
@@ -361,6 +401,21 @@ func (mr *MockTransactionServiceServerMockRecorder) DeleteTransactionByBroker(ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteTransactionByBroker), arg0, arg1)
 }
 
+// FindExistingExternalIds mocks base method.
+func (m *MockTransactionServiceServer) FindExistingExternalIds(arg0 context.Context, arg1 *transactionpb.FindExistingExternalIdsRequest) (*transactionpb.FindExistingExternalIdsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindExistingExternalIds", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.FindExistingExternalIdsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindExistingExternalIds indicates an expected call of FindExistingExternalIds.
+func (mr *MockTransactionServiceServerMockRecorder) FindExistingExternalIds(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindExistingExternalIds", reflect.TypeOf((*MockTransactionServiceServer)(nil).FindExistingExternalIds), arg0, arg1)
+}
+
 // GetAsset mocks base method.
 func (m *MockTransactionServiceServer) GetAsset(arg0 context.Context, arg1 *transactionpb.GetAssetRequest) (*transactionpb.GetAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -389,6 +444,21 @@ func (m *MockTransactionServiceServer) GetTransaction(arg0 context.Context, arg1
 func (mr *MockTransactionServiceServerMockRecorder) GetTransaction(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransaction), arg0, arg1)
+}
+
+// GetTransactionStats mocks base method.
+func (m *MockTransactionServiceServer) GetTransactionStats(arg0 context.Context, arg1 *transactionpb.GetTransactionStatsRequest) (*transactionpb.GetTransactionStatsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetTransactionStats", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.GetTransactionStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetTransactionStats indicates an expected call of GetTransactionStats.
+func (mr *MockTransactionServiceServerMockRecorder) GetTransactionStats(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransactionStats), arg0, arg1)
 }
 
 // ListAssets mocks base method.

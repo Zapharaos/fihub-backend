@@ -8,6 +8,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
 	"time"
@@ -73,6 +74,7 @@ func setupPostgresRepositories() {
 	userBrokerRepository := repositories.NewUserPostgresRepository(database.DB().Postgres().DB)
 	imageBrokerRepository := repositories.NewImagePostgresRepository(database.DB().Postgres().DB)
 	repositories.ReplaceGlobals(repositories.NewRepository(brokerRepository, userBrokerRepository, imageBrokerRepository))
+	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // serverHealthStatusIsHealthy indicates whether the server is healthy.

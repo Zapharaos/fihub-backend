@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+// MaxMessageSize is the maximum size of the gRPC messages (profile pictures are up to 5 MB)
+const MaxMessageSize = 8 << 20
+
 // GetClientAddress retrieves the address of a gRPC service based on its name
 func GetClientAddress(serviceName string) string {
 	host := viper.GetString(fmt.Sprintf("%s_MICROSERVICE_HOST", serviceName))
@@ -26,7 +29,10 @@ func GetClientAddress(serviceName string) string {
 // ConnectToClient creates a gRPC client connection based on service name and returns the connection
 func ConnectToClient(serviceName string) *grpc.ClientConn {
 	address := GetClientAddress(serviceName)
-	opts := append([]grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}, internalTokenDialOptions()...)
+	opts := append([]grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxMessageSize), grpc.MaxCallSendMsgSize(MaxMessageSize)),
+	}, internalTokenDialOptions()...)
 	conn, err := grpc.NewClient(address, opts...)
 	if err != nil {
 		zap.L().Fatal("Failed to connect to gRPC service", zap.String("service", serviceName), zap.Error(err))

@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"math"
 	"strconv"
 	"strings"
@@ -457,4 +458,77 @@ func parseQueryInt(value string) (int, error) {
 		return 0, models.ErrPageInvalid
 	}
 	return result, nil
+}
+
+// GetTransactionStats godoc
+//
+// @Id 				GetTransactionStats
+//
+// @Summary 		Transaction statistics
+// @Description 	Statistics of the user's transactions, computed in a single query: totals, realized P&L, positions
+// @Description 	(average cost method), allocation by asset and by broker (cost basis) and a monthly time series.
+// @Description 	No market price source exists: values are based on the cost basis, never on a market value.
+// @Description 	Every amount is converted into the requested currency (default: the analysis currency of the user) at the
+// @Description 	daily exchange rate (ECB) of each transaction. Transactions without available rate are left out (missing_rate_count).
+// @Tags 			Transactions
+// @Produce 		json
+// @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
+// @Param 			currency 	query 	string 		false 	"currency (default: the analysis currency of the user)"
+// @Param 			from 		query 	string 		false 	"period start (RFC3339, inclusive)"
+// @Param 			to 			query 	string 		false 	"period end (RFC3339, inclusive)"
+// @Security 		Bearer
+// @Success 		200 {object} 	models.TransactionStats 	"Statistics"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (date-invalid, currency-invalid, broker-required)"
+// @Failure 		401 {string} 	string 						"Permission denied"
+// @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
+// @Router /api/v1/transaction/stats [get]
+func GetTransactionStats(w http.ResponseWriter, r *http.Request) {
+
+	// Get the authenticated user from the context
+	userID, ok := U().GetUserIDFromContext(r)
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	// Parse the query parameters (same format as the list)
+	list, err := parseTransactionsQuery(r, userID)
+	if err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+
+	// Every amount is converted into the requested currency, by default the analysis currency of the user
+	currency := list.Currency
+	if currency == "" {
+		currency = analysisCurrency(r, userID)
+	}
+
+	response, err := clients.C().Transaction().GetTransactionStats(r.Context(), &transactionpb.GetTransactionStatsRequest{
+		UserId:    userID,
+		BrokerIds: list.BrokerIds,
+		Currency:  currency,
+		From:      list.From,
+		To:        list.To,
+	})
+	if err != nil {
+		zap.L().Error("Get transaction stats", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+
+	render.JSON(w, r, mappers.TransactionStatsFromProto(response))
+}
+
+// analysisCurrency returns the analysis currency of the user (empty when it cannot be read: no conversion)
+func analysisCurrency(r *http.Request, userID string) string {
+	if clients.C().User() == nil {
+		return ""
+	}
+	response, err := clients.C().User().GetUser(r.Context(), &userpb.GetUserRequest{Id: userID})
+	if err != nil {
+		zap.L().Warn("Cannot read the analysis currency", zap.Error(err))
+		return ""
+	}
+	return response.GetUser().GetAnalysisCurrency()
 }

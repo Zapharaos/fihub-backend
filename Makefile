@@ -58,6 +58,9 @@ mocks:
 	go generate ./cmd/transaction/app/repositories/mockgen.go
 	go generate ./cmd/broker/app/repositories/mockgen.go
 	go generate ./internal/security/mockgen.go
+	go generate ./internal/audit/mockgen.go
+	go generate ./internal/notifications/mockgen.go
+	go generate ./cmd/auth/app/repositories/mockgen.go
 	go generate ./pkg/translation/mockgen.go
 
 # Proto commands

@@ -17,6 +17,8 @@ type Repository interface {
 	DeleteByBroker(transaction models.Transaction) error
 	Exists(transactionID uuid.UUID, userID uuid.UUID) (bool, error)
 	List(filter models.TransactionFilter) ([]models.Transaction, int64, error)
+	FindExistingExternalIDs(userID, brokerID uuid.UUID, externalIDs []string) ([]string, error)
+	StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error)
 }
 
 var (

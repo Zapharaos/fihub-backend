@@ -6,6 +6,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -83,6 +84,11 @@ func (h *Service) CreateBrokerUser(ctx context.Context, req *brokerpb.CreateBrok
 		zap.L().Error("Create BrokerUser", zap.Error(err))
 		return &brokerpb.CreateBrokerUserResponse{}, status.Error(codes.Internal, err.Error())
 	}
+
+	// Tell the user (best effort)
+	notifications.Notify(userID, models.NotificationBrokerLinked, map[string]string{
+		"broker_id": broker.ID.String(), "broker_name": broker.Name,
+	})
 
 	// Get BrokerUsers back from database
 	userBrokers, err := repositories.R().U().GetAll(userID)

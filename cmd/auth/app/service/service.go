@@ -5,6 +5,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
+	"time"
 )
 
 type AuthService struct {
@@ -15,6 +16,9 @@ type AuthService struct {
 
 const (
 	JwtUserIDKey = "id"
+
+	// TokenLifetime is the lifetime of a JWT (and of its session)
+	TokenLifetime = 12 * time.Hour
 
 	// minSigningKeyLength is the minimum accepted length (in bytes) of the JWT signing key (256 bits for HS256).
 	minSigningKeyLength = 32

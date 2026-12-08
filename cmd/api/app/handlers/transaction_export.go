@@ -8,9 +8,11 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/go-spit"
 	"go.uber.org/zap"
+	"golang.org/x/text/language"
 )
 
 const (
@@ -25,22 +27,20 @@ var exportContentTypes = map[string]string{
 	exportFormatXLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 
-// transactionExportColumns are the exported columns, in order
-var transactionExportColumns = spit.Columns{
-	spit.NewColumn("date", "date"),
-	spit.NewColumn("type", "type"),
-	spit.NewColumn("broker", "broker"),
-	spit.NewColumn("asset_symbol", "asset symbol"),
-	spit.NewColumn("asset_name", "asset name"),
-	spit.NewColumn("isin", "isin"),
-	spit.NewColumn("quantity", "quantity"),
-	spit.NewColumn("price_unit", "price_unit"),
-	spit.NewColumn("price", "price"),
-	spit.NewColumn("currency", "currency"),
-	spit.NewColumn("fee", "fee"),
-	spit.NewColumn("fee_currency", "fee_currency"),
-	spit.NewColumn("source", "source"),
-	spit.NewColumn("notes", "notes"),
+// transactionExportKeys are the keys of the exported columns, in order (their labels are translated: export.col.<key>).
+// The importable ones are the fields of the transactionimport package.
+var transactionExportKeys = []string{
+	"date", "type", "broker", "asset_symbol", "asset_name", "asset_type", "isin", "quantity", "price_unit", "price",
+	"currency", "fee", "fee_currency", "source", "notes", "external_id",
+}
+
+// transactionExportColumns builds the exported columns with their labels in a language
+func transactionExportColumns(lang language.Tag) spit.Columns {
+	columns := make(spit.Columns, len(transactionExportKeys))
+	for i, key := range transactionExportKeys {
+		columns[i] = spit.NewColumn(key, i18n.T(lang, "export.col."+key, key, nil))
+	}
+	return columns
 }
 
 // ExportTransactions godoc
@@ -61,6 +61,7 @@ var transactionExportColumns = spit.Columns{
 // @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"
 // @Param 			to 			query 	string 		false 	"max date (RFC3339, inclusive)"
 // @Param 			search 		query 	string 		false 	"search on asset symbol/name and notes"
+// @Param 			lang 		query 	string 		false 	"language of the headers (en | fr), defaults from Accept-Language"
 // @Param 			sort 		query 	string 		false 	"date | -date (default) | price | -price | quantity | -quantity | asset | -asset"
 // @Security 		Bearer
 // @Success 		200 {file} 		file 						"transactions-YYYYMMDD.csv|xlsx"
@@ -105,13 +106,14 @@ func ExportTransactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content, err := buildTransactionsExport(transactions, format)
+	lang := i18n.Negotiate(r)
+	content, err := buildTransactionsExport(transactions, format, lang)
 	if err != nil {
 		render.Error(w, r, err, "Export transactions")
 		return
 	}
 
-	filename := "transactions-" + time.Now().UTC().Format("20060102") + "." + format
+	filename := i18n.T(lang, "export.filename", "transactions", nil) + "-" + time.Now().UTC().Format("20060102") + "." + format
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
@@ -125,7 +127,7 @@ func ExportTransactions(w http.ResponseWriter, r *http.Request) {
 }
 
 // buildTransactionsExport generates the export file with go-spit and returns its content
-func buildTransactionsExport(transactions []models.Transaction, format string) ([]byte, error) {
+func buildTransactionsExport(transactions []models.Transaction, format string, lang language.Tag) ([]byte, error) {
 	data := make(spit.DataSlice, len(transactions))
 	for i, t := range transactions {
 		row := spit.Data{
@@ -134,11 +136,13 @@ func buildTransactionsExport(transactions []models.Transaction, format string) (
 			"broker":       t.Broker.Name,
 			"asset_symbol": t.Asset.Symbol,
 			"asset_name":   t.Asset.Name,
+			"asset_type":   string(t.Asset.Type),
 			"isin":         stringOrEmpty(t.Asset.ISIN),
 			"currency":     t.Currency,
 			"fee_currency": t.FeeCurrency,
 			"source":       string(t.Source),
 			"notes":        stringOrEmpty(t.Notes),
+			"external_id":  stringOrEmpty(t.ExternalID),
 		}
 		// CSV keeps the exact decimal representation, XLSX uses numeric cells
 		if format == exportFormatXLSX {
@@ -155,17 +159,18 @@ func buildTransactionsExport(transactions []models.Transaction, format string) (
 		data[i] = row
 	}
 
-	table := spit.NewTable(data, transactionExportColumns, true)
+	table := spit.NewTable(data, transactionExportColumns(lang), true)
 	params := spit.FileWriteParams{Filename: "transactions", UseTempFile: true}
+	sheetName := i18n.T(lang, "export.sheet.transactions", "Transactions", nil)
 
 	var (
 		result *spit.FileWriteResult
 		err    error
 	)
 	if format == exportFormatXLSX {
-		result, err = spit.ExportXLSX(spit.NewSpreadsheetExcelize("Transactions", table), params)
+		result, err = spit.ExportXLSX(spit.NewSpreadsheetExcelize(sheetName, table), params)
 	} else {
-		result, err = spit.ExportCSV(",", table, params)
+		result, err = spit.ExportCSV(csvSeparator(lang), table, params)
 	}
 	if err != nil {
 		return nil, err
@@ -177,6 +182,15 @@ func buildTransactionsExport(transactions []models.Transaction, format string) (
 	}()
 
 	return os.ReadFile(result.Filepath)
+}
+
+// csvSeparator returns the separator of the CSV files of a language (French spreadsheets expect a semicolon).
+// The import accepts both.
+func csvSeparator(lang language.Tag) string {
+	if lang == language.French {
+		return ";"
+	}
+	return ","
 }
 
 func stringOrEmpty(s *string) string {
