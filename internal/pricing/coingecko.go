@@ -149,6 +149,7 @@ type coingeckoSearch struct {
 		ID     string `json:"id"`
 		Name   string `json:"name"`
 		Symbol string `json:"symbol"`
+		Large  string `json:"large"`
 	} `json:"coins"`
 }
 
@@ -185,7 +186,51 @@ func (p *CoinGeckoProvider) Search(ctx context.Context, query string) ([]Candida
 			Type:          models.AssetCrypto,
 			Source:        models.PriceSourceCoinGecko,
 			SourceID:      coin.ID,
+			LogoURL:       logoURL(coin.Large),
 		})
 	}
 	return candidates, nil
+}
+
+// logoURL keeps a CoinGecko image (nil when empty or not an https URL hosted by CoinGecko)
+func logoURL(value string) *string {
+	value = strings.TrimSpace(value)
+	if !models.IsCoinGeckoLogoURL(value) {
+		return nil
+	}
+	return &value
+}
+
+// coingeckoLogosBatch is the maximum number of coins requested at once by Logos
+const coingeckoLogosBatch = 100
+
+// Logos implements LogoProvider: the images of coins (by CoinGecko id), from the markets endpoint (one request per
+// 100 coins). Coins without image are absent from the result.
+func (p *CoinGeckoProvider) Logos(ctx context.Context, sourceIDs []string) (map[string]string, error) {
+	logos := map[string]string{}
+	for start := 0; start < len(sourceIDs); start += coingeckoLogosBatch {
+		batch := sourceIDs[start:min(start+coingeckoLogosBatch, len(sourceIDs))]
+		endpoint := fmt.Sprintf("%s/coins/markets?vs_currency=%s&ids=%s&per_page=%d&page=1", p.cfg.BaseURL,
+			coingeckoDefaultCurrency, url.QueryEscape(strings.Join(batch, ",")), coingeckoLogosBatch)
+		resp, err := p.get(ctx, endpoint)
+		if err != nil {
+			return logos, err
+		}
+		if resp.Status != http.StatusOK {
+			return logos, fmt.Errorf("coingecko markets answered HTTP %d", resp.Status)
+		}
+		var body []struct {
+			ID    string `json:"id"`
+			Image string `json:"image"`
+		}
+		if err := json.Unmarshal(resp.Body, &body); err != nil {
+			return logos, err
+		}
+		for _, coin := range body {
+			if logo := logoURL(coin.Image); coin.ID != "" && logo != nil {
+				logos[coin.ID] = *logo
+			}
+		}
+	}
+	return logos, nil
 }

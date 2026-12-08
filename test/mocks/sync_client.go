@@ -42,6 +42,46 @@ func (m *MockSyncServiceClient) EXPECT() *MockSyncServiceClientMockRecorder {
 	return m.recorder
 }
 
+// AdminListSyncRuns mocks base method.
+func (m *MockSyncServiceClient) AdminListSyncRuns(ctx context.Context, in *syncpb.AdminListSyncRunsRequest, opts ...grpc.CallOption) (*syncpb.ListSyncRunsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "AdminListSyncRuns", varargs...)
+	ret0, _ := ret[0].(*syncpb.ListSyncRunsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AdminListSyncRuns indicates an expected call of AdminListSyncRuns.
+func (mr *MockSyncServiceClientMockRecorder) AdminListSyncRuns(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AdminListSyncRuns", reflect.TypeOf((*MockSyncServiceClient)(nil).AdminListSyncRuns), varargs...)
+}
+
+// AdminSyncStats mocks base method.
+func (m *MockSyncServiceClient) AdminSyncStats(ctx context.Context, in *syncpb.AdminSyncStatsRequest, opts ...grpc.CallOption) (*syncpb.AdminSyncStatsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "AdminSyncStats", varargs...)
+	ret0, _ := ret[0].(*syncpb.AdminSyncStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AdminSyncStats indicates an expected call of AdminSyncStats.
+func (mr *MockSyncServiceClientMockRecorder) AdminSyncStats(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AdminSyncStats", reflect.TypeOf((*MockSyncServiceClient)(nil).AdminSyncStats), varargs...)
+}
+
 // DisableSync mocks base method.
 func (m *MockSyncServiceClient) DisableSync(ctx context.Context, in *syncpb.DisableSyncRequest, opts ...grpc.CallOption) (*syncpb.DisableSyncResponse, error) {
 	m.ctrl.T.Helper()
@@ -60,6 +100,26 @@ func (mr *MockSyncServiceClientMockRecorder) DisableSync(ctx, in any, opts ...an
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DisableSync", reflect.TypeOf((*MockSyncServiceClient)(nil).DisableSync), varargs...)
+}
+
+// GetSyncRun mocks base method.
+func (m *MockSyncServiceClient) GetSyncRun(ctx context.Context, in *syncpb.GetSyncRunRequest, opts ...grpc.CallOption) (*syncpb.SyncRunResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetSyncRun", varargs...)
+	ret0, _ := ret[0].(*syncpb.SyncRunResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSyncRun indicates an expected call of GetSyncRun.
+func (mr *MockSyncServiceClientMockRecorder) GetSyncRun(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSyncRun", reflect.TypeOf((*MockSyncServiceClient)(nil).GetSyncRun), varargs...)
 }
 
 // GetSyncSettings mocks base method.
@@ -140,6 +200,26 @@ func (mr *MockSyncServiceClientMockRecorder) ListSyncRuns(ctx, in any, opts ...a
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSyncRuns", reflect.TypeOf((*MockSyncServiceClient)(nil).ListSyncRuns), varargs...)
+}
+
+// ListUserSyncRuns mocks base method.
+func (m *MockSyncServiceClient) ListUserSyncRuns(ctx context.Context, in *syncpb.ListUserSyncRunsRequest, opts ...grpc.CallOption) (*syncpb.ListSyncRunsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListUserSyncRuns", varargs...)
+	ret0, _ := ret[0].(*syncpb.ListSyncRunsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUserSyncRuns indicates an expected call of ListUserSyncRuns.
+func (mr *MockSyncServiceClientMockRecorder) ListUserSyncRuns(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUserSyncRuns", reflect.TypeOf((*MockSyncServiceClient)(nil).ListUserSyncRuns), varargs...)
 }
 
 // SetSyncSettings mocks base method.
@@ -226,6 +306,36 @@ func (m *MockSyncServiceServer) EXPECT() *MockSyncServiceServerMockRecorder {
 	return m.recorder
 }
 
+// AdminListSyncRuns mocks base method.
+func (m *MockSyncServiceServer) AdminListSyncRuns(arg0 context.Context, arg1 *syncpb.AdminListSyncRunsRequest) (*syncpb.ListSyncRunsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AdminListSyncRuns", arg0, arg1)
+	ret0, _ := ret[0].(*syncpb.ListSyncRunsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AdminListSyncRuns indicates an expected call of AdminListSyncRuns.
+func (mr *MockSyncServiceServerMockRecorder) AdminListSyncRuns(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AdminListSyncRuns", reflect.TypeOf((*MockSyncServiceServer)(nil).AdminListSyncRuns), arg0, arg1)
+}
+
+// AdminSyncStats mocks base method.
+func (m *MockSyncServiceServer) AdminSyncStats(arg0 context.Context, arg1 *syncpb.AdminSyncStatsRequest) (*syncpb.AdminSyncStatsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AdminSyncStats", arg0, arg1)
+	ret0, _ := ret[0].(*syncpb.AdminSyncStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AdminSyncStats indicates an expected call of AdminSyncStats.
+func (mr *MockSyncServiceServerMockRecorder) AdminSyncStats(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AdminSyncStats", reflect.TypeOf((*MockSyncServiceServer)(nil).AdminSyncStats), arg0, arg1)
+}
+
 // DisableSync mocks base method.
 func (m *MockSyncServiceServer) DisableSync(arg0 context.Context, arg1 *syncpb.DisableSyncRequest) (*syncpb.DisableSyncResponse, error) {
 	m.ctrl.T.Helper()
@@ -239,6 +349,21 @@ func (m *MockSyncServiceServer) DisableSync(arg0 context.Context, arg1 *syncpb.D
 func (mr *MockSyncServiceServerMockRecorder) DisableSync(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DisableSync", reflect.TypeOf((*MockSyncServiceServer)(nil).DisableSync), arg0, arg1)
+}
+
+// GetSyncRun mocks base method.
+func (m *MockSyncServiceServer) GetSyncRun(arg0 context.Context, arg1 *syncpb.GetSyncRunRequest) (*syncpb.SyncRunResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSyncRun", arg0, arg1)
+	ret0, _ := ret[0].(*syncpb.SyncRunResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSyncRun indicates an expected call of GetSyncRun.
+func (mr *MockSyncServiceServerMockRecorder) GetSyncRun(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSyncRun", reflect.TypeOf((*MockSyncServiceServer)(nil).GetSyncRun), arg0, arg1)
 }
 
 // GetSyncSettings mocks base method.
@@ -299,6 +424,21 @@ func (m *MockSyncServiceServer) ListSyncRuns(arg0 context.Context, arg1 *syncpb.
 func (mr *MockSyncServiceServerMockRecorder) ListSyncRuns(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSyncRuns", reflect.TypeOf((*MockSyncServiceServer)(nil).ListSyncRuns), arg0, arg1)
+}
+
+// ListUserSyncRuns mocks base method.
+func (m *MockSyncServiceServer) ListUserSyncRuns(arg0 context.Context, arg1 *syncpb.ListUserSyncRunsRequest) (*syncpb.ListSyncRunsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListUserSyncRuns", arg0, arg1)
+	ret0, _ := ret[0].(*syncpb.ListSyncRunsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUserSyncRuns indicates an expected call of ListUserSyncRuns.
+func (mr *MockSyncServiceServerMockRecorder) ListUserSyncRuns(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUserSyncRuns", reflect.TypeOf((*MockSyncServiceServer)(nil).ListUserSyncRuns), arg0, arg1)
 }
 
 // SetSyncSettings mocks base method.

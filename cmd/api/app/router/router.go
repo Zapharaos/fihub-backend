@@ -362,6 +362,7 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetTransaction)
+				r.Get("/detail", handlers.GetTransactionDetail)
 				r.Put("/", handlers.UpdateTransaction)
 				r.Delete("/", handlers.DeleteTransaction)
 			})
@@ -422,8 +423,16 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			})
 		})
 
-		// Synchronization providers
+		// Synchronization providers and history of the runs of the user
 		r.Get("/sync/providers", handlers.ListSyncProviders)
+		r.Get("/sync/runs", handlers.ListSyncRuns)
+		r.Get("/sync/runs/{id}", handlers.GetSyncRunDetail)
+
+		// Admin synchronization history (permission checked by the sync service)
+		r.Route("/admin/sync", func(r chi.Router) {
+			r.Get("/runs", handlers.AdminListSyncRuns)
+			r.Get("/stats", handlers.AdminSyncStats)
+		})
 
 		// Imports : scoped by the userID of the context
 		r.Route("/import", func(r chi.Router) {
@@ -459,6 +468,9 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			r.Get("/top-flop", handlers.GetPortfolioTopFlop)
 			r.Get("/income", handlers.GetPortfolioIncome)
 			r.Get("/tax/{year}", handlers.GetPortfolioTaxReport)
+			r.Get("/accounts", handlers.GetPortfolioAccountSummaries)
+			r.Get("/accounts/{id}", handlers.GetPortfolioAccountSummary)
+			r.Get("/brokers", handlers.GetPortfolioBrokerSummaries)
 		})
 
 		// Pricing : searches and refreshes call external providers, rate limited per user

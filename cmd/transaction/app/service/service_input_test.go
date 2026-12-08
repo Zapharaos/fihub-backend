@@ -196,6 +196,7 @@ func TestUpdateTransaction(t *testing.T) {
 func TestListTransactions(t *testing.T) {
 	service := &Service{}
 	userID := uuid.New().String()
+	syncRunID, importID := uuid.New(), uuid.New()
 	now := time.Now()
 
 	tests := []struct {
@@ -214,6 +215,25 @@ func TestListTransactions(t *testing.T) {
 		{"bad type", &transactionpb.ListTransactionsRequest{UserId: userID, Types: []transactionpb.TransactionType{0}}, nil, codes.InvalidArgument, "type-invalid"},
 		{"bad currency", &transactionpb.ListTransactionsRequest{UserId: userID, Currency: "€"}, nil, codes.InvalidArgument, "currency-invalid"},
 		{"bad range", &transactionpb.ListTransactionsRequest{UserId: userID, From: timestamppb.New(now), To: timestamppb.New(now.Add(-time.Hour))}, nil, codes.InvalidArgument, "date-invalid"},
+		{"bad currencies", &transactionpb.ListTransactionsRequest{UserId: userID, Currencies: []string{"EUR", "€"}}, nil, codes.InvalidArgument, "currency-invalid"},
+		{"bad source", &transactionpb.ListTransactionsRequest{UserId: userID, Sources: []string{"bank"}}, nil, codes.InvalidArgument, "source-invalid"},
+		{"bad amount", &transactionpb.ListTransactionsRequest{UserId: userID, MinAmount: "abc"}, nil, codes.InvalidArgument, "amount-invalid"},
+		{"bad amount range", &transactionpb.ListTransactionsRequest{UserId: userID, MinAmount: "10", MaxAmount: "1"}, nil, codes.InvalidArgument, "amount-invalid"},
+		{"bad sync run", &transactionpb.ListTransactionsRequest{UserId: userID, SyncRunId: "x"}, nil, codes.InvalidArgument, "sync-run-invalid"},
+		{"bad import", &transactionpb.ListTransactionsRequest{UserId: userID, ImportId: "x"}, nil, codes.InvalidArgument, "import-invalid"},
+		{"multi-value filters", &transactionpb.ListTransactionsRequest{UserId: userID, Currencies: []string{"eur", "USD"},
+			Sources: []string{"CSV", "api"}, MinAmount: "1.5", MaxAmount: "100", SyncRunId: syncRunID.String(), ImportId: importID.String()},
+			func(tr *mocks.TransactionsRepository) {
+				tr.EXPECT().List(gomock.Any()).DoAndReturn(func(f models.TransactionFilter) ([]models.Transaction, int64, error) {
+					assert.Equal(t, []string{"EUR", "USD"}, f.Currencies)
+					assert.Equal(t, []models.TransactionSource{models.SourceCSV, models.SourceAPI}, f.Sources)
+					assert.Equal(t, "1.5", f.MinAmount.String())
+					assert.Equal(t, "100", f.MaxAmount.String())
+					assert.Equal(t, syncRunID, f.SyncRunID)
+					assert.Equal(t, importID, f.ImportID)
+					return nil, 0, nil
+				})
+			}, codes.OK, ""},
 		{"list error", &transactionpb.ListTransactionsRequest{UserId: userID}, func(tr *mocks.TransactionsRepository) {
 			tr.EXPECT().List(gomock.Any()).Return(nil, int64(0), errors.New("error"))
 		}, codes.Internal, ""},
@@ -455,6 +475,15 @@ func TestCreateAsset_PriceMapping(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("logo other than coingecko refused on creation", func(t *testing.T) {
+		logo := "https://example.com/logo.png"
+		in := validAssetInput()
+		in.LogoUrl = &logo
+		_, err := service.CreateAsset(ctx, &transactionpb.CreateAssetRequest{Input: in})
+		assertCode(t, codes.InvalidArgument, err)
+		assert.Equal(t, models.ErrAssetLogoInvalid.Error(), status.Convert(err).Message())
+	})
 
 	run("existing asset mapped", func(ar *mocks.AssetsRepository) {
 		ar.EXPECT().FindDuplicate(gomock.Any()).Return(unmapped, true, nil)

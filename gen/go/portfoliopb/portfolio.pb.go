@@ -602,7 +602,9 @@ type GetPositionsRequest struct {
 	UserId     string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	AccountIds []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
 	// Default: the last snapshot day
-	Date          string `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	Date string `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,4,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -656,6 +658,13 @@ func (x *GetPositionsRequest) GetDate() string {
 		return x.Date
 	}
 	return ""
+}
+
+func (x *GetPositionsRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetPositionsResponse struct {
@@ -1077,7 +1086,9 @@ type GetValueSeriesRequest struct {
 	// total | account | asset_class | currency
 	GroupBy string `protobuf:"bytes,5,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
 	// day | week | month
-	Granularity   string `protobuf:"bytes,6,opt,name=granularity,proto3" json:"granularity,omitempty"`
+	Granularity string `protobuf:"bytes,6,opt,name=granularity,proto3" json:"granularity,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,7,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1152,6 +1163,13 @@ func (x *GetValueSeriesRequest) GetGranularity() string {
 		return x.Granularity
 	}
 	return ""
+}
+
+func (x *GetValueSeriesRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetValueSeriesResponse struct {
@@ -1312,7 +1330,9 @@ type GetAllocationRequest struct {
 	AccountIds []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
 	Date       string                 `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
 	// asset | account | asset_class | currency
-	GroupBy       string `protobuf:"bytes,4,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	GroupBy string `protobuf:"bytes,4,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,5,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1373,6 +1393,13 @@ func (x *GetAllocationRequest) GetGroupBy() string {
 		return x.GroupBy
 	}
 	return ""
+}
+
+func (x *GetAllocationRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetAllocationResponse struct {
@@ -1637,7 +1664,9 @@ type GetPerformanceRequest struct {
 	To               string `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`
 	BenchmarkAssetId string `protobuf:"bytes,6,opt,name=benchmark_asset_id,json=benchmarkAssetId,proto3" json:"benchmark_asset_id,omitempty"`
 	// day | week | month (points)
-	Granularity   string `protobuf:"bytes,7,opt,name=granularity,proto3" json:"granularity,omitempty"`
+	Granularity string `protobuf:"bytes,7,opt,name=granularity,proto3" json:"granularity,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,8,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1719,6 +1748,13 @@ func (x *GetPerformanceRequest) GetGranularity() string {
 		return x.Granularity
 	}
 	return ""
+}
+
+func (x *GetPerformanceRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetPerformanceResponse struct {
@@ -1986,13 +2022,15 @@ func (x *Contribution) GetGainPercent() string {
 }
 
 type GetTopFlopRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	AccountIds    []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
-	Period        string                 `protobuf:"bytes,3,opt,name=period,proto3" json:"period,omitempty"`
-	From          string                 `protobuf:"bytes,4,opt,name=from,proto3" json:"from,omitempty"`
-	To            string                 `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`
-	Limit         int32                  `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	UserId     string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	AccountIds []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
+	Period     string                 `protobuf:"bytes,3,opt,name=period,proto3" json:"period,omitempty"`
+	From       string                 `protobuf:"bytes,4,opt,name=from,proto3" json:"from,omitempty"`
+	To         string                 `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`
+	Limit      int32                  `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,7,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2067,6 +2105,13 @@ func (x *GetTopFlopRequest) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *GetTopFlopRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetTopFlopResponse struct {
@@ -2230,11 +2275,13 @@ func (x *IncomeMonth) GetTotal() string {
 }
 
 type GetIncomeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	AccountIds    []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
-	From          string                 `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
-	To            string                 `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	UserId     string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	AccountIds []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
+	From       string                 `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To         string                 `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	// Accounts of these brokers (combined with account_ids: intersection)
+	BrokerIds     []string `protobuf:"bytes,5,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2295,6 +2342,13 @@ func (x *GetIncomeRequest) GetTo() string {
 		return x.To
 	}
 	return ""
+}
+
+func (x *GetIncomeRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
 }
 
 type GetIncomeResponse struct {
@@ -3107,6 +3161,326 @@ func (x *GetTaxReportResponse) GetWarnings() []string {
 	return nil
 }
 
+type GetAccountSummariesRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	UserId     string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	AccountIds []string               `protobuf:"bytes,2,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
+	BrokerIds  []string               `protobuf:"bytes,3,rep,name=broker_ids,json=brokerIds,proto3" json:"broker_ids,omitempty"`
+	// account (default) | broker
+	GroupBy       string `protobuf:"bytes,4,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountSummariesRequest) Reset() {
+	*x = GetAccountSummariesRequest{}
+	mi := &file_portfolio_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountSummariesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountSummariesRequest) ProtoMessage() {}
+
+func (x *GetAccountSummariesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_portfolio_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountSummariesRequest.ProtoReflect.Descriptor instead.
+func (*GetAccountSummariesRequest) Descriptor() ([]byte, []int) {
+	return file_portfolio_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetAccountSummariesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *GetAccountSummariesRequest) GetAccountIds() []string {
+	if x != nil {
+		return x.AccountIds
+	}
+	return nil
+}
+
+func (x *GetAccountSummariesRequest) GetBrokerIds() []string {
+	if x != nil {
+		return x.BrokerIds
+	}
+	return nil
+}
+
+func (x *GetAccountSummariesRequest) GetGroupBy() string {
+	if x != nil {
+		return x.GroupBy
+	}
+	return ""
+}
+
+type AccountSummary struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Account id or broker id
+	Id   string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Group by account: the account type and its broker
+	AccountType   string   `protobuf:"bytes,3,opt,name=account_type,json=accountType,proto3" json:"account_type,omitempty"`
+	BrokerId      string   `protobuf:"bytes,4,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
+	BrokerName    string   `protobuf:"bytes,5,opt,name=broker_name,json=brokerName,proto3" json:"broker_name,omitempty"`
+	AccountIds    []string `protobuf:"bytes,6,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
+	MarketValue   string   `protobuf:"bytes,7,opt,name=market_value,json=marketValue,proto3" json:"market_value,omitempty"`
+	Cash          string   `protobuf:"bytes,8,opt,name=cash,proto3" json:"cash,omitempty"`
+	CostBasis     string   `protobuf:"bytes,9,opt,name=cost_basis,json=costBasis,proto3" json:"cost_basis,omitempty"`
+	UnrealizedPnl string   `protobuf:"bytes,10,opt,name=unrealized_pnl,json=unrealizedPnl,proto3" json:"unrealized_pnl,omitempty"`
+	RealizedPnl   string   `protobuf:"bytes,11,opt,name=realized_pnl,json=realizedPnl,proto3" json:"realized_pnl,omitempty"`
+	Income        string   `protobuf:"bytes,12,opt,name=income,proto3" json:"income,omitempty"`
+	Fees          string   `protobuf:"bytes,13,opt,name=fees,proto3" json:"fees,omitempty"`
+	NetInvested   string   `protobuf:"bytes,14,opt,name=net_invested,json=netInvested,proto3" json:"net_invested,omitempty"`
+	Twr           string   `protobuf:"bytes,15,opt,name=twr,proto3" json:"twr,omitempty"`
+	Xirr          *string  `protobuf:"bytes,16,opt,name=xirr,proto3,oneof" json:"xirr,omitempty"`
+	PositionCount int32    `protobuf:"varint,17,opt,name=position_count,json=positionCount,proto3" json:"position_count,omitempty"`
+	// First and last snapshot days (empty: none)
+	FirstDate     string `protobuf:"bytes,18,opt,name=first_date,json=firstDate,proto3" json:"first_date,omitempty"`
+	LastDate      string `protobuf:"bytes,19,opt,name=last_date,json=lastDate,proto3" json:"last_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountSummary) Reset() {
+	*x = AccountSummary{}
+	mi := &file_portfolio_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountSummary) ProtoMessage() {}
+
+func (x *AccountSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_portfolio_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountSummary.ProtoReflect.Descriptor instead.
+func (*AccountSummary) Descriptor() ([]byte, []int) {
+	return file_portfolio_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *AccountSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetAccountType() string {
+	if x != nil {
+		return x.AccountType
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetBrokerId() string {
+	if x != nil {
+		return x.BrokerId
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetBrokerName() string {
+	if x != nil {
+		return x.BrokerName
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetAccountIds() []string {
+	if x != nil {
+		return x.AccountIds
+	}
+	return nil
+}
+
+func (x *AccountSummary) GetMarketValue() string {
+	if x != nil {
+		return x.MarketValue
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetCash() string {
+	if x != nil {
+		return x.Cash
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetCostBasis() string {
+	if x != nil {
+		return x.CostBasis
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetUnrealizedPnl() string {
+	if x != nil {
+		return x.UnrealizedPnl
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetRealizedPnl() string {
+	if x != nil {
+		return x.RealizedPnl
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetIncome() string {
+	if x != nil {
+		return x.Income
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetFees() string {
+	if x != nil {
+		return x.Fees
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetNetInvested() string {
+	if x != nil {
+		return x.NetInvested
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetTwr() string {
+	if x != nil {
+		return x.Twr
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetXirr() string {
+	if x != nil && x.Xirr != nil {
+		return *x.Xirr
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetPositionCount() int32 {
+	if x != nil {
+		return x.PositionCount
+	}
+	return 0
+}
+
+func (x *AccountSummary) GetFirstDate() string {
+	if x != nil {
+		return x.FirstDate
+	}
+	return ""
+}
+
+func (x *AccountSummary) GetLastDate() string {
+	if x != nil {
+		return x.LastDate
+	}
+	return ""
+}
+
+type GetAccountSummariesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BaseCurrency  string                 `protobuf:"bytes,1,opt,name=base_currency,json=baseCurrency,proto3" json:"base_currency,omitempty"`
+	GroupBy       string                 `protobuf:"bytes,2,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	Summaries     []*AccountSummary      `protobuf:"bytes,3,rep,name=summaries,proto3" json:"summaries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountSummariesResponse) Reset() {
+	*x = GetAccountSummariesResponse{}
+	mi := &file_portfolio_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountSummariesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountSummariesResponse) ProtoMessage() {}
+
+func (x *GetAccountSummariesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_portfolio_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountSummariesResponse.ProtoReflect.Descriptor instead.
+func (*GetAccountSummariesResponse) Descriptor() ([]byte, []int) {
+	return file_portfolio_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *GetAccountSummariesResponse) GetBaseCurrency() string {
+	if x != nil {
+		return x.BaseCurrency
+	}
+	return ""
+}
+
+func (x *GetAccountSummariesResponse) GetGroupBy() string {
+	if x != nil {
+		return x.GroupBy
+	}
+	return ""
+}
+
+func (x *GetAccountSummariesResponse) GetSummaries() []*AccountSummary {
+	if x != nil {
+		return x.Summaries
+	}
+	return nil
+}
+
 var File_portfolio_proto protoreflect.FileDescriptor
 
 const file_portfolio_proto_rawDesc = "" +
@@ -3164,12 +3538,14 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x0eunrealized_pnl\x18\x04 \x01(\tR\runrealizedPnl\x12!\n" +
 	"\frealized_pnl\x18\x05 \x01(\tR\vrealizedPnl\x12\x16\n" +
 	"\x06income\x18\x06 \x01(\tR\x06income\x12\x12\n" +
-	"\x04fees\x18\a \x01(\tR\x04fees\"c\n" +
+	"\x04fees\x18\a \x01(\tR\x04fees\"\x82\x01\n" +
 	"\x13GetPositionsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
 	"accountIds\x12\x12\n" +
-	"\x04date\x18\x03 \x01(\tR\x04date\"\xb5\x01\n" +
+	"\x04date\x18\x03 \x01(\tR\x04date\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\x04 \x03(\tR\tbrokerIds\"\xb5\x01\n" +
 	"\x14GetPositionsResponse\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12#\n" +
 	"\rbase_currency\x18\x02 \x01(\tR\fbaseCurrency\x121\n" +
@@ -3202,7 +3578,7 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x06Series\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12.\n" +
-	"\x06points\x18\x03 \x03(\v2\x16.portfolio.SeriesPointR\x06points\"\xb2\x01\n" +
+	"\x06points\x18\x03 \x03(\v2\x16.portfolio.SeriesPointR\x06points\"\xd1\x01\n" +
 	"\x15GetValueSeriesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
@@ -3210,7 +3586,9 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x04from\x18\x03 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x04 \x01(\tR\x02to\x12\x19\n" +
 	"\bgroup_by\x18\x05 \x01(\tR\agroupBy\x12 \n" +
-	"\vgranularity\x18\x06 \x01(\tR\vgranularity\"\xc9\x01\n" +
+	"\vgranularity\x18\x06 \x01(\tR\vgranularity\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\a \x03(\tR\tbrokerIds\"\xc9\x01\n" +
 	"\x16GetValueSeriesResponse\x12#\n" +
 	"\rbase_currency\x18\x01 \x01(\tR\fbaseCurrency\x12\x19\n" +
 	"\bgroup_by\x18\x02 \x01(\tR\agroupBy\x12 \n" +
@@ -3222,13 +3600,15 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\x12\x16\n" +
-	"\x06weight\x18\x04 \x01(\tR\x06weight\"\x7f\n" +
+	"\x06weight\x18\x04 \x01(\tR\x06weight\"\x9e\x01\n" +
 	"\x14GetAllocationRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
 	"accountIds\x12\x12\n" +
 	"\x04date\x18\x03 \x01(\tR\x04date\x12\x19\n" +
-	"\bgroup_by\x18\x04 \x01(\tR\agroupBy\"\xb2\x01\n" +
+	"\bgroup_by\x18\x04 \x01(\tR\agroupBy\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\x05 \x03(\tR\tbrokerIds\"\xb2\x01\n" +
 	"\x15GetAllocationResponse\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12#\n" +
 	"\rbase_currency\x18\x02 \x01(\tR\fbaseCurrency\x12\x19\n" +
@@ -3250,7 +3630,7 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x03twr\x18\x05 \x01(\tR\x03twr\x12\x17\n" +
 	"\x04xirr\x18\x06 \x01(\tH\x00R\x04xirr\x88\x01\x01\x12\x12\n" +
 	"\x04gain\x18\a \x01(\tR\x04gainB\a\n" +
-	"\x05_xirr\"\xdd\x01\n" +
+	"\x05_xirr\"\xfc\x01\n" +
 	"\x15GetPerformanceRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
@@ -3259,7 +3639,9 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x05 \x01(\tR\x02to\x12,\n" +
 	"\x12benchmark_asset_id\x18\x06 \x01(\tR\x10benchmarkAssetId\x12 \n" +
-	"\vgranularity\x18\a \x01(\tR\vgranularity\"\xb1\x03\n" +
+	"\vgranularity\x18\a \x01(\tR\vgranularity\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\b \x03(\tR\tbrokerIds\"\xb1\x03\n" +
 	"\x16GetPerformanceResponse\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x0e\n" +
@@ -3290,7 +3672,7 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x06income\x18\b \x01(\tR\x06income\x12!\n" +
 	"\fmarket_value\x18\t \x01(\tR\vmarketValue\x12!\n" +
 	"\fgain_percent\x18\n" +
-	" \x01(\tR\vgainPercent\"\x9f\x01\n" +
+	" \x01(\tR\vgainPercent\"\xbe\x01\n" +
 	"\x11GetTopFlopRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
@@ -3298,7 +3680,9 @@ const file_portfolio_proto_rawDesc = "" +
 	"\x06period\x18\x03 \x01(\tR\x06period\x12\x12\n" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x05 \x01(\tR\x02to\x12\x14\n" +
-	"\x05limit\x18\x06 \x01(\x05R\x05limit\"\xcd\x01\n" +
+	"\x05limit\x18\x06 \x01(\x05R\x05limit\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\a \x03(\tR\tbrokerIds\"\xcd\x01\n" +
 	"\x12GetTopFlopResponse\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x0e\n" +
@@ -3311,13 +3695,15 @@ const file_portfolio_proto_rawDesc = "" +
 	"\tdividends\x18\x02 \x01(\tR\tdividends\x12\x1a\n" +
 	"\binterest\x18\x03 \x01(\tR\binterest\x12\x18\n" +
 	"\astaking\x18\x04 \x01(\tR\astaking\x12\x14\n" +
-	"\x05total\x18\x05 \x01(\tR\x05total\"p\n" +
+	"\x05total\x18\x05 \x01(\tR\x05total\"\x8f\x01\n" +
 	"\x10GetIncomeRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vaccount_ids\x18\x02 \x03(\tR\n" +
 	"accountIds\x12\x12\n" +
 	"\x04from\x18\x03 \x01(\tR\x04from\x12\x0e\n" +
-	"\x02to\x18\x04 \x01(\tR\x02to\"\xbc\x01\n" +
+	"\x02to\x18\x04 \x01(\tR\x02to\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\x05 \x03(\tR\tbrokerIds\"\xbc\x01\n" +
 	"\x11GetIncomeResponse\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\tR\x02to\x12#\n" +
@@ -3408,7 +3794,44 @@ const file_portfolio_proto_rawDesc = "" +
 	"securities\x18\x04 \x01(\v2\x18.portfolio.SecuritiesTaxR\n" +
 	"securities\x12.\n" +
 	"\bwrappers\x18\x05 \x03(\v2\x12.portfolio.WrapperR\bwrappers\x12\x1a\n" +
-	"\bwarnings\x18\x06 \x03(\tR\bwarnings2\xb0\x06\n" +
+	"\bwarnings\x18\x06 \x03(\tR\bwarnings\"\x90\x01\n" +
+	"\x1aGetAccountSummariesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
+	"\vaccount_ids\x18\x02 \x03(\tR\n" +
+	"accountIds\x12\x1d\n" +
+	"\n" +
+	"broker_ids\x18\x03 \x03(\tR\tbrokerIds\x12\x19\n" +
+	"\bgroup_by\x18\x04 \x01(\tR\agroupBy\"\xbc\x04\n" +
+	"\x0eAccountSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
+	"\faccount_type\x18\x03 \x01(\tR\vaccountType\x12\x1b\n" +
+	"\tbroker_id\x18\x04 \x01(\tR\bbrokerId\x12\x1f\n" +
+	"\vbroker_name\x18\x05 \x01(\tR\n" +
+	"brokerName\x12\x1f\n" +
+	"\vaccount_ids\x18\x06 \x03(\tR\n" +
+	"accountIds\x12!\n" +
+	"\fmarket_value\x18\a \x01(\tR\vmarketValue\x12\x12\n" +
+	"\x04cash\x18\b \x01(\tR\x04cash\x12\x1d\n" +
+	"\n" +
+	"cost_basis\x18\t \x01(\tR\tcostBasis\x12%\n" +
+	"\x0eunrealized_pnl\x18\n" +
+	" \x01(\tR\runrealizedPnl\x12!\n" +
+	"\frealized_pnl\x18\v \x01(\tR\vrealizedPnl\x12\x16\n" +
+	"\x06income\x18\f \x01(\tR\x06income\x12\x12\n" +
+	"\x04fees\x18\r \x01(\tR\x04fees\x12!\n" +
+	"\fnet_invested\x18\x0e \x01(\tR\vnetInvested\x12\x10\n" +
+	"\x03twr\x18\x0f \x01(\tR\x03twr\x12\x17\n" +
+	"\x04xirr\x18\x10 \x01(\tH\x00R\x04xirr\x88\x01\x01\x12%\n" +
+	"\x0eposition_count\x18\x11 \x01(\x05R\rpositionCount\x12\x1d\n" +
+	"\n" +
+	"first_date\x18\x12 \x01(\tR\tfirstDate\x12\x1b\n" +
+	"\tlast_date\x18\x13 \x01(\tR\blastDateB\a\n" +
+	"\x05_xirr\"\x96\x01\n" +
+	"\x1bGetAccountSummariesResponse\x12#\n" +
+	"\rbase_currency\x18\x01 \x01(\tR\fbaseCurrency\x12\x19\n" +
+	"\bgroup_by\x18\x02 \x01(\tR\agroupBy\x127\n" +
+	"\tsummaries\x18\x03 \x03(\v2\x19.portfolio.AccountSummaryR\tsummaries2\x96\a\n" +
 	"\x10PortfolioService\x12F\n" +
 	"\tGetStatus\x12\x1b.portfolio.GetStatusRequest\x1a\x1c.portfolio.GetStatusResponse\x12@\n" +
 	"\aRefresh\x12\x19.portfolio.RefreshRequest\x1a\x1a.portfolio.RefreshResponse\x12O\n" +
@@ -3420,7 +3843,8 @@ const file_portfolio_proto_rawDesc = "" +
 	"\n" +
 	"GetTopFlop\x12\x1c.portfolio.GetTopFlopRequest\x1a\x1d.portfolio.GetTopFlopResponse\x12F\n" +
 	"\tGetIncome\x12\x1b.portfolio.GetIncomeRequest\x1a\x1c.portfolio.GetIncomeResponse\x12O\n" +
-	"\fGetTaxReport\x12\x1e.portfolio.GetTaxReportRequest\x1a\x1f.portfolio.GetTaxReportResponseB\x0fZ\r./portfoliopbb\x06proto3"
+	"\fGetTaxReport\x12\x1e.portfolio.GetTaxReportRequest\x1a\x1f.portfolio.GetTaxReportResponse\x12d\n" +
+	"\x13GetAccountSummaries\x12%.portfolio.GetAccountSummariesRequest\x1a&.portfolio.GetAccountSummariesResponseB\x0fZ\r./portfoliopbb\x06proto3"
 
 var (
 	file_portfolio_proto_rawDescOnce sync.Once
@@ -3434,44 +3858,47 @@ func file_portfolio_proto_rawDescGZIP() []byte {
 	return file_portfolio_proto_rawDescData
 }
 
-var file_portfolio_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_portfolio_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_portfolio_proto_goTypes = []any{
-	(*GetStatusRequest)(nil),         // 0: portfolio.GetStatusRequest
-	(*GetStatusResponse)(nil),        // 1: portfolio.GetStatusResponse
-	(*RefreshRequest)(nil),           // 2: portfolio.RefreshRequest
-	(*RefreshResponse)(nil),          // 3: portfolio.RefreshResponse
-	(*PositionAccount)(nil),          // 4: portfolio.PositionAccount
-	(*Position)(nil),                 // 5: portfolio.Position
-	(*PositionTotals)(nil),           // 6: portfolio.PositionTotals
-	(*GetPositionsRequest)(nil),      // 7: portfolio.GetPositionsRequest
-	(*GetPositionsResponse)(nil),     // 8: portfolio.GetPositionsResponse
-	(*CostPoint)(nil),                // 9: portfolio.CostPoint
-	(*GetAssetPositionRequest)(nil),  // 10: portfolio.GetAssetPositionRequest
-	(*GetAssetPositionResponse)(nil), // 11: portfolio.GetAssetPositionResponse
-	(*SeriesPoint)(nil),              // 12: portfolio.SeriesPoint
-	(*Series)(nil),                   // 13: portfolio.Series
-	(*GetValueSeriesRequest)(nil),    // 14: portfolio.GetValueSeriesRequest
-	(*GetValueSeriesResponse)(nil),   // 15: portfolio.GetValueSeriesResponse
-	(*AllocationItem)(nil),           // 16: portfolio.AllocationItem
-	(*GetAllocationRequest)(nil),     // 17: portfolio.GetAllocationRequest
-	(*GetAllocationResponse)(nil),    // 18: portfolio.GetAllocationResponse
-	(*PerformancePoint)(nil),         // 19: portfolio.PerformancePoint
-	(*Benchmark)(nil),                // 20: portfolio.Benchmark
-	(*GetPerformanceRequest)(nil),    // 21: portfolio.GetPerformanceRequest
-	(*GetPerformanceResponse)(nil),   // 22: portfolio.GetPerformanceResponse
-	(*Contribution)(nil),             // 23: portfolio.Contribution
-	(*GetTopFlopRequest)(nil),        // 24: portfolio.GetTopFlopRequest
-	(*GetTopFlopResponse)(nil),       // 25: portfolio.GetTopFlopResponse
-	(*IncomeMonth)(nil),              // 26: portfolio.IncomeMonth
-	(*GetIncomeRequest)(nil),         // 27: portfolio.GetIncomeRequest
-	(*GetIncomeResponse)(nil),        // 28: portfolio.GetIncomeResponse
-	(*CryptoDisposal)(nil),           // 29: portfolio.CryptoDisposal
-	(*CryptoTax)(nil),                // 30: portfolio.CryptoTax
-	(*SecuritiesDisposal)(nil),       // 31: portfolio.SecuritiesDisposal
-	(*SecuritiesTax)(nil),            // 32: portfolio.SecuritiesTax
-	(*Wrapper)(nil),                  // 33: portfolio.Wrapper
-	(*GetTaxReportRequest)(nil),      // 34: portfolio.GetTaxReportRequest
-	(*GetTaxReportResponse)(nil),     // 35: portfolio.GetTaxReportResponse
+	(*GetStatusRequest)(nil),            // 0: portfolio.GetStatusRequest
+	(*GetStatusResponse)(nil),           // 1: portfolio.GetStatusResponse
+	(*RefreshRequest)(nil),              // 2: portfolio.RefreshRequest
+	(*RefreshResponse)(nil),             // 3: portfolio.RefreshResponse
+	(*PositionAccount)(nil),             // 4: portfolio.PositionAccount
+	(*Position)(nil),                    // 5: portfolio.Position
+	(*PositionTotals)(nil),              // 6: portfolio.PositionTotals
+	(*GetPositionsRequest)(nil),         // 7: portfolio.GetPositionsRequest
+	(*GetPositionsResponse)(nil),        // 8: portfolio.GetPositionsResponse
+	(*CostPoint)(nil),                   // 9: portfolio.CostPoint
+	(*GetAssetPositionRequest)(nil),     // 10: portfolio.GetAssetPositionRequest
+	(*GetAssetPositionResponse)(nil),    // 11: portfolio.GetAssetPositionResponse
+	(*SeriesPoint)(nil),                 // 12: portfolio.SeriesPoint
+	(*Series)(nil),                      // 13: portfolio.Series
+	(*GetValueSeriesRequest)(nil),       // 14: portfolio.GetValueSeriesRequest
+	(*GetValueSeriesResponse)(nil),      // 15: portfolio.GetValueSeriesResponse
+	(*AllocationItem)(nil),              // 16: portfolio.AllocationItem
+	(*GetAllocationRequest)(nil),        // 17: portfolio.GetAllocationRequest
+	(*GetAllocationResponse)(nil),       // 18: portfolio.GetAllocationResponse
+	(*PerformancePoint)(nil),            // 19: portfolio.PerformancePoint
+	(*Benchmark)(nil),                   // 20: portfolio.Benchmark
+	(*GetPerformanceRequest)(nil),       // 21: portfolio.GetPerformanceRequest
+	(*GetPerformanceResponse)(nil),      // 22: portfolio.GetPerformanceResponse
+	(*Contribution)(nil),                // 23: portfolio.Contribution
+	(*GetTopFlopRequest)(nil),           // 24: portfolio.GetTopFlopRequest
+	(*GetTopFlopResponse)(nil),          // 25: portfolio.GetTopFlopResponse
+	(*IncomeMonth)(nil),                 // 26: portfolio.IncomeMonth
+	(*GetIncomeRequest)(nil),            // 27: portfolio.GetIncomeRequest
+	(*GetIncomeResponse)(nil),           // 28: portfolio.GetIncomeResponse
+	(*CryptoDisposal)(nil),              // 29: portfolio.CryptoDisposal
+	(*CryptoTax)(nil),                   // 30: portfolio.CryptoTax
+	(*SecuritiesDisposal)(nil),          // 31: portfolio.SecuritiesDisposal
+	(*SecuritiesTax)(nil),               // 32: portfolio.SecuritiesTax
+	(*Wrapper)(nil),                     // 33: portfolio.Wrapper
+	(*GetTaxReportRequest)(nil),         // 34: portfolio.GetTaxReportRequest
+	(*GetTaxReportResponse)(nil),        // 35: portfolio.GetTaxReportResponse
+	(*GetAccountSummariesRequest)(nil),  // 36: portfolio.GetAccountSummariesRequest
+	(*AccountSummary)(nil),              // 37: portfolio.AccountSummary
+	(*GetAccountSummariesResponse)(nil), // 38: portfolio.GetAccountSummariesResponse
 }
 var file_portfolio_proto_depIdxs = []int32{
 	4,  // 0: portfolio.Position.accounts:type_name -> portfolio.PositionAccount
@@ -3493,31 +3920,34 @@ var file_portfolio_proto_depIdxs = []int32{
 	30, // 16: portfolio.GetTaxReportResponse.crypto:type_name -> portfolio.CryptoTax
 	32, // 17: portfolio.GetTaxReportResponse.securities:type_name -> portfolio.SecuritiesTax
 	33, // 18: portfolio.GetTaxReportResponse.wrappers:type_name -> portfolio.Wrapper
-	0,  // 19: portfolio.PortfolioService.GetStatus:input_type -> portfolio.GetStatusRequest
-	2,  // 20: portfolio.PortfolioService.Refresh:input_type -> portfolio.RefreshRequest
-	7,  // 21: portfolio.PortfolioService.GetPositions:input_type -> portfolio.GetPositionsRequest
-	10, // 22: portfolio.PortfolioService.GetAssetPosition:input_type -> portfolio.GetAssetPositionRequest
-	14, // 23: portfolio.PortfolioService.GetValueSeries:input_type -> portfolio.GetValueSeriesRequest
-	17, // 24: portfolio.PortfolioService.GetAllocation:input_type -> portfolio.GetAllocationRequest
-	21, // 25: portfolio.PortfolioService.GetPerformance:input_type -> portfolio.GetPerformanceRequest
-	24, // 26: portfolio.PortfolioService.GetTopFlop:input_type -> portfolio.GetTopFlopRequest
-	27, // 27: portfolio.PortfolioService.GetIncome:input_type -> portfolio.GetIncomeRequest
-	34, // 28: portfolio.PortfolioService.GetTaxReport:input_type -> portfolio.GetTaxReportRequest
-	1,  // 29: portfolio.PortfolioService.GetStatus:output_type -> portfolio.GetStatusResponse
-	3,  // 30: portfolio.PortfolioService.Refresh:output_type -> portfolio.RefreshResponse
-	8,  // 31: portfolio.PortfolioService.GetPositions:output_type -> portfolio.GetPositionsResponse
-	11, // 32: portfolio.PortfolioService.GetAssetPosition:output_type -> portfolio.GetAssetPositionResponse
-	15, // 33: portfolio.PortfolioService.GetValueSeries:output_type -> portfolio.GetValueSeriesResponse
-	18, // 34: portfolio.PortfolioService.GetAllocation:output_type -> portfolio.GetAllocationResponse
-	22, // 35: portfolio.PortfolioService.GetPerformance:output_type -> portfolio.GetPerformanceResponse
-	25, // 36: portfolio.PortfolioService.GetTopFlop:output_type -> portfolio.GetTopFlopResponse
-	28, // 37: portfolio.PortfolioService.GetIncome:output_type -> portfolio.GetIncomeResponse
-	35, // 38: portfolio.PortfolioService.GetTaxReport:output_type -> portfolio.GetTaxReportResponse
-	29, // [29:39] is the sub-list for method output_type
-	19, // [19:29] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	37, // 19: portfolio.GetAccountSummariesResponse.summaries:type_name -> portfolio.AccountSummary
+	0,  // 20: portfolio.PortfolioService.GetStatus:input_type -> portfolio.GetStatusRequest
+	2,  // 21: portfolio.PortfolioService.Refresh:input_type -> portfolio.RefreshRequest
+	7,  // 22: portfolio.PortfolioService.GetPositions:input_type -> portfolio.GetPositionsRequest
+	10, // 23: portfolio.PortfolioService.GetAssetPosition:input_type -> portfolio.GetAssetPositionRequest
+	14, // 24: portfolio.PortfolioService.GetValueSeries:input_type -> portfolio.GetValueSeriesRequest
+	17, // 25: portfolio.PortfolioService.GetAllocation:input_type -> portfolio.GetAllocationRequest
+	21, // 26: portfolio.PortfolioService.GetPerformance:input_type -> portfolio.GetPerformanceRequest
+	24, // 27: portfolio.PortfolioService.GetTopFlop:input_type -> portfolio.GetTopFlopRequest
+	27, // 28: portfolio.PortfolioService.GetIncome:input_type -> portfolio.GetIncomeRequest
+	34, // 29: portfolio.PortfolioService.GetTaxReport:input_type -> portfolio.GetTaxReportRequest
+	36, // 30: portfolio.PortfolioService.GetAccountSummaries:input_type -> portfolio.GetAccountSummariesRequest
+	1,  // 31: portfolio.PortfolioService.GetStatus:output_type -> portfolio.GetStatusResponse
+	3,  // 32: portfolio.PortfolioService.Refresh:output_type -> portfolio.RefreshResponse
+	8,  // 33: portfolio.PortfolioService.GetPositions:output_type -> portfolio.GetPositionsResponse
+	11, // 34: portfolio.PortfolioService.GetAssetPosition:output_type -> portfolio.GetAssetPositionResponse
+	15, // 35: portfolio.PortfolioService.GetValueSeries:output_type -> portfolio.GetValueSeriesResponse
+	18, // 36: portfolio.PortfolioService.GetAllocation:output_type -> portfolio.GetAllocationResponse
+	22, // 37: portfolio.PortfolioService.GetPerformance:output_type -> portfolio.GetPerformanceResponse
+	25, // 38: portfolio.PortfolioService.GetTopFlop:output_type -> portfolio.GetTopFlopResponse
+	28, // 39: portfolio.PortfolioService.GetIncome:output_type -> portfolio.GetIncomeResponse
+	35, // 40: portfolio.PortfolioService.GetTaxReport:output_type -> portfolio.GetTaxReportResponse
+	38, // 41: portfolio.PortfolioService.GetAccountSummaries:output_type -> portfolio.GetAccountSummariesResponse
+	31, // [31:42] is the sub-list for method output_type
+	20, // [20:31] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_portfolio_proto_init() }
@@ -3528,13 +3958,14 @@ func file_portfolio_proto_init() {
 	file_portfolio_proto_msgTypes[20].OneofWrappers = []any{}
 	file_portfolio_proto_msgTypes[22].OneofWrappers = []any{}
 	file_portfolio_proto_msgTypes[33].OneofWrappers = []any{}
+	file_portfolio_proto_msgTypes[37].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_portfolio_proto_rawDesc), len(file_portfolio_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   36,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

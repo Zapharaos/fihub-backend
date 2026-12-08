@@ -7,12 +7,14 @@ import (
 	"github.com/Zapharaos/fihub-backend/cmd/sync/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/sync/app/service"
 	"github.com/Zapharaos/fihub-backend/cmd/sync/app/worker"
+	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -44,6 +46,10 @@ func main() {
 	if err != nil {
 		return
 	}
+
+	// Security service: permission checks of the admin endpoints
+	securityConn := grpcutil.ConnectToClient("SECURITY")
+	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(securitypb.NewPublicSecurityServiceClient(securityConn)))
 
 	// Providers and synchronization engine
 	registry := service.NewRegistry(providersConfig())

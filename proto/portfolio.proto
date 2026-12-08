@@ -19,6 +19,8 @@ service PortfolioService {
   rpc GetTopFlop(GetTopFlopRequest) returns (GetTopFlopResponse);
   rpc GetIncome(GetIncomeRequest) returns (GetIncomeResponse);
   rpc GetTaxReport(GetTaxReportRequest) returns (GetTaxReportResponse);
+  // Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
+  rpc GetAccountSummaries(GetAccountSummariesRequest) returns (GetAccountSummariesResponse);
 }
 
 message GetStatusRequest {
@@ -91,6 +93,8 @@ message GetPositionsRequest {
   repeated string account_ids = 2;
   // Default: the last snapshot day
   string date = 3;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 4;
 }
 
 message GetPositionsResponse {
@@ -146,6 +150,8 @@ message GetValueSeriesRequest {
   string group_by = 5;
   // day | week | month
   string granularity = 6;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 7;
 }
 
 message GetValueSeriesResponse {
@@ -170,6 +176,8 @@ message GetAllocationRequest {
   string date = 3;
   // asset | account | asset_class | currency
   string group_by = 4;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 5;
 }
 
 message GetAllocationResponse {
@@ -209,6 +217,8 @@ message GetPerformanceRequest {
   string benchmark_asset_id = 6;
   // day | week | month (points)
   string granularity = 7;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 8;
 }
 
 message GetPerformanceResponse {
@@ -248,6 +258,8 @@ message GetTopFlopRequest {
   string from = 4;
   string to = 5;
   int32 limit = 6;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 7;
 }
 
 message GetTopFlopResponse {
@@ -272,6 +284,8 @@ message GetIncomeRequest {
   repeated string account_ids = 2;
   string from = 3;
   string to = 4;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 5;
 }
 
 message GetIncomeResponse {
@@ -363,4 +377,43 @@ message GetTaxReportResponse {
   repeated Wrapper wrappers = 5;
   // Data quality issues (missing rates or prices, oversold positions)
   repeated string warnings = 6;
+}
+
+message GetAccountSummariesRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  repeated string broker_ids = 3;
+  // account (default) | broker
+  string group_by = 4;
+}
+
+message AccountSummary {
+  // Account id or broker id
+  string id = 1;
+  string name = 2;
+  // Group by account: the account type and its broker
+  string account_type = 3;
+  string broker_id = 4;
+  string broker_name = 5;
+  repeated string account_ids = 6;
+  string market_value = 7;
+  string cash = 8;
+  string cost_basis = 9;
+  string unrealized_pnl = 10;
+  string realized_pnl = 11;
+  string income = 12;
+  string fees = 13;
+  string net_invested = 14;
+  string twr = 15;
+  optional string xirr = 16;
+  int32 position_count = 17;
+  // First and last snapshot days (empty: none)
+  string first_date = 18;
+  string last_date = 19;
+}
+
+message GetAccountSummariesResponse {
+  string base_currency = 1;
+  string group_by = 2;
+  repeated AccountSummary summaries = 3;
 }

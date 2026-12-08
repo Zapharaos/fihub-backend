@@ -16,12 +16,16 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"net/http"
 )
 
-var errDateInvalid = errors.New("date-invalid")
+var (
+	errDateInvalid   = errors.New("date-invalid")
+	errSourceInvalid = errors.New("source-invalid")
+)
 
 // CreateTransaction 	godoc
 //
@@ -306,18 +310,23 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 // @Produce 		json
 // @Param 			page 		query 	int 		false 	"page (default 1)"
 // @Param 			page_size 	query 	int 		false 	"page size (default 25, max 200)"
-// @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
-// @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
-// @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable)" collectionFormat(multi)
-// @Param 			type 		query 	[]string 	false 	"transaction types (repeatable)" collectionFormat(multi)
-// @Param 			currency 	query 	string 		false 	"currency"
+// @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			type 		query 	[]string 	false 	"transaction types (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			source 		query 	[]string 	false 	"sources: manual | csv | api (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			currency 	query 	[]string 	false 	"currencies (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			min_amount 	query 	string 		false 	"min amount (price, decimal, inclusive)"
+// @Param 			max_amount 	query 	string 		false 	"max amount (price, decimal, inclusive)"
+// @Param 			sync_run_id query 	string 		false 	"only the transactions created by this synchronization run"
+// @Param 			import_id 	query 	string 		false 	"only the transactions created by this file import"
 // @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"
 // @Param 			to 			query 	string 		false 	"max date (RFC3339, inclusive)"
-// @Param 			search 		query 	string 		false 	"search on asset symbol/name and notes"
+// @Param 			search 		query 	string 		false 	"search on asset symbol/name/isin, notes and external id"
 // @Param 			sort 		query 	string 		false 	"date | -date (default) | price | -price | quantity | -quantity | asset | -asset"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.TransactionPage 	"Page of transactions"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (page-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid, account-invalid)"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (page-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid, account-invalid, source-invalid, amount-invalid, sync-run-invalid, import-invalid)"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
 // @Router /api/v1/transaction [get]
@@ -394,12 +403,45 @@ func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.List
 	query := r.URL.Query()
 	request := &transactionpb.ListTransactionsRequest{
 		UserId:     userID,
-		AccountIds: query["account_id"],
-		BrokerIds:  query["broker_id"],
-		AssetIds:   query["asset_id"],
-		Currency:   query.Get("currency"),
+		AccountIds: splitList(query["account_id"]),
+		BrokerIds:  splitList(query["broker_id"]),
+		AssetIds:   splitList(query["asset_id"]),
 		Search:     query.Get("search"),
 		Sort:       query.Get("sort"),
+		Sources:    splitList(query["source"]),
+		MinAmount:  query.Get("min_amount"),
+		MaxAmount:  query.Get("max_amount"),
+		SyncRunId:  query.Get("sync_run_id"),
+		ImportId:   query.Get("import_id"),
+	}
+	// currency: a single value keeps the historical behaviour, several values (repeatable or comma separated) filter on any
+	if currencies := splitList(query["currency"]); len(currencies) == 1 {
+		request.Currency = currencies[0]
+	} else {
+		request.Currencies = currencies
+	}
+	for _, source := range request.Sources {
+		if !models.TransactionSource(strings.ToLower(source)).IsValid() {
+			return nil, errSourceInvalid
+		}
+	}
+	for _, amount := range []string{request.MinAmount, request.MaxAmount} {
+		if amount == "" {
+			continue
+		}
+		if _, err := decimal.NewFromString(amount); err != nil {
+			return nil, models.ErrAmountInvalid
+		}
+	}
+	if request.SyncRunId != "" {
+		if _, err := uuid.Parse(request.SyncRunId); err != nil {
+			return nil, models.ErrSyncRunInvalid
+		}
+	}
+	if request.ImportId != "" {
+		if _, err := uuid.Parse(request.ImportId); err != nil {
+			return nil, models.ErrImportInvalid
+		}
 	}
 
 	page, err := parseQueryInt(query.Get("page"))
@@ -417,7 +459,7 @@ func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.List
 		return nil, models.ErrSortInvalid
 	}
 
-	for _, value := range query["type"] {
+	for _, value := range splitList(query["type"]) {
 		t := models.TransactionType(strings.ToUpper(value))
 		if ok, err := t.IsValid(); !ok {
 			return nil, err

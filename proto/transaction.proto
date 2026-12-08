@@ -138,6 +138,13 @@ message ListTransactionsRequest {
   string search = 10;
   string sort = 11;
   repeated string account_ids = 12;
+  repeated string sources = 13;
+  repeated string currencies = 14;
+  // Bounds of the amount (price), decimal strings (empty: none)
+  string min_amount = 15;
+  string max_amount = 16;
+  string sync_run_id = 17;
+  string import_id = 18;
 }
 
 // Response message for listing transactions
@@ -242,6 +249,9 @@ message Transaction {
   google.protobuf.Timestamp updated_at = 23;
   string account_id = 24;
   AccountSummary account = 25;
+  optional string import_id = 26;
+  optional string import_filename = 27;
+  optional string sync_run_id = 28;
 }
 
 // AccountSummary is the account embedded in a transaction
@@ -266,6 +276,7 @@ message Asset {
   optional string price_source_id = 11;
   // Day of the last known close (YYYY-MM-DD)
   optional string last_price_date = 12;
+  optional string logo_url = 13;
 }
 
 // AssetInput carries the writable fields of an asset
@@ -278,6 +289,8 @@ message AssetInput {
   optional string exchange = 6;
   string price_source = 7;
   optional string price_source_id = 8;
+  // Update: absent keeps the logo, empty clears it
+  optional string logo_url = 9;
 }
 
 message CreateAssetRequest {

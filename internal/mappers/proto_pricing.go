@@ -19,6 +19,7 @@ func PricingAssetToProto(a models.Asset) *pricingpb.Asset {
 		PriceSource:   string(a.PriceSource),
 		PriceSourceId: a.PriceSourceID,
 		LastPriceDate: DateToProto(a.LastPriceDate),
+		LogoUrl:       a.LogoURL,
 	}
 }
 
@@ -35,6 +36,7 @@ func PricingAssetFromProto(a *pricingpb.Asset) models.Asset {
 		PriceSource:   models.PriceSource(a.GetPriceSource()),
 		PriceSourceID: a.PriceSourceId,
 		LastPriceDate: DateFromProto(a.LastPriceDate),
+		LogoURL:       a.LogoUrl,
 	}
 }
 
@@ -49,6 +51,7 @@ func AssetCandidateToProto(c models.AssetCandidate) *pricingpb.AssetCandidate {
 		Type:          string(c.Type),
 		Source:        string(c.Source),
 		SourceId:      c.SourceID,
+		LogoUrl:       c.LogoURL,
 	}
 }
 
@@ -63,6 +66,7 @@ func AssetCandidateFromProto(c *pricingpb.AssetCandidate) models.AssetCandidate 
 		Type:          models.AssetType(c.GetType()),
 		Source:        models.PriceSource(c.GetSource()),
 		SourceID:      c.GetSourceId(),
+		LogoURL:       c.LogoUrl,
 	}
 }
 

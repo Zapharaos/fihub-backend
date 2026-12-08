@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/pricing/app/repositories"
@@ -41,6 +42,9 @@ func main() {
 
 	// Price refresh engine
 	engine := worker.New(workerConfig())
+	if logos, ok := priceProviders()[models.PriceSourceCoinGecko].(pricing.LogoProvider); ok {
+		engine.Logos = logos
+	}
 
 	// Register gRPC service
 	s := grpcutil.NewServer()
@@ -76,6 +80,17 @@ func main() {
 	cancel()
 	s.GracefulStop() // Stop server cleanly
 	wait()
+}
+
+var (
+	providersOnce sync.Once
+	providersMap  map[models.PriceSource]pricing.PriceProvider
+)
+
+// priceProviders returns the price providers, built once (they hold the rate limiters)
+func priceProviders() map[models.PriceSource]pricing.PriceProvider {
+	providersOnce.Do(func() { providersMap = providers() })
+	return providersMap
 }
 
 // providers builds the price providers from the configuration
@@ -118,7 +133,7 @@ func setupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgres(db))
 	priceRepository := pricing.NewPostgresRepository(db)
 	pricing.ReplaceRepositoryGlobals(priceRepository)
-	pricing.ReplaceGlobals(pricing.NewService(priceRepository, providers()))
+	pricing.ReplaceGlobals(pricing.NewService(priceRepository, priceProviders()))
 	fx.ReplaceGlobals(fx.NewService(
 		fx.NewPostgresRepository(db),
 		fx.NewFrankfurterProvider(viper.GetString("FX_BASE_URL"), time.Duration(viper.GetInt("FX_REQUEST_TIMEOUT_SECONDS"))*time.Second),

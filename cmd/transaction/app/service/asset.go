@@ -45,6 +45,10 @@ func (s *Service) CreateAsset(ctx context.Context, req *transactionpb.CreateAsse
 		zap.L().Warn("Asset validation failed", zap.Error(err))
 		return &transactionpb.CreateAssetResponse{}, status.Error(codes.InvalidArgument, err.Error())
 	}
+	// Any user may create an asset: only a CoinGecko image is accepted as logo (the administrators set the others)
+	if input.LogoURL != nil && *input.LogoURL != "" && !models.IsCoinGeckoLogoURL(*input.LogoURL) {
+		return &transactionpb.CreateAssetResponse{}, status.Error(codes.InvalidArgument, models.ErrAssetLogoInvalid.Error())
+	}
 
 	assetID, err := repositories.A().Create(input)
 	if errors.Is(err, models.ErrAssetExists) {

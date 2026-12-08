@@ -74,6 +74,11 @@ type PriceProvider interface {
 	Search(ctx context.Context, query string) ([]Candidate, error)
 }
 
+// LogoProvider returns the logos of assets at a provider (CoinGecko), keyed by their provider id
+type LogoProvider interface {
+	Logos(ctx context.Context, sourceIDs []string) (map[string]string, error)
+}
+
 // Repository caches the daily closes
 type Repository interface {
 	// GetRange returns the cached closes of an asset between start and end (inclusive), keyed by day

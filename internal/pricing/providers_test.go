@@ -223,7 +223,9 @@ func TestCoinGeckoProvider_Search(t *testing.T) {
 	assert.Equal(t, models.AssetCrypto, candidates[0].Type)
 	assert.Equal(t, models.PriceSourceCoinGecko, candidates[0].Source)
 	assert.Equal(t, "USD", *candidates[0].QuoteCurrency)
+	assert.Equal(t, "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png", *candidates[0].LogoURL)
 	assert.Equal(t, "WBTC", candidates[1].Symbol)
+	assert.Nil(t, candidates[1].LogoURL, "only https CoinGecko images are kept")
 
 	candidates, err = provider.Search(context.Background(), "US0378331005")
 	assert.NoError(t, err)
@@ -239,5 +241,28 @@ func TestCoinGeckoProvider_Search_Error(t *testing.T) {
 	defer server.Close()
 	_, err := pricing.NewCoinGeckoProvider(pricing.CoinGeckoConfig{BaseURL: server.URL}).WithClient(testClient(), nil).
 		Search(context.Background(), "x")
+	assert.Error(t, err)
+}
+
+// TestCoinGeckoProvider_Logos tests the logos fetched from the markets endpoint
+func TestCoinGeckoProvider_Logos(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/coins/markets", r.URL.Path)
+		assert.Equal(t, "bitcoin,ethereum,unknown", r.URL.Query().Get("ids"))
+		_, _ = w.Write([]byte(`[{"id":"bitcoin","image":"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"},
+			{"id":"ethereum","image":"ftp://bad"}]`))
+	}))
+	defer server.Close()
+	provider := pricing.NewCoinGeckoProvider(pricing.CoinGeckoConfig{BaseURL: server.URL}).WithClient(testClient(), nil)
+	logos, err := provider.Logos(context.Background(), []string{"bitcoin", "ethereum", "unknown"})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"bitcoin": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"}, logos)
+
+	failing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer failing.Close()
+	_, err = pricing.NewCoinGeckoProvider(pricing.CoinGeckoConfig{BaseURL: failing.URL}).WithClient(testClient(), nil).
+		Logos(context.Background(), []string{"bitcoin"})
 	assert.Error(t, err)
 }

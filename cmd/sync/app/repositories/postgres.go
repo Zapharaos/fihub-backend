@@ -3,6 +3,8 @@ package repositories
 import (
 	"database/sql"
 	"errors"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
@@ -154,6 +156,163 @@ func (r *Postgres) ListRuns(accountID uuid.UUID, page, pageSize int) ([]models.S
 	return runs, total, err
 }
 
+// runViewSelect selects the runs with their account context (owner email when withEmail)
+func runViewSelect(withEmail bool) string {
+	email := "NULL::varchar AS user_email"
+	join := ""
+	if withEmail {
+		email, join = "u.email AS user_email", " JOIN users u ON u.id = a.user_id"
+	}
+	return `SELECT r.id, r.account_id, r.status, r.trigger, r.started_at, r.finished_at, r.imported, r.duplicates,
+		r.error_code, r.error_detail, r.attempt, r.next_attempt_at, r.created_at,
+		a.name AS account_name, a.broker_id, a.user_id, a.sync_provider AS provider, ` + email + `
+	FROM sync_runs r JOIN accounts a ON a.id = r.account_id` + join
+}
+
+// runWhere builds the parameterized WHERE clause of a run filter
+func runWhere(f models.SyncRunFilter, args *[]any) string {
+	add := func(v any) string {
+		*args = append(*args, v)
+		return "$" + strconv.Itoa(len(*args))
+	}
+	strs := func(values []string) any { return pq.Array(values) }
+	conditions := []string{"TRUE"}
+	if f.UserID != uuid.Nil {
+		conditions = append(conditions, "a.user_id = "+add(f.UserID))
+	}
+	if len(f.UserIDs) > 0 {
+		conditions = append(conditions, "a.user_id = ANY("+add(strs(uuidStrings(f.UserIDs)))+"::uuid[])")
+	}
+	if len(f.AccountIDs) > 0 {
+		conditions = append(conditions, "r.account_id = ANY("+add(strs(uuidStrings(f.AccountIDs)))+"::uuid[])")
+	}
+	if len(f.Statuses) > 0 {
+		values := make([]string, len(f.Statuses))
+		for i, v := range f.Statuses {
+			values[i] = string(v)
+		}
+		conditions = append(conditions, "r.status = ANY("+add(strs(values))+"::text[])")
+	}
+	if len(f.Triggers) > 0 {
+		values := make([]string, len(f.Triggers))
+		for i, v := range f.Triggers {
+			values[i] = string(v)
+		}
+		conditions = append(conditions, "r.trigger = ANY("+add(strs(values))+"::text[])")
+	}
+	if len(f.Providers) > 0 {
+		conditions = append(conditions, "a.sync_provider = ANY("+add(strs(f.Providers))+"::text[])")
+	}
+	if len(f.ErrorCodes) > 0 {
+		conditions = append(conditions, "r.error_code = ANY("+add(strs(f.ErrorCodes))+"::text[])")
+	}
+	if f.From != nil {
+		conditions = append(conditions, "r.created_at >= "+add(f.From.UTC()))
+	}
+	if f.To != nil {
+		conditions = append(conditions, "r.created_at <= "+add(f.To.UTC()))
+	}
+	if search := strings.TrimSpace(f.Search); search != "" {
+		p := add("%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search) + "%")
+		cond := "a.name ILIKE " + p
+		if f.WithEmail {
+			cond += " OR u.email ILIKE " + p
+		}
+		conditions = append(conditions, "("+cond+")")
+	}
+	return " WHERE " + strings.Join(conditions, " AND ")
+}
+
+func uuidStrings(ids []uuid.UUID) []string {
+	result := make([]string, len(ids))
+	for i, id := range ids {
+		result[i] = id.String()
+	}
+	return result
+}
+
+// SearchRuns returns a page of runs with their account context, latest first
+func (r *Postgres) SearchRuns(f models.SyncRunFilter) ([]models.SyncRun, int64, error) {
+	var args []any
+	where := runWhere(f, &args)
+	from := " FROM sync_runs r JOIN accounts a ON a.id = r.account_id"
+	if f.WithEmail {
+		from += " JOIN users u ON u.id = a.user_id"
+	}
+	var total int64
+	if err := r.conn.Get(&total, "SELECT COUNT(*)"+from+where, args...); err != nil {
+		return nil, 0, err
+	}
+	runs := []models.SyncRun{}
+	if total == 0 {
+		return runs, 0, nil
+	}
+	args = append(args, f.PageSize, models.Offset(f.Page, f.PageSize))
+	query := runViewSelect(f.WithEmail) + where + " ORDER BY r.created_at DESC, r.id DESC LIMIT $" +
+		strconv.Itoa(len(args)-1) + " OFFSET $" + strconv.Itoa(len(args))
+	if err := r.conn.Select(&runs, query, args...); err != nil {
+		return nil, 0, err
+	}
+	for i := range runs {
+		runs[i].ComputeDuration()
+	}
+	return runs, total, nil
+}
+
+// GetRun returns a run with its account context (scoped by userID when set)
+func (r *Postgres) GetRun(userID, runID uuid.UUID) (models.SyncRun, bool, error) {
+	query := runViewSelect(false) + " WHERE r.id = $1"
+	args := []any{runID}
+	if userID != uuid.Nil {
+		query += " AND a.user_id = $2"
+		args = append(args, userID)
+	}
+	run, found, err := getOne[models.SyncRun](r.conn, query, args...)
+	run.ComputeDuration()
+	return run, found, err
+}
+
+// Stats returns the statistics of the runs created between from and to
+func (r *Postgres) Stats(from, to time.Time) (models.SyncStats, error) {
+	stats := models.SyncStats{From: from.UTC(), To: to.UTC(), ByProvider: []models.SyncStatsCount{},
+		ByErrorCode: []models.SyncStatsCount{}, ByDay: []models.SyncStatsCount{}}
+	const base = ` FROM sync_runs r JOIN accounts a ON a.id = r.account_id WHERE r.created_at >= $1 AND r.created_at <= $2`
+	const counts = `COUNT(*) AS total, COUNT(*) FILTER (WHERE r.status = 'success') AS success,
+		COUNT(*) FILTER (WHERE r.status = 'error') AS error`
+	var totals struct {
+		Total    int64           `db:"total"`
+		Success  int64           `db:"success"`
+		Error    int64           `db:"error"`
+		Active   int64           `db:"active"`
+		Duration sql.NullFloat64 `db:"duration"`
+		Imported int64           `db:"imported"`
+	}
+	err := r.conn.Get(&totals, `SELECT `+counts+`, COUNT(*) FILTER (WHERE r.status IN ('queued', 'running')) AS active,
+		AVG(EXTRACT(EPOCH FROM (r.finished_at - r.started_at)) * 1000) FILTER (WHERE r.finished_at IS NOT NULL AND r.started_at IS NOT NULL) AS duration,
+		COALESCE(SUM(r.imported), 0) AS imported`+base, from.UTC(), to.UTC())
+	if err != nil {
+		return stats, err
+	}
+	stats.Total, stats.Success, stats.Error, stats.Active, stats.Imported = totals.Total, totals.Success, totals.Error, totals.Active, totals.Imported
+	if totals.Duration.Valid {
+		stats.AverageDurationMs = int64(totals.Duration.Float64)
+	}
+	if finished := stats.Success + stats.Error; finished > 0 {
+		stats.SuccessRate = float64(stats.Success) / float64(finished)
+	}
+	if err = r.conn.Select(&stats.ByProvider, `SELECT COALESCE(a.sync_provider, 'none') AS key, `+counts+base+
+		` GROUP BY 1 ORDER BY total DESC, key`, from.UTC(), to.UTC()); err != nil {
+		return stats, err
+	}
+	if err = r.conn.Select(&stats.ByErrorCode, `SELECT COALESCE(r.error_code, 'unknown') AS key, `+counts+base+
+		` AND r.status = 'error' GROUP BY 1 ORDER BY total DESC, key`, from.UTC(), to.UTC()); err != nil {
+		return stats, err
+	}
+	err = r.conn.Select(&stats.ByDay, `SELECT to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS key, `+counts+base+
+		` GROUP BY 1 ORDER BY key`, from.UTC(), to.UTC())
+	return stats, err
+}
+
 // ListBalances returns the latest non zero balance of every asset of an account
 func (r *Postgres) ListBalances(accountID uuid.UUID) ([]models.AccountBalance, error) {
 	type row struct {
@@ -267,7 +426,7 @@ func (r *Postgres) Complete(c Completion) (imported, duplicates int, err error) 
 			UserID: c.Account.UserID, BrokerID: c.Account.BrokerID, AccountID: c.Account.ID, AssetID: id,
 			Date: t.Date, Type: t.Type, Quantity: t.Quantity, Price: t.Price, PriceUnit: t.PriceUnit,
 			Currency: t.Currency, Fee: t.Fee, FeeCurrency: t.FeeCurrency, Source: models.SourceAPI,
-			ExternalID: t.ExternalID, Notes: t.Notes,
+			ExternalID: t.ExternalID, Notes: t.Notes, SyncRunID: &c.Run.ID,
 		})
 		if err != nil {
 			return 0, 0, err

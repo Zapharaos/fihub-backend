@@ -38,6 +38,8 @@ type AssetCandidate struct {
 	Type          AssetType   `json:"type" enums:"crypto,stock,etf,fund,bond,cash,other"`
 	Source        PriceSource `json:"source" enums:"yahoo,coingecko"`
 	SourceID      string      `json:"source_id" example:"CW8.PA"`
+	// LogoURL is the image of the asset at the provider (CoinGecko only)
+	LogoURL *string `json:"logo_url" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
 }
 
 // AssetSearchResult is the result of an asset search: the local assets and the provider candidates (the

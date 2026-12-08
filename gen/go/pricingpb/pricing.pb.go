@@ -34,6 +34,7 @@ type Asset struct {
 	PriceSource   string                 `protobuf:"bytes,8,opt,name=price_source,json=priceSource,proto3" json:"price_source,omitempty"`
 	PriceSourceId *string                `protobuf:"bytes,9,opt,name=price_source_id,json=priceSourceId,proto3,oneof" json:"price_source_id,omitempty"`
 	LastPriceDate *string                `protobuf:"bytes,10,opt,name=last_price_date,json=lastPriceDate,proto3,oneof" json:"last_price_date,omitempty"`
+	LogoUrl       *string                `protobuf:"bytes,11,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,6 +139,13 @@ func (x *Asset) GetLastPriceDate() string {
 	return ""
 }
 
+func (x *Asset) GetLogoUrl() string {
+	if x != nil && x.LogoUrl != nil {
+		return *x.LogoUrl
+	}
+	return ""
+}
+
 // Asset proposed by a price provider
 type AssetCandidate struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -149,6 +157,7 @@ type AssetCandidate struct {
 	Type          string                 `protobuf:"bytes,6,opt,name=type,proto3" json:"type,omitempty"`
 	Source        string                 `protobuf:"bytes,7,opt,name=source,proto3" json:"source,omitempty"`
 	SourceId      string                 `protobuf:"bytes,8,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	LogoUrl       *string                `protobuf:"bytes,9,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -235,6 +244,13 @@ func (x *AssetCandidate) GetSource() string {
 func (x *AssetCandidate) GetSourceId() string {
 	if x != nil {
 		return x.SourceId
+	}
+	return ""
+}
+
+func (x *AssetCandidate) GetLogoUrl() string {
+	if x != nil && x.LogoUrl != nil {
+		return *x.LogoUrl
 	}
 	return ""
 }
@@ -810,7 +826,7 @@ var File_pricing_proto protoreflect.FileDescriptor
 
 const file_pricing_proto_rawDesc = "" +
 	"\n" +
-	"\rpricing.proto\x12\apricing\"\x8b\x03\n" +
+	"\rpricing.proto\x12\apricing\"\xb8\x03\n" +
 	"\x05Asset\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06symbol\x18\x02 \x01(\tR\x06symbol\x12\x12\n" +
@@ -822,12 +838,14 @@ const file_pricing_proto_rawDesc = "" +
 	"\fprice_source\x18\b \x01(\tR\vpriceSource\x12+\n" +
 	"\x0fprice_source_id\x18\t \x01(\tH\x03R\rpriceSourceId\x88\x01\x01\x12+\n" +
 	"\x0flast_price_date\x18\n" +
-	" \x01(\tH\x04R\rlastPriceDate\x88\x01\x01B\a\n" +
+	" \x01(\tH\x04R\rlastPriceDate\x88\x01\x01\x12\x1e\n" +
+	"\blogo_url\x18\v \x01(\tH\x05R\alogoUrl\x88\x01\x01B\a\n" +
 	"\x05_isinB\x11\n" +
 	"\x0f_quote_currencyB\v\n" +
 	"\t_exchangeB\x12\n" +
 	"\x10_price_source_idB\x12\n" +
-	"\x10_last_price_date\"\x94\x02\n" +
+	"\x10_last_price_dateB\v\n" +
+	"\t_logo_url\"\xc1\x02\n" +
 	"\x0eAssetCandidate\x12\x16\n" +
 	"\x06symbol\x18\x01 \x01(\tR\x06symbol\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
@@ -836,10 +854,12 @@ const file_pricing_proto_rawDesc = "" +
 	"\x0equote_currency\x18\x05 \x01(\tH\x02R\rquoteCurrency\x88\x01\x01\x12\x12\n" +
 	"\x04type\x18\x06 \x01(\tR\x04type\x12\x16\n" +
 	"\x06source\x18\a \x01(\tR\x06source\x12\x1b\n" +
-	"\tsource_id\x18\b \x01(\tR\bsourceIdB\a\n" +
+	"\tsource_id\x18\b \x01(\tR\bsourceId\x12\x1e\n" +
+	"\blogo_url\x18\t \x01(\tH\x03R\alogoUrl\x88\x01\x01B\a\n" +
 	"\x05_isinB\v\n" +
 	"\t_exchangeB\x11\n" +
-	"\x0f_quote_currency\"+\n" +
+	"\x0f_quote_currencyB\v\n" +
+	"\t_logo_url\"+\n" +
 	"\x13SearchAssetsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"w\n" +
 	"\x14SearchAssetsResponse\x12&\n" +

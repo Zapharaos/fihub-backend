@@ -39,6 +39,10 @@ type Repository interface {
 	HoldsAsset(ctx context.Context, userID, assetID uuid.UUID) (bool, error)
 	// CurrencyPairs returns the currencies used by the users, paired with their base (analysis) currency
 	CurrencyPairs(ctx context.Context) ([]CurrencyPair, error)
+	// AssetsWithoutLogo returns the assets of a price source mapped to a provider id but without logo
+	AssetsWithoutLogo(ctx context.Context, source models.PriceSource, limit int) ([]models.Asset, error)
+	// SetLogo sets the logo of an asset which has none (an administrator may have set one meanwhile)
+	SetLogo(ctx context.Context, assetID uuid.UUID, logoURL string) error
 }
 
 var (

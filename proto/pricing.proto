@@ -26,6 +26,7 @@ message Asset {
   string price_source = 8;
   optional string price_source_id = 9;
   optional string last_price_date = 10;
+  optional string logo_url = 11;
 }
 
 // Asset proposed by a price provider
@@ -38,6 +39,7 @@ message AssetCandidate {
   string type = 6;
   string source = 7;
   string source_id = 8;
+  optional string logo_url = 9;
 }
 
 message SearchAssetsRequest {

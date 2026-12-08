@@ -283,18 +283,27 @@ func (x *SyncConfig) GetChains() []string {
 }
 
 type SyncRun struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	Trigger       string                 `protobuf:"bytes,4,opt,name=trigger,proto3" json:"trigger,omitempty"`
-	StartedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
-	Imported      int32                  `protobuf:"varint,7,opt,name=imported,proto3" json:"imported,omitempty"`
-	Duplicates    int32                  `protobuf:"varint,8,opt,name=duplicates,proto3" json:"duplicates,omitempty"`
-	ErrorCode     *string                `protobuf:"bytes,9,opt,name=error_code,json=errorCode,proto3,oneof" json:"error_code,omitempty"`
-	Attempt       int32                  `protobuf:"varint,10,opt,name=attempt,proto3" json:"attempt,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	AccountId   string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Status      string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Trigger     string                 `protobuf:"bytes,4,opt,name=trigger,proto3" json:"trigger,omitempty"`
+	StartedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	FinishedAt  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	Imported    int32                  `protobuf:"varint,7,opt,name=imported,proto3" json:"imported,omitempty"`
+	Duplicates  int32                  `protobuf:"varint,8,opt,name=duplicates,proto3" json:"duplicates,omitempty"`
+	ErrorCode   *string                `protobuf:"bytes,9,opt,name=error_code,json=errorCode,proto3,oneof" json:"error_code,omitempty"`
+	Attempt     int32                  `protobuf:"varint,10,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	AccountName string                 `protobuf:"bytes,12,opt,name=account_name,json=accountName,proto3" json:"account_name,omitempty"`
+	// Provider currently configured on the account (runs do not store it)
+	Provider *string `protobuf:"bytes,13,opt,name=provider,proto3,oneof" json:"provider,omitempty"`
+	// Only filled by GetSyncRun and the admin list
+	ErrorDetail *string `protobuf:"bytes,14,opt,name=error_detail,json=errorDetail,proto3,oneof" json:"error_detail,omitempty"`
+	UserId      string  `protobuf:"bytes,15,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Admin list only
+	UserEmail     *string `protobuf:"bytes,16,opt,name=user_email,json=userEmail,proto3,oneof" json:"user_email,omitempty"`
+	BrokerId      string  `protobuf:"bytes,17,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -404,6 +413,48 @@ func (x *SyncRun) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *SyncRun) GetAccountName() string {
+	if x != nil {
+		return x.AccountName
+	}
+	return ""
+}
+
+func (x *SyncRun) GetProvider() string {
+	if x != nil && x.Provider != nil {
+		return *x.Provider
+	}
+	return ""
+}
+
+func (x *SyncRun) GetErrorDetail() string {
+	if x != nil && x.ErrorDetail != nil {
+		return *x.ErrorDetail
+	}
+	return ""
+}
+
+func (x *SyncRun) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SyncRun) GetUserEmail() string {
+	if x != nil && x.UserEmail != nil {
+		return *x.UserEmail
+	}
+	return ""
+}
+
+func (x *SyncRun) GetBrokerId() string {
+	if x != nil {
+		return x.BrokerId
+	}
+	return ""
 }
 
 type SyncSettingsResponse struct {
@@ -904,6 +955,7 @@ type ListSyncRunsRequest struct {
 	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Filter        *SyncRunFilter         `protobuf:"bytes,5,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -966,6 +1018,557 @@ func (x *ListSyncRunsRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListSyncRunsRequest) GetFilter() *SyncRunFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+// Common filters of the run lists (empty: no filter); from / to bound created_at (inclusive)
+type SyncRunFilter struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Statuses      []string               `protobuf:"bytes,1,rep,name=statuses,proto3" json:"statuses,omitempty"`
+	Triggers      []string               `protobuf:"bytes,2,rep,name=triggers,proto3" json:"triggers,omitempty"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	AccountIds    []string               `protobuf:"bytes,5,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
+	Providers     []string               `protobuf:"bytes,6,rep,name=providers,proto3" json:"providers,omitempty"`
+	ErrorCodes    []string               `protobuf:"bytes,7,rep,name=error_codes,json=errorCodes,proto3" json:"error_codes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncRunFilter) Reset() {
+	*x = SyncRunFilter{}
+	mi := &file_sync_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncRunFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncRunFilter) ProtoMessage() {}
+
+func (x *SyncRunFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncRunFilter.ProtoReflect.Descriptor instead.
+func (*SyncRunFilter) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SyncRunFilter) GetStatuses() []string {
+	if x != nil {
+		return x.Statuses
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetTriggers() []string {
+	if x != nil {
+		return x.Triggers
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetAccountIds() []string {
+	if x != nil {
+		return x.AccountIds
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetProviders() []string {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
+func (x *SyncRunFilter) GetErrorCodes() []string {
+	if x != nil {
+		return x.ErrorCodes
+	}
+	return nil
+}
+
+type ListUserSyncRunsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Filter        *SyncRunFilter         `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserSyncRunsRequest) Reset() {
+	*x = ListUserSyncRunsRequest{}
+	mi := &file_sync_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserSyncRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserSyncRunsRequest) ProtoMessage() {}
+
+func (x *ListUserSyncRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserSyncRunsRequest.ProtoReflect.Descriptor instead.
+func (*ListUserSyncRunsRequest) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListUserSyncRunsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ListUserSyncRunsRequest) GetFilter() *SyncRunFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *ListUserSyncRunsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListUserSyncRunsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type GetSyncRunRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RunId         string                 `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSyncRunRequest) Reset() {
+	*x = GetSyncRunRequest{}
+	mi := &file_sync_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSyncRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSyncRunRequest) ProtoMessage() {}
+
+func (x *GetSyncRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSyncRunRequest.ProtoReflect.Descriptor instead.
+func (*GetSyncRunRequest) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetSyncRunRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *GetSyncRunRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+type AdminListSyncRunsRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Filter  *SyncRunFilter         `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	UserIds []string               `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	// Search on the user email and the account name
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
+	Page          int32  `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminListSyncRunsRequest) Reset() {
+	*x = AdminListSyncRunsRequest{}
+	mi := &file_sync_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminListSyncRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminListSyncRunsRequest) ProtoMessage() {}
+
+func (x *AdminListSyncRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminListSyncRunsRequest.ProtoReflect.Descriptor instead.
+func (*AdminListSyncRunsRequest) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *AdminListSyncRunsRequest) GetFilter() *SyncRunFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *AdminListSyncRunsRequest) GetUserIds() []string {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+func (x *AdminListSyncRunsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
+func (x *AdminListSyncRunsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *AdminListSyncRunsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type AdminSyncStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminSyncStatsRequest) Reset() {
+	*x = AdminSyncStatsRequest{}
+	mi := &file_sync_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminSyncStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminSyncStatsRequest) ProtoMessage() {}
+
+func (x *AdminSyncStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminSyncStatsRequest.ProtoReflect.Descriptor instead.
+func (*AdminSyncStatsRequest) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *AdminSyncStatsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *AdminSyncStatsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type SyncStatsCount struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Success       int64                  `protobuf:"varint,3,opt,name=success,proto3" json:"success,omitempty"`
+	Error         int64                  `protobuf:"varint,4,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncStatsCount) Reset() {
+	*x = SyncStatsCount{}
+	mi := &file_sync_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncStatsCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncStatsCount) ProtoMessage() {}
+
+func (x *SyncStatsCount) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncStatsCount.ProtoReflect.Descriptor instead.
+func (*SyncStatsCount) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *SyncStatsCount) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *SyncStatsCount) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *SyncStatsCount) GetSuccess() int64 {
+	if x != nil {
+		return x.Success
+	}
+	return 0
+}
+
+func (x *SyncStatsCount) GetError() int64 {
+	if x != nil {
+		return x.Error
+	}
+	return 0
+}
+
+type AdminSyncStatsResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	From    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	To      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	Total   int64                  `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	Success int64                  `protobuf:"varint,4,opt,name=success,proto3" json:"success,omitempty"`
+	Error   int64                  `protobuf:"varint,5,opt,name=error,proto3" json:"error,omitempty"`
+	Active  int64                  `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
+	// success / (success + error), 0 when none finished
+	SuccessRate       float64           `protobuf:"fixed64,7,opt,name=success_rate,json=successRate,proto3" json:"success_rate,omitempty"`
+	AverageDurationMs int64             `protobuf:"varint,8,opt,name=average_duration_ms,json=averageDurationMs,proto3" json:"average_duration_ms,omitempty"`
+	Imported          int64             `protobuf:"varint,9,opt,name=imported,proto3" json:"imported,omitempty"`
+	ByProvider        []*SyncStatsCount `protobuf:"bytes,10,rep,name=by_provider,json=byProvider,proto3" json:"by_provider,omitempty"`
+	// errors per error code (total = error count)
+	ByErrorCode   []*SyncStatsCount `protobuf:"bytes,11,rep,name=by_error_code,json=byErrorCode,proto3" json:"by_error_code,omitempty"`
+	ByDay         []*SyncStatsCount `protobuf:"bytes,12,rep,name=by_day,json=byDay,proto3" json:"by_day,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminSyncStatsResponse) Reset() {
+	*x = AdminSyncStatsResponse{}
+	mi := &file_sync_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminSyncStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminSyncStatsResponse) ProtoMessage() {}
+
+func (x *AdminSyncStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sync_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminSyncStatsResponse.ProtoReflect.Descriptor instead.
+func (*AdminSyncStatsResponse) Descriptor() ([]byte, []int) {
+	return file_sync_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AdminSyncStatsResponse) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *AdminSyncStatsResponse) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *AdminSyncStatsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetSuccess() int64 {
+	if x != nil {
+		return x.Success
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetError() int64 {
+	if x != nil {
+		return x.Error
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetActive() int64 {
+	if x != nil {
+		return x.Active
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetSuccessRate() float64 {
+	if x != nil {
+		return x.SuccessRate
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetAverageDurationMs() int64 {
+	if x != nil {
+		return x.AverageDurationMs
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetImported() int64 {
+	if x != nil {
+		return x.Imported
+	}
+	return 0
+}
+
+func (x *AdminSyncStatsResponse) GetByProvider() []*SyncStatsCount {
+	if x != nil {
+		return x.ByProvider
+	}
+	return nil
+}
+
+func (x *AdminSyncStatsResponse) GetByErrorCode() []*SyncStatsCount {
+	if x != nil {
+		return x.ByErrorCode
+	}
+	return nil
+}
+
+func (x *AdminSyncStatsResponse) GetByDay() []*SyncStatsCount {
+	if x != nil {
+		return x.ByDay
+	}
+	return nil
+}
+
 type ListSyncRunsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Runs          []*SyncRun             `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
@@ -978,7 +1581,7 @@ type ListSyncRunsResponse struct {
 
 func (x *ListSyncRunsResponse) Reset() {
 	*x = ListSyncRunsResponse{}
-	mi := &file_sync_proto_msgTypes[16]
+	mi := &file_sync_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -990,7 +1593,7 @@ func (x *ListSyncRunsResponse) String() string {
 func (*ListSyncRunsResponse) ProtoMessage() {}
 
 func (x *ListSyncRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sync_proto_msgTypes[16]
+	mi := &file_sync_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1003,7 +1606,7 @@ func (x *ListSyncRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSyncRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListSyncRunsResponse) Descriptor() ([]byte, []int) {
-	return file_sync_proto_rawDescGZIP(), []int{16}
+	return file_sync_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListSyncRunsResponse) GetRuns() []*SyncRun {
@@ -1049,7 +1652,7 @@ type BalanceAsset struct {
 
 func (x *BalanceAsset) Reset() {
 	*x = BalanceAsset{}
-	mi := &file_sync_proto_msgTypes[17]
+	mi := &file_sync_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1664,7 @@ func (x *BalanceAsset) String() string {
 func (*BalanceAsset) ProtoMessage() {}
 
 func (x *BalanceAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_sync_proto_msgTypes[17]
+	mi := &file_sync_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1677,7 @@ func (x *BalanceAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BalanceAsset.ProtoReflect.Descriptor instead.
 func (*BalanceAsset) Descriptor() ([]byte, []int) {
-	return file_sync_proto_rawDescGZIP(), []int{17}
+	return file_sync_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BalanceAsset) GetId() string {
@@ -1138,7 +1741,7 @@ type Balance struct {
 
 func (x *Balance) Reset() {
 	*x = Balance{}
-	mi := &file_sync_proto_msgTypes[18]
+	mi := &file_sync_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1150,7 +1753,7 @@ func (x *Balance) String() string {
 func (*Balance) ProtoMessage() {}
 
 func (x *Balance) ProtoReflect() protoreflect.Message {
-	mi := &file_sync_proto_msgTypes[18]
+	mi := &file_sync_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1163,7 +1766,7 @@ func (x *Balance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Balance.ProtoReflect.Descriptor instead.
 func (*Balance) Descriptor() ([]byte, []int) {
-	return file_sync_proto_rawDescGZIP(), []int{18}
+	return file_sync_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Balance) GetAsset() *BalanceAsset {
@@ -1204,7 +1807,7 @@ type ListBalancesRequest struct {
 
 func (x *ListBalancesRequest) Reset() {
 	*x = ListBalancesRequest{}
-	mi := &file_sync_proto_msgTypes[19]
+	mi := &file_sync_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1216,7 +1819,7 @@ func (x *ListBalancesRequest) String() string {
 func (*ListBalancesRequest) ProtoMessage() {}
 
 func (x *ListBalancesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sync_proto_msgTypes[19]
+	mi := &file_sync_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1229,7 +1832,7 @@ func (x *ListBalancesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBalancesRequest.ProtoReflect.Descriptor instead.
 func (*ListBalancesRequest) Descriptor() ([]byte, []int) {
-	return file_sync_proto_rawDescGZIP(), []int{19}
+	return file_sync_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListBalancesRequest) GetUserId() string {
@@ -1255,7 +1858,7 @@ type ListBalancesResponse struct {
 
 func (x *ListBalancesResponse) Reset() {
 	*x = ListBalancesResponse{}
-	mi := &file_sync_proto_msgTypes[20]
+	mi := &file_sync_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1267,7 +1870,7 @@ func (x *ListBalancesResponse) String() string {
 func (*ListBalancesResponse) ProtoMessage() {}
 
 func (x *ListBalancesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sync_proto_msgTypes[20]
+	mi := &file_sync_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1280,7 +1883,7 @@ func (x *ListBalancesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBalancesResponse.ProtoReflect.Descriptor instead.
 func (*ListBalancesResponse) Descriptor() ([]byte, []int) {
-	return file_sync_proto_rawDescGZIP(), []int{20}
+	return file_sync_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListBalancesResponse) GetBalances() []*Balance {
@@ -1311,7 +1914,7 @@ const file_sync_proto_rawDesc = "" +
 	"\n" +
 	"SyncConfig\x12\x1c\n" +
 	"\taddresses\x18\x01 \x03(\tR\taddresses\x12\x16\n" +
-	"\x06chains\x18\x02 \x03(\tR\x06chains\"\xa6\x03\n" +
+	"\x06chains\x18\x02 \x03(\tR\x06chains\"\x99\x05\n" +
 	"\aSyncRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1331,8 +1934,18 @@ const file_sync_proto_rawDesc = "" +
 	"\aattempt\x18\n" +
 	" \x01(\x05R\aattempt\x129\n" +
 	"\n" +
-	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\r\n" +
-	"\v_error_code\"\x93\x02\n" +
+	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12!\n" +
+	"\faccount_name\x18\f \x01(\tR\vaccountName\x12\x1f\n" +
+	"\bprovider\x18\r \x01(\tH\x01R\bprovider\x88\x01\x01\x12&\n" +
+	"\ferror_detail\x18\x0e \x01(\tH\x02R\verrorDetail\x88\x01\x01\x12\x17\n" +
+	"\auser_id\x18\x0f \x01(\tR\x06userId\x12\"\n" +
+	"\n" +
+	"user_email\x18\x10 \x01(\tH\x03R\tuserEmail\x88\x01\x01\x12\x1b\n" +
+	"\tbroker_id\x18\x11 \x01(\tR\bbrokerIdB\r\n" +
+	"\v_error_codeB\v\n" +
+	"\t_providerB\x0f\n" +
+	"\r_error_detailB\r\n" +
+	"\v_user_email\"\x93\x02\n" +
 	"\x14SyncSettingsResponse\x12\x1f\n" +
 	"\bprovider\x18\x01 \x01(\tH\x00R\bprovider\x88\x01\x01\x12(\n" +
 	"\x06config\x18\x02 \x01(\v2\x10.sync.SyncConfigR\x06config\x12\x1b\n" +
@@ -1368,13 +1981,61 @@ const file_sync_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x02 \x01(\tR\taccountId\"\"\n" +
 	"\x10TestSyncResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\"~\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\"\xab\x01\n" +
 	"\x13ListSyncRunsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x02 \x01(\tR\taccountId\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x80\x01\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12+\n" +
+	"\x06filter\x18\x05 \x01(\v2\x13.sync.SyncRunFilterR\x06filter\"\x83\x02\n" +
+	"\rSyncRunFilter\x12\x1a\n" +
+	"\bstatuses\x18\x01 \x03(\tR\bstatuses\x12\x1a\n" +
+	"\btriggers\x18\x02 \x03(\tR\btriggers\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1f\n" +
+	"\vaccount_ids\x18\x05 \x03(\tR\n" +
+	"accountIds\x12\x1c\n" +
+	"\tproviders\x18\x06 \x03(\tR\tproviders\x12\x1f\n" +
+	"\verror_codes\x18\a \x03(\tR\n" +
+	"errorCodes\"\x90\x01\n" +
+	"\x17ListUserSyncRunsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12+\n" +
+	"\x06filter\x18\x02 \x01(\v2\x13.sync.SyncRunFilterR\x06filter\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"C\n" +
+	"\x11GetSyncRunRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x15\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\"\xab\x01\n" +
+	"\x18AdminListSyncRunsRequest\x12+\n" +
+	"\x06filter\x18\x01 \x01(\v2\x13.sync.SyncRunFilterR\x06filter\x12\x19\n" +
+	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\"s\n" +
+	"\x15AdminSyncStatsRequest\x12.\n" +
+	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"h\n" +
+	"\x0eSyncStatsCount\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x18\n" +
+	"\asuccess\x18\x03 \x01(\x03R\asuccess\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\x03R\x05error\"\xdf\x03\n" +
+	"\x16AdminSyncStatsResponse\x12.\n" +
+	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x14\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total\x12\x18\n" +
+	"\asuccess\x18\x04 \x01(\x03R\asuccess\x12\x14\n" +
+	"\x05error\x18\x05 \x01(\x03R\x05error\x12\x16\n" +
+	"\x06active\x18\x06 \x01(\x03R\x06active\x12!\n" +
+	"\fsuccess_rate\x18\a \x01(\x01R\vsuccessRate\x12.\n" +
+	"\x13average_duration_ms\x18\b \x01(\x03R\x11averageDurationMs\x12\x1a\n" +
+	"\bimported\x18\t \x01(\x03R\bimported\x125\n" +
+	"\vby_provider\x18\n" +
+	" \x03(\v2\x14.sync.SyncStatsCountR\n" +
+	"byProvider\x128\n" +
+	"\rby_error_code\x18\v \x03(\v2\x14.sync.SyncStatsCountR\vbyErrorCode\x12+\n" +
+	"\x06by_day\x18\f \x03(\v2\x14.sync.SyncStatsCountR\x05byDay\"\x80\x01\n" +
 	"\x14ListSyncRunsResponse\x12!\n" +
 	"\x04runs\x18\x01 \x03(\v2\r.sync.SyncRunR\x04runs\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
@@ -1401,7 +2062,7 @@ const file_sync_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x02 \x01(\tR\taccountId\"A\n" +
 	"\x14ListBalancesResponse\x12)\n" +
-	"\bbalances\x18\x01 \x03(\v2\r.sync.BalanceR\bbalances2\xbe\x04\n" +
+	"\bbalances\x18\x01 \x03(\v2\r.sync.BalanceR\bbalances2\xe9\x06\n" +
 	"\vSyncService\x12H\n" +
 	"\rListProviders\x12\x1a.sync.ListProvidersRequest\x1a\x1b.sync.ListProvidersResponse\x12K\n" +
 	"\x0fGetSyncSettings\x12\x1c.sync.GetSyncSettingsRequest\x1a\x1a.sync.SyncSettingsResponse\x12K\n" +
@@ -1410,7 +2071,12 @@ const file_sync_proto_rawDesc = "" +
 	"\vTriggerSync\x12\x18.sync.TriggerSyncRequest\x1a\x15.sync.SyncRunResponse\x129\n" +
 	"\bTestSync\x12\x15.sync.TestSyncRequest\x1a\x16.sync.TestSyncResponse\x12E\n" +
 	"\fListSyncRuns\x12\x19.sync.ListSyncRunsRequest\x1a\x1a.sync.ListSyncRunsResponse\x12E\n" +
-	"\fListBalances\x12\x19.sync.ListBalancesRequest\x1a\x1a.sync.ListBalancesResponseB\n" +
+	"\fListBalances\x12\x19.sync.ListBalancesRequest\x1a\x1a.sync.ListBalancesResponse\x12M\n" +
+	"\x10ListUserSyncRuns\x12\x1d.sync.ListUserSyncRunsRequest\x1a\x1a.sync.ListSyncRunsResponse\x12<\n" +
+	"\n" +
+	"GetSyncRun\x12\x17.sync.GetSyncRunRequest\x1a\x15.sync.SyncRunResponse\x12O\n" +
+	"\x11AdminListSyncRuns\x12\x1e.sync.AdminListSyncRunsRequest\x1a\x1a.sync.ListSyncRunsResponse\x12K\n" +
+	"\x0eAdminSyncStats\x12\x1b.sync.AdminSyncStatsRequest\x1a\x1c.sync.AdminSyncStatsResponseB\n" +
 	"Z\b./syncpbb\x06proto3"
 
 var (
@@ -1425,69 +2091,96 @@ func file_sync_proto_rawDescGZIP() []byte {
 	return file_sync_proto_rawDescData
 }
 
-var file_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_sync_proto_goTypes = []any{
-	(*ProviderConfig)(nil),         // 0: sync.ProviderConfig
-	(*Provider)(nil),               // 1: sync.Provider
-	(*ListProvidersRequest)(nil),   // 2: sync.ListProvidersRequest
-	(*ListProvidersResponse)(nil),  // 3: sync.ListProvidersResponse
-	(*SyncConfig)(nil),             // 4: sync.SyncConfig
-	(*SyncRun)(nil),                // 5: sync.SyncRun
-	(*SyncSettingsResponse)(nil),   // 6: sync.SyncSettingsResponse
-	(*GetSyncSettingsRequest)(nil), // 7: sync.GetSyncSettingsRequest
-	(*SetSyncSettingsRequest)(nil), // 8: sync.SetSyncSettingsRequest
-	(*DisableSyncRequest)(nil),     // 9: sync.DisableSyncRequest
-	(*DisableSyncResponse)(nil),    // 10: sync.DisableSyncResponse
-	(*TriggerSyncRequest)(nil),     // 11: sync.TriggerSyncRequest
-	(*SyncRunResponse)(nil),        // 12: sync.SyncRunResponse
-	(*TestSyncRequest)(nil),        // 13: sync.TestSyncRequest
-	(*TestSyncResponse)(nil),       // 14: sync.TestSyncResponse
-	(*ListSyncRunsRequest)(nil),    // 15: sync.ListSyncRunsRequest
-	(*ListSyncRunsResponse)(nil),   // 16: sync.ListSyncRunsResponse
-	(*BalanceAsset)(nil),           // 17: sync.BalanceAsset
-	(*Balance)(nil),                // 18: sync.Balance
-	(*ListBalancesRequest)(nil),    // 19: sync.ListBalancesRequest
-	(*ListBalancesResponse)(nil),   // 20: sync.ListBalancesResponse
-	(*timestamppb.Timestamp)(nil),  // 21: google.protobuf.Timestamp
+	(*ProviderConfig)(nil),           // 0: sync.ProviderConfig
+	(*Provider)(nil),                 // 1: sync.Provider
+	(*ListProvidersRequest)(nil),     // 2: sync.ListProvidersRequest
+	(*ListProvidersResponse)(nil),    // 3: sync.ListProvidersResponse
+	(*SyncConfig)(nil),               // 4: sync.SyncConfig
+	(*SyncRun)(nil),                  // 5: sync.SyncRun
+	(*SyncSettingsResponse)(nil),     // 6: sync.SyncSettingsResponse
+	(*GetSyncSettingsRequest)(nil),   // 7: sync.GetSyncSettingsRequest
+	(*SetSyncSettingsRequest)(nil),   // 8: sync.SetSyncSettingsRequest
+	(*DisableSyncRequest)(nil),       // 9: sync.DisableSyncRequest
+	(*DisableSyncResponse)(nil),      // 10: sync.DisableSyncResponse
+	(*TriggerSyncRequest)(nil),       // 11: sync.TriggerSyncRequest
+	(*SyncRunResponse)(nil),          // 12: sync.SyncRunResponse
+	(*TestSyncRequest)(nil),          // 13: sync.TestSyncRequest
+	(*TestSyncResponse)(nil),         // 14: sync.TestSyncResponse
+	(*ListSyncRunsRequest)(nil),      // 15: sync.ListSyncRunsRequest
+	(*SyncRunFilter)(nil),            // 16: sync.SyncRunFilter
+	(*ListUserSyncRunsRequest)(nil),  // 17: sync.ListUserSyncRunsRequest
+	(*GetSyncRunRequest)(nil),        // 18: sync.GetSyncRunRequest
+	(*AdminListSyncRunsRequest)(nil), // 19: sync.AdminListSyncRunsRequest
+	(*AdminSyncStatsRequest)(nil),    // 20: sync.AdminSyncStatsRequest
+	(*SyncStatsCount)(nil),           // 21: sync.SyncStatsCount
+	(*AdminSyncStatsResponse)(nil),   // 22: sync.AdminSyncStatsResponse
+	(*ListSyncRunsResponse)(nil),     // 23: sync.ListSyncRunsResponse
+	(*BalanceAsset)(nil),             // 24: sync.BalanceAsset
+	(*Balance)(nil),                  // 25: sync.Balance
+	(*ListBalancesRequest)(nil),      // 26: sync.ListBalancesRequest
+	(*ListBalancesResponse)(nil),     // 27: sync.ListBalancesResponse
+	(*timestamppb.Timestamp)(nil),    // 28: google.protobuf.Timestamp
 }
 var file_sync_proto_depIdxs = []int32{
 	0,  // 0: sync.Provider.config:type_name -> sync.ProviderConfig
 	1,  // 1: sync.ListProvidersResponse.providers:type_name -> sync.Provider
-	21, // 2: sync.SyncRun.started_at:type_name -> google.protobuf.Timestamp
-	21, // 3: sync.SyncRun.finished_at:type_name -> google.protobuf.Timestamp
-	21, // 4: sync.SyncRun.created_at:type_name -> google.protobuf.Timestamp
+	28, // 2: sync.SyncRun.started_at:type_name -> google.protobuf.Timestamp
+	28, // 3: sync.SyncRun.finished_at:type_name -> google.protobuf.Timestamp
+	28, // 4: sync.SyncRun.created_at:type_name -> google.protobuf.Timestamp
 	4,  // 5: sync.SyncSettingsResponse.config:type_name -> sync.SyncConfig
-	21, // 6: sync.SyncSettingsResponse.last_success_at:type_name -> google.protobuf.Timestamp
+	28, // 6: sync.SyncSettingsResponse.last_success_at:type_name -> google.protobuf.Timestamp
 	5,  // 7: sync.SyncSettingsResponse.last_run:type_name -> sync.SyncRun
 	4,  // 8: sync.SetSyncSettingsRequest.config:type_name -> sync.SyncConfig
 	5,  // 9: sync.SyncRunResponse.run:type_name -> sync.SyncRun
-	5,  // 10: sync.ListSyncRunsResponse.runs:type_name -> sync.SyncRun
-	21, // 11: sync.BalanceAsset.created_at:type_name -> google.protobuf.Timestamp
-	21, // 12: sync.BalanceAsset.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 13: sync.Balance.asset:type_name -> sync.BalanceAsset
-	21, // 14: sync.Balance.as_of:type_name -> google.protobuf.Timestamp
-	18, // 15: sync.ListBalancesResponse.balances:type_name -> sync.Balance
-	2,  // 16: sync.SyncService.ListProviders:input_type -> sync.ListProvidersRequest
-	7,  // 17: sync.SyncService.GetSyncSettings:input_type -> sync.GetSyncSettingsRequest
-	8,  // 18: sync.SyncService.SetSyncSettings:input_type -> sync.SetSyncSettingsRequest
-	9,  // 19: sync.SyncService.DisableSync:input_type -> sync.DisableSyncRequest
-	11, // 20: sync.SyncService.TriggerSync:input_type -> sync.TriggerSyncRequest
-	13, // 21: sync.SyncService.TestSync:input_type -> sync.TestSyncRequest
-	15, // 22: sync.SyncService.ListSyncRuns:input_type -> sync.ListSyncRunsRequest
-	19, // 23: sync.SyncService.ListBalances:input_type -> sync.ListBalancesRequest
-	3,  // 24: sync.SyncService.ListProviders:output_type -> sync.ListProvidersResponse
-	6,  // 25: sync.SyncService.GetSyncSettings:output_type -> sync.SyncSettingsResponse
-	6,  // 26: sync.SyncService.SetSyncSettings:output_type -> sync.SyncSettingsResponse
-	10, // 27: sync.SyncService.DisableSync:output_type -> sync.DisableSyncResponse
-	12, // 28: sync.SyncService.TriggerSync:output_type -> sync.SyncRunResponse
-	14, // 29: sync.SyncService.TestSync:output_type -> sync.TestSyncResponse
-	16, // 30: sync.SyncService.ListSyncRuns:output_type -> sync.ListSyncRunsResponse
-	20, // 31: sync.SyncService.ListBalances:output_type -> sync.ListBalancesResponse
-	24, // [24:32] is the sub-list for method output_type
-	16, // [16:24] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	16, // 10: sync.ListSyncRunsRequest.filter:type_name -> sync.SyncRunFilter
+	28, // 11: sync.SyncRunFilter.from:type_name -> google.protobuf.Timestamp
+	28, // 12: sync.SyncRunFilter.to:type_name -> google.protobuf.Timestamp
+	16, // 13: sync.ListUserSyncRunsRequest.filter:type_name -> sync.SyncRunFilter
+	16, // 14: sync.AdminListSyncRunsRequest.filter:type_name -> sync.SyncRunFilter
+	28, // 15: sync.AdminSyncStatsRequest.from:type_name -> google.protobuf.Timestamp
+	28, // 16: sync.AdminSyncStatsRequest.to:type_name -> google.protobuf.Timestamp
+	28, // 17: sync.AdminSyncStatsResponse.from:type_name -> google.protobuf.Timestamp
+	28, // 18: sync.AdminSyncStatsResponse.to:type_name -> google.protobuf.Timestamp
+	21, // 19: sync.AdminSyncStatsResponse.by_provider:type_name -> sync.SyncStatsCount
+	21, // 20: sync.AdminSyncStatsResponse.by_error_code:type_name -> sync.SyncStatsCount
+	21, // 21: sync.AdminSyncStatsResponse.by_day:type_name -> sync.SyncStatsCount
+	5,  // 22: sync.ListSyncRunsResponse.runs:type_name -> sync.SyncRun
+	28, // 23: sync.BalanceAsset.created_at:type_name -> google.protobuf.Timestamp
+	28, // 24: sync.BalanceAsset.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 25: sync.Balance.asset:type_name -> sync.BalanceAsset
+	28, // 26: sync.Balance.as_of:type_name -> google.protobuf.Timestamp
+	25, // 27: sync.ListBalancesResponse.balances:type_name -> sync.Balance
+	2,  // 28: sync.SyncService.ListProviders:input_type -> sync.ListProvidersRequest
+	7,  // 29: sync.SyncService.GetSyncSettings:input_type -> sync.GetSyncSettingsRequest
+	8,  // 30: sync.SyncService.SetSyncSettings:input_type -> sync.SetSyncSettingsRequest
+	9,  // 31: sync.SyncService.DisableSync:input_type -> sync.DisableSyncRequest
+	11, // 32: sync.SyncService.TriggerSync:input_type -> sync.TriggerSyncRequest
+	13, // 33: sync.SyncService.TestSync:input_type -> sync.TestSyncRequest
+	15, // 34: sync.SyncService.ListSyncRuns:input_type -> sync.ListSyncRunsRequest
+	26, // 35: sync.SyncService.ListBalances:input_type -> sync.ListBalancesRequest
+	17, // 36: sync.SyncService.ListUserSyncRuns:input_type -> sync.ListUserSyncRunsRequest
+	18, // 37: sync.SyncService.GetSyncRun:input_type -> sync.GetSyncRunRequest
+	19, // 38: sync.SyncService.AdminListSyncRuns:input_type -> sync.AdminListSyncRunsRequest
+	20, // 39: sync.SyncService.AdminSyncStats:input_type -> sync.AdminSyncStatsRequest
+	3,  // 40: sync.SyncService.ListProviders:output_type -> sync.ListProvidersResponse
+	6,  // 41: sync.SyncService.GetSyncSettings:output_type -> sync.SyncSettingsResponse
+	6,  // 42: sync.SyncService.SetSyncSettings:output_type -> sync.SyncSettingsResponse
+	10, // 43: sync.SyncService.DisableSync:output_type -> sync.DisableSyncResponse
+	12, // 44: sync.SyncService.TriggerSync:output_type -> sync.SyncRunResponse
+	14, // 45: sync.SyncService.TestSync:output_type -> sync.TestSyncResponse
+	23, // 46: sync.SyncService.ListSyncRuns:output_type -> sync.ListSyncRunsResponse
+	27, // 47: sync.SyncService.ListBalances:output_type -> sync.ListBalancesResponse
+	23, // 48: sync.SyncService.ListUserSyncRuns:output_type -> sync.ListSyncRunsResponse
+	12, // 49: sync.SyncService.GetSyncRun:output_type -> sync.SyncRunResponse
+	23, // 50: sync.SyncService.AdminListSyncRuns:output_type -> sync.ListSyncRunsResponse
+	22, // 51: sync.SyncService.AdminSyncStats:output_type -> sync.AdminSyncStatsResponse
+	40, // [40:52] is the sub-list for method output_type
+	28, // [28:40] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_sync_proto_init() }
@@ -1497,14 +2190,14 @@ func file_sync_proto_init() {
 	}
 	file_sync_proto_msgTypes[5].OneofWrappers = []any{}
 	file_sync_proto_msgTypes[6].OneofWrappers = []any{}
-	file_sync_proto_msgTypes[17].OneofWrappers = []any{}
+	file_sync_proto_msgTypes[24].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sync_proto_rawDesc), len(file_sync_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -114,3 +114,33 @@ func (m *Memory) CurrencyPairs(_ context.Context) ([]CurrencyPair, error) {
 	}
 	return m.Pairs, nil
 }
+
+// AssetsWithoutLogo implements Repository
+func (m *Memory) AssetsWithoutLogo(_ context.Context, source models.PriceSource, limit int) ([]models.Asset, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return nil, m.Err
+	}
+	result := []models.Asset{}
+	for _, a := range m.Assets {
+		if len(result) < limit && a.PriceSource == source && a.PriceSourceID != nil && a.LogoURL == nil {
+			result = append(result, a)
+		}
+	}
+	return result, nil
+}
+
+// SetLogo implements Repository
+func (m *Memory) SetLogo(_ context.Context, assetID uuid.UUID, logoURL string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Err != nil {
+		return m.Err
+	}
+	if a, ok := m.Assets[assetID]; ok && a.LogoURL == nil {
+		a.LogoURL = &logoURL
+		m.Assets[assetID] = a
+	}
+	return nil
+}

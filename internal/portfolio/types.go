@@ -39,6 +39,9 @@ type Account struct {
 	Currency  string
 	TrackCash bool
 	OpenedAt  *time.Time
+	// BrokerID and BrokerName (catalog only, unused by the engine)
+	BrokerID   uuid.UUID
+	BrokerName string
 }
 
 // TracksCash indicates whether the cash of the account is valued and its external flows are the deposits and

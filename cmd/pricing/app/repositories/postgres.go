@@ -13,7 +13,7 @@ import (
 )
 
 const assetSelect = `SELECT id, symbol, name, type, isin, quote_currency, exchange, price_source, price_source_id,
-       last_price_date, created_at, updated_at FROM assets`
+       last_price_date, logo_url, created_at, updated_at FROM assets`
 
 // Postgres is the postgres implementation of Repository
 type Postgres struct {
@@ -112,4 +112,22 @@ func (r *Postgres) CurrencyPairs(ctx context.Context) ([]CurrencyPair, error) {
 		return nil, err
 	}
 	return pairs, nil
+}
+
+// AssetsWithoutLogo implements Repository
+func (r *Postgres) AssetsWithoutLogo(ctx context.Context, source models.PriceSource, limit int) ([]models.Asset, error) {
+	assets := []models.Asset{}
+	err := r.conn.SelectContext(ctx, &assets, assetSelect+`
+		WHERE price_source = $1 AND price_source_id IS NOT NULL AND logo_url IS NULL ORDER BY id LIMIT $2`, source, limit)
+	if err != nil {
+		return nil, err
+	}
+	return assets, nil
+}
+
+// SetLogo implements Repository
+func (r *Postgres) SetLogo(ctx context.Context, assetID uuid.UUID, logoURL string) error {
+	_, err := r.conn.ExecContext(ctx, `UPDATE assets SET logo_url = $2, updated_at = NOW() WHERE id = $1 AND logo_url IS NULL`,
+		assetID, logoURL)
+	return err
 }

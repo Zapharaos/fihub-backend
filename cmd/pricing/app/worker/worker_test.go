@@ -162,3 +162,33 @@ func TestStart(t *testing.T) {
 	cancel()
 	wait()
 }
+
+type fakeLogos struct {
+	logos map[string]string
+	err   error
+	ids   []string
+}
+
+func (f *fakeLogos) Logos(_ context.Context, ids []string) (map[string]string, error) {
+	f.ids = ids
+	return f.logos, f.err
+}
+
+// TestBackfillLogos tests the lazy backfill of the CoinGecko logos
+func TestBackfillLogos(t *testing.T) {
+	engine, memory, _, _, id := setup(t)
+	assert.Zero(t, engine.BackfillLogos(context.Background()), "no provider: nothing done")
+
+	logos := &fakeLogos{logos: map[string]string{"bitcoin": "https://coin-images.coingecko.com/b.png"}, err: errors.New("partial")}
+	engine.Logos = logos
+	assert.Equal(t, 1, engine.BackfillLogos(context.Background()), "partial results are stored")
+	assert.Equal(t, []string{"bitcoin"}, logos.ids)
+	assert.Equal(t, "https://coin-images.coingecko.com/b.png", *memory.Assets[id].LogoURL)
+
+	logos.ids = nil
+	assert.Zero(t, engine.BackfillLogos(context.Background()), "assets with a logo are skipped")
+	assert.Nil(t, logos.ids)
+
+	memory.Err = errors.New("boom")
+	assert.Zero(t, engine.BackfillLogos(context.Background()))
+}

@@ -53,18 +53,22 @@ const (
 )
 
 var (
-	errDateInvalid        = errors.New("date-invalid")
-	errTypeInvalid        = errors.New("type-invalid")
-	errQuantityInvalid    = errors.New("quantity-invalid")
-	errPriceInvalid       = errors.New("price-invalid")
-	errFeeInvalid         = errors.New("fee-invalid")
-	errCurrencyInvalid    = errors.New("currency-invalid")
-	errNotesInvalid       = errors.New("notes-invalid")
-	errSourceInvalid      = errors.New("source-invalid")
-	errExternalIDInvalid  = errors.New("external-id-invalid")
-	ErrTransactionDup     = errors.New("transaction-duplicate")
-	ErrSortInvalid        = errors.New("sort-invalid")
-	ErrFormatInvalid      = errors.New("format-invalid")
+	errDateInvalid       = errors.New("date-invalid")
+	errTypeInvalid       = errors.New("type-invalid")
+	errQuantityInvalid   = errors.New("quantity-invalid")
+	errPriceInvalid      = errors.New("price-invalid")
+	errFeeInvalid        = errors.New("fee-invalid")
+	errCurrencyInvalid   = errors.New("currency-invalid")
+	errNotesInvalid      = errors.New("notes-invalid")
+	errSourceInvalid     = errors.New("source-invalid")
+	errExternalIDInvalid = errors.New("external-id-invalid")
+	ErrTransactionDup    = errors.New("transaction-duplicate")
+	ErrSortInvalid       = errors.New("sort-invalid")
+	ErrFormatInvalid     = errors.New("format-invalid")
+	// ErrAmountInvalid: an amount bound is not a decimal or the min is above the max
+	ErrAmountInvalid = errors.New("amount-invalid")
+	// ErrImportInvalid: the import id filter is not a uuid
+	ErrImportInvalid      = errors.New("import-invalid")
 	currencyRegex         = regexp.MustCompile(`^[A-Z0-9]{2,10}$`)
 	transactionSortFields = []string{"date", "price", "quantity", "asset"}
 )
@@ -114,8 +118,14 @@ type Transaction struct {
 	Source      TransactionSource `json:"source" db:"source"`
 	ExternalID  *string           `json:"external_id" db:"external_id"`
 	Notes       *string           `json:"notes" db:"notes"`
-	CreatedAt   time.Time         `json:"created_at" db:"created_at"`
-	UpdatedAt   time.Time         `json:"updated_at" db:"updated_at"`
+	// ImportID is the file import which created the transaction (null otherwise)
+	ImportID *uuid.UUID `json:"import_id" db:"import_id"`
+	// ImportFilename is the name of the imported file
+	ImportFilename *string `json:"import_filename" db:"import_filename"`
+	// SyncRunID is the synchronization run which created the transaction (null otherwise)
+	SyncRunID *uuid.UUID `json:"sync_run_id" db:"sync_run_id"`
+	CreatedAt time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 // TransactionFilter holds the list parameters for transactions
@@ -126,12 +136,19 @@ type TransactionFilter struct {
 	AssetIDs   []uuid.UUID
 	Types      []TransactionType
 	Currency   string
-	From       *time.Time
-	To         *time.Time
-	Search     string
-	Sort       string
-	Page       int
-	PageSize   int
+	Currencies []string
+	Sources    []TransactionSource
+	// MinAmount / MaxAmount bound the amount (price) of the transactions (inclusive)
+	MinAmount *decimal.Decimal
+	MaxAmount *decimal.Decimal
+	SyncRunID uuid.UUID // uuid.Nil: no filter
+	ImportID  uuid.UUID // uuid.Nil: no filter
+	From      *time.Time
+	To        *time.Time
+	Search    string
+	Sort      string
+	Page      int
+	PageSize  int
 }
 
 // IsValid checks if a TransactionType is valid
@@ -260,4 +277,42 @@ func (t *TransactionInput) IsValid() (bool, error) {
 		return false, errNotesInvalid
 	}
 	return true, nil
+}
+
+// TransactionOrigin is where a transaction comes from
+type TransactionOrigin struct {
+	Source TransactionSource `json:"source" enums:"manual,csv,api"`
+	// ImportID and ImportFilename: file import (source csv)
+	ImportID       *uuid.UUID `json:"import_id"`
+	ImportFilename *string    `json:"import_filename"`
+	// SyncRunID and SyncRun: synchronization run (source api; null for the transactions synchronized before the
+	// traceability was added)
+	SyncRunID *uuid.UUID `json:"sync_run_id"`
+	SyncRun   *SyncRun   `json:"sync_run"`
+}
+
+// TransactionEffect is the effect of a transaction on its position (account, asset), from the portfolio snapshots.
+// The snapshots are daily: "before" is the end of the previous day with a change, "after" the end of the day of
+// the transaction (other transactions of the same day are included).
+type TransactionEffect struct {
+	// Currency of the PRU (cost currency of the position)
+	Currency          string `json:"currency" example:"EUR"`
+	QuantityBefore    string `json:"quantity_before" example:"10"`
+	QuantityAfter     string `json:"quantity_after" example:"5"`
+	AverageCostBefore string `json:"average_cost_before" example:"101.5"`
+	AverageCostAfter  string `json:"average_cost_after" example:"101.5"`
+	CostBasisBefore   string `json:"cost_basis_before" example:"1015"`
+	CostBasisAfter    string `json:"cost_basis_after" example:"507.5"`
+	// RealizedPnl of a SELL: quantity × (unit price − PRU before) − fee, in Currency (null when not a sale or
+	// when the transaction currency differs from Currency)
+	RealizedPnl *string `json:"realized_pnl" example:"42.5"`
+}
+
+// TransactionDetail is the response of GET /transaction/{id}/detail
+type TransactionDetail struct {
+	// Transaction embeds its broker, account (id, name, type) and asset (logo included)
+	Transaction Transaction       `json:"transaction"`
+	Origin      TransactionOrigin `json:"origin"`
+	// Effect is null when the portfolio has no snapshot of the position yet
+	Effect *TransactionEffect `json:"effect"`
 }

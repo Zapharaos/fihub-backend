@@ -30,6 +30,7 @@ var (
 	ErrGranularityInvalid = errors.New("granularity-invalid")
 	ErrYearInvalid        = errors.New("tax-year-invalid")
 	ErrBenchmarkInvalid   = errors.New("benchmark-invalid")
+	ErrBrokerInvalid      = errors.New("broker-invalid")
 )
 
 const (
@@ -182,7 +183,7 @@ func (sc scope) clamp(day *time.Time) time.Time {
 	return portfolio.Day(*day)
 }
 
-func (s *Service) scope(ctx context.Context, userID string, accountIDs []string, catalog bool) (scope, error) {
+func (s *Service) scope(ctx context.Context, userID string, accountIDs []string, catalog bool, brokerIDs ...string) (scope, error) {
 	var sc scope
 	var err error
 	if sc.userID, err = parseUser(userID); err != nil {
@@ -191,7 +192,14 @@ func (s *Service) scope(ctx context.Context, userID string, accountIDs []string,
 	if sc.accounts, err = parseAccounts(accountIDs); err != nil {
 		return sc, err
 	}
+	brokers, err := parseBrokers(brokerIDs)
+	if err != nil {
+		return sc, err
+	}
 	repo := repositories.R()
+	if len(brokers) > 0 {
+		catalog = true
+	}
 	if sc.base, err = repo.BaseCurrency(ctx, sc.userID); err != nil {
 		return sc, internal(err, "Failed to get the base currency")
 	}
@@ -206,7 +214,42 @@ func (s *Service) scope(ctx context.Context, userID string, accountIDs []string,
 			return sc, internal(err, "Failed to get the accounts and assets")
 		}
 	}
+	if len(brokers) > 0 {
+		sc.accounts = brokerAccounts(sc.catalog.Accounts, sc.accounts, brokers)
+	}
 	return sc, nil
+}
+
+// parseBrokers parses the broker ids of a filter
+func parseBrokers(ids []string) (map[uuid.UUID]bool, error) {
+	brokers := map[uuid.UUID]bool{}
+	for _, id := range ids {
+		brokerID, err := uuid.Parse(id)
+		if err != nil {
+			return nil, invalid(ErrBrokerInvalid)
+		}
+		brokers[brokerID] = true
+	}
+	return brokers, nil
+}
+
+// brokerAccounts restricts an account filter to the accounts of brokers (intersection with the requested accounts
+// when any). No match yields a filter matching no account.
+func brokerAccounts(accounts []portfolio.Account, requested []uuid.UUID, brokers map[uuid.UUID]bool) []uuid.UUID {
+	wanted := map[uuid.UUID]bool{}
+	for _, id := range requested {
+		wanted[id] = true
+	}
+	result := []uuid.UUID{}
+	for _, a := range accounts {
+		if brokers[a.BrokerID] && (len(requested) == 0 || wanted[a.ID]) {
+			result = append(result, a.ID)
+		}
+	}
+	if len(result) == 0 {
+		result = append(result, uuid.Nil)
+	}
+	return result
 }
 
 // GetStatus implements the GetStatus RPC method
@@ -326,7 +369,7 @@ func (s *Service) GetPositions(ctx context.Context, req *portfoliopb.GetPosition
 	if err != nil {
 		return response, err
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}
@@ -492,7 +535,7 @@ func (s *Service) GetValueSeries(ctx context.Context, req *portfoliopb.GetValueS
 	if from != nil && to != nil && from.After(*to) {
 		return response, invalid(ErrDateInvalid)
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), group != GroupTotal)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), group != GroupTotal, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}
@@ -626,7 +669,7 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 	if err != nil {
 		return response, err
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}
@@ -761,7 +804,7 @@ func (s *Service) GetPerformance(ctx context.Context, req *portfoliopb.GetPerfor
 			return response, invalid(ErrBenchmarkInvalid)
 		}
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), false)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), false, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}
@@ -906,7 +949,7 @@ func (s *Service) GetTopFlop(ctx context.Context, req *portfoliopb.GetTopFlopReq
 	if limit > maxTopFlop {
 		limit = maxTopFlop
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), true, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}
@@ -1021,7 +1064,7 @@ func (s *Service) GetIncome(ctx context.Context, req *portfoliopb.GetIncomeReque
 	if from != nil && to != nil && from.After(*to) {
 		return response, invalid(ErrDateInvalid)
 	}
-	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), false)
+	sc, err := s.scope(ctx, req.GetUserId(), req.GetAccountIds(), false, req.GetBrokerIds()...)
 	if err != nil {
 		return response, err
 	}

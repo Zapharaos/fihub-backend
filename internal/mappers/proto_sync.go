@@ -5,6 +5,7 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -72,35 +73,116 @@ func SyncConfigFromProto(c *syncpb.SyncConfig) models.SyncConfig {
 // SyncRunToProto converts a run
 func SyncRunToProto(r models.SyncRun) *syncpb.SyncRun {
 	return &syncpb.SyncRun{
-		Id:         r.ID.String(),
-		AccountId:  r.AccountID.String(),
-		Status:     string(r.Status),
-		Trigger:    string(r.Trigger),
-		StartedAt:  syncTimestamp(r.StartedAt),
-		FinishedAt: syncTimestamp(r.FinishedAt),
-		Imported:   int32(r.Imported),
-		Duplicates: int32(r.Duplicates),
-		ErrorCode:  r.ErrorCode,
-		Attempt:    int32(r.Attempt),
-		CreatedAt:  timestamppb.New(r.CreatedAt),
+		Id:          r.ID.String(),
+		AccountId:   r.AccountID.String(),
+		Status:      string(r.Status),
+		Trigger:     string(r.Trigger),
+		StartedAt:   syncTimestamp(r.StartedAt),
+		FinishedAt:  syncTimestamp(r.FinishedAt),
+		Imported:    int32(r.Imported),
+		Duplicates:  int32(r.Duplicates),
+		ErrorCode:   r.ErrorCode,
+		Attempt:     int32(r.Attempt),
+		CreatedAt:   timestamppb.New(r.CreatedAt),
+		AccountName: r.AccountName,
+		Provider:    r.Provider,
+		UserId:      uuidPtrValue(r.UserID),
+		UserEmail:   r.UserEmail,
+		BrokerId:    uuidPtrValue(r.BrokerID),
 	}
+}
+
+// SyncRunWithDetailToProto converts a run with its error detail (detail and admin views only)
+func SyncRunWithDetailToProto(r models.SyncRun) *syncpb.SyncRun {
+	result := SyncRunToProto(r)
+	result.ErrorDetail = r.ErrorDetail
+	return result
+}
+
+func uuidPtrValue(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
+}
+
+func uuidPtrFromValue(s string) *uuid.UUID {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return nil
+	}
+	return &id
+}
+
+// SyncFilterToProto converts a run filter
+func SyncFilterToProto(f models.SyncRunFilter) *syncpb.SyncRunFilter {
+	result := &syncpb.SyncRunFilter{Providers: f.Providers, ErrorCodes: f.ErrorCodes,
+		From: syncTimestamp(f.From), To: syncTimestamp(f.To)}
+	for _, s := range f.Statuses {
+		result.Statuses = append(result.Statuses, string(s))
+	}
+	for _, t := range f.Triggers {
+		result.Triggers = append(result.Triggers, string(t))
+	}
+	for _, id := range f.AccountIDs {
+		result.AccountIds = append(result.AccountIds, id.String())
+	}
+	return result
+}
+
+// SyncStatsFromProto converts the run statistics
+func SyncStatsFromProto(r *syncpb.AdminSyncStatsResponse) models.SyncStats {
+	counts := func(in []*syncpb.SyncStatsCount) []models.SyncStatsCount {
+		out := make([]models.SyncStatsCount, len(in))
+		for i, c := range in {
+			out[i] = models.SyncStatsCount{Key: c.GetKey(), Total: c.GetTotal(), Success: c.GetSuccess(), Error: c.GetError()}
+		}
+		return out
+	}
+	return models.SyncStats{From: timeFromProto(r.GetFrom()), To: timeFromProto(r.GetTo()), Total: r.GetTotal(),
+		Success: r.GetSuccess(), Error: r.GetError(), Active: r.GetActive(), SuccessRate: r.GetSuccessRate(),
+		AverageDurationMs: r.GetAverageDurationMs(), Imported: r.GetImported(), ByProvider: counts(r.GetByProvider()),
+		ByErrorCode: counts(r.GetByErrorCode()), ByDay: counts(r.GetByDay())}
+}
+
+// SyncStatsToProto converts the run statistics
+func SyncStatsToProto(s models.SyncStats) *syncpb.AdminSyncStatsResponse {
+	counts := func(in []models.SyncStatsCount) []*syncpb.SyncStatsCount {
+		out := make([]*syncpb.SyncStatsCount, len(in))
+		for i, c := range in {
+			out[i] = &syncpb.SyncStatsCount{Key: c.Key, Total: c.Total, Success: c.Success, Error: c.Error}
+		}
+		return out
+	}
+	return &syncpb.AdminSyncStatsResponse{From: timestamppb.New(s.From), To: timestamppb.New(s.To), Total: s.Total,
+		Success: s.Success, Error: s.Error, Active: s.Active, SuccessRate: s.SuccessRate,
+		AverageDurationMs: s.AverageDurationMs, Imported: s.Imported, ByProvider: counts(s.ByProvider),
+		ByErrorCode: counts(s.ByErrorCode), ByDay: counts(s.ByDay)}
 }
 
 // SyncRunFromProto converts a run
 func SyncRunFromProto(r *syncpb.SyncRun) models.SyncRun {
-	return models.SyncRun{
-		ID:         parseUUIDOrNil(r.GetId()),
-		AccountID:  parseUUIDOrNil(r.GetAccountId()),
-		Status:     models.SyncRunStatus(r.GetStatus()),
-		Trigger:    models.SyncTrigger(r.GetTrigger()),
-		StartedAt:  syncTime(r.GetStartedAt()),
-		FinishedAt: syncTime(r.GetFinishedAt()),
-		Imported:   int(r.GetImported()),
-		Duplicates: int(r.GetDuplicates()),
-		ErrorCode:  r.ErrorCode,
-		Attempt:    int(r.GetAttempt()),
-		CreatedAt:  timeFromProto(r.GetCreatedAt()),
+	result := models.SyncRun{
+		ID:          parseUUIDOrNil(r.GetId()),
+		AccountID:   parseUUIDOrNil(r.GetAccountId()),
+		Status:      models.SyncRunStatus(r.GetStatus()),
+		Trigger:     models.SyncTrigger(r.GetTrigger()),
+		StartedAt:   syncTime(r.GetStartedAt()),
+		FinishedAt:  syncTime(r.GetFinishedAt()),
+		Imported:    int(r.GetImported()),
+		Duplicates:  int(r.GetDuplicates()),
+		ErrorCode:   r.ErrorCode,
+		Attempt:     int(r.GetAttempt()),
+		CreatedAt:   timeFromProto(r.GetCreatedAt()),
+		ErrorDetail: r.ErrorDetail,
+		AccountName: r.GetAccountName(),
+		Provider:    r.Provider,
+		UserID:      uuidPtrFromValue(r.GetUserId()),
+		UserEmail:   r.UserEmail,
+		BrokerID:    uuidPtrFromValue(r.GetBrokerId()),
 	}
+	result.ComputeDuration()
+	return result
 }
 
 // SyncRunsFromProto converts runs (never nil)

@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -62,6 +63,8 @@ const (
 	AssetExchangeMaxLength = 50
 	// AssetPriceSourceIDMaxLength is the maximum length of the identifier of an asset at its price provider
 	AssetPriceSourceIDMaxLength = 100
+	// AssetLogoURLMaxLength is the maximum length of the logo URL of an asset
+	AssetLogoURLMaxLength = 500
 )
 
 var (
@@ -70,6 +73,8 @@ var (
 	ErrAssetInUse   = errors.New("asset-in-use")
 	// ErrAssetPriceMappingInvalid: invalid price source, missing source id or quote currency
 	ErrAssetPriceMappingInvalid = errors.New("asset-price-mapping-invalid")
+	// ErrAssetLogoInvalid: the logo is not an https URL of at most AssetLogoURLMaxLength characters
+	ErrAssetLogoInvalid = errors.New("asset-logo-invalid")
 
 	isinRegex = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{9}[0-9]$`)
 )
@@ -91,8 +96,10 @@ type Asset struct {
 	PriceSourceID *string `json:"price_source_id" db:"price_source_id" example:"CW8.PA"`
 	// LastPriceDate is the day of the last known close
 	LastPriceDate *time.Time `json:"last_price_date" db:"last_price_date" swaggertype:"string" format:"date"`
-	CreatedAt     time.Time  `json:"created_at" db:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at" db:"updated_at"`
+	// LogoURL is the logo of the asset (null: the UI shows the initials)
+	LogoURL   *string   `json:"logo_url" db:"logo_url" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
 // AssetInput is the writable part of an Asset
@@ -107,6 +114,9 @@ type AssetInput struct {
 	PriceSource   PriceSource `json:"price_source,omitempty" enums:"yahoo,coingecko,manual,none"`
 	// PriceSourceID is required for the yahoo and coingecko price sources
 	PriceSourceID *string `json:"price_source_id,omitempty" example:"CW8.PA"`
+	// LogoURL (https URL, max 500 characters). On update: absent keeps the logo, an empty string clears it.
+	// On creation, only a CoinGecko image is accepted (the administrators set the other logos).
+	LogoURL *string `json:"logo_url,omitempty" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
 }
 
 // AssetFilter holds the list parameters for assets
@@ -158,6 +168,10 @@ func (a *AssetInput) Normalize() {
 	if a.PriceSource == PriceSourceNone {
 		a.PriceSourceID = nil
 	}
+	if a.LogoURL != nil {
+		logo := strings.TrimSpace(*a.LogoURL)
+		a.LogoURL = &logo
+	}
 }
 
 // trimOptional trims an optional string (an empty string becomes nil)
@@ -189,6 +203,9 @@ func (a *AssetInput) IsValid() (bool, error) {
 	}
 	if a.ISIN != nil && !isinRegex.MatchString(*a.ISIN) {
 		return false, ErrAssetInvalid
+	}
+	if a.LogoURL != nil && *a.LogoURL != "" && !IsValidLogoURL(*a.LogoURL) {
+		return false, ErrAssetLogoInvalid
 	}
 	return a.isPriceMappingValid()
 }
@@ -223,4 +240,23 @@ func (a *AssetInput) isPriceMappingValid() (bool, error) {
 // IsValidISIN checks if a value is a 12 characters ISIN code
 func IsValidISIN(value string) bool {
 	return isinRegex.MatchString(value)
+}
+
+// IsValidLogoURL checks that a logo is an absolute https URL of at most AssetLogoURLMaxLength characters
+func IsValidLogoURL(value string) bool {
+	if len(value) > AssetLogoURLMaxLength {
+		return false
+	}
+	u, err := url.Parse(value)
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil
+}
+
+// IsCoinGeckoLogoURL indicates whether a logo is hosted by CoinGecko (accepted on the asset creation)
+func IsCoinGeckoLogoURL(value string) bool {
+	if !IsValidLogoURL(value) {
+		return false
+	}
+	u, _ := url.Parse(value)
+	host := strings.ToLower(u.Hostname())
+	return host == "coingecko.com" || strings.HasSuffix(host, ".coingecko.com")
 }

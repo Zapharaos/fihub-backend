@@ -223,19 +223,12 @@ func (s *Service) ListSyncRuns(ctx context.Context, req *syncpb.ListSyncRunsRequ
 	if err != nil {
 		return &syncpb.ListSyncRunsResponse{}, err
 	}
-	page, pageSize, err := models.NormalizePagination(int(req.GetPage()), int(req.GetPageSize()), models.DefaultSyncRunPageSize, models.MaxPageSize)
+	f, err := parseRunFilter(req.GetFilter(), req.GetPage(), req.GetPageSize())
 	if err != nil {
-		return &syncpb.ListSyncRunsResponse{}, status.Error(codes.InvalidArgument, err.Error())
+		return &syncpb.ListSyncRunsResponse{}, err
 	}
-	runs, total, err := repositories.R().ListRuns(account.ID, page, pageSize)
-	if err != nil {
-		return &syncpb.ListSyncRunsResponse{}, internal(err, "Failed to list sync runs", account.ID)
-	}
-	result := make([]*syncpb.SyncRun, len(runs))
-	for i, r := range runs {
-		result[i] = mappers.SyncRunToProto(r)
-	}
-	return &syncpb.ListSyncRunsResponse{Runs: result, Total: total, Page: int32(page), PageSize: int32(pageSize)}, nil
+	f.UserID, f.AccountIDs = account.UserID, []uuid.UUID{account.ID}
+	return searchRuns(f, false)
 }
 
 // ListBalances implements the ListBalances RPC method

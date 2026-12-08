@@ -358,3 +358,146 @@ func (m *Memory) SetBalance(accountID uuid.UUID, b models.AccountBalance) {
 }
 
 var _ Repository = (*Memory)(nil)
+
+// withAccount fills the account context of a run
+func (m *Memory) withAccount(run models.SyncRun) models.SyncRun {
+	a := m.Accounts[run.AccountID]
+	userID, brokerID := a.UserID, a.BrokerID
+	run.AccountName, run.UserID, run.BrokerID, run.Provider = a.Name, &userID, &brokerID, a.SyncProvider
+	run.ComputeDuration()
+	return run
+}
+
+func containsValue[T comparable](values []T, v T) bool {
+	for _, x := range values {
+		if x == v {
+			return true
+		}
+	}
+	return len(values) == 0
+}
+
+// matches indicates whether a run matches a filter (the search is ignored)
+func (m *Memory) matches(run models.SyncRun, f models.SyncRunFilter) bool {
+	a, ok := m.Accounts[run.AccountID]
+	if !ok || (f.UserID != uuid.Nil && a.UserID != f.UserID) {
+		return false
+	}
+	provider := ""
+	if a.SyncProvider != nil {
+		provider = *a.SyncProvider
+	}
+	code := ""
+	if run.ErrorCode != nil {
+		code = *run.ErrorCode
+	}
+	return containsValue(f.UserIDs, a.UserID) && containsValue(f.AccountIDs, run.AccountID) &&
+		containsValue(f.Statuses, run.Status) && containsValue(f.Triggers, run.Trigger) &&
+		containsValue(f.Providers, provider) && containsValue(f.ErrorCodes, code) &&
+		(f.From == nil || !run.CreatedAt.Before(*f.From)) && (f.To == nil || !run.CreatedAt.After(*f.To))
+}
+
+// SearchRuns returns a page of runs with their account context, latest first
+func (m *Memory) SearchRuns(f models.SyncRunFilter) ([]models.SyncRun, int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var all []models.SyncRun
+	for i := len(m.Runs) - 1; i >= 0; i-- {
+		if m.matches(m.Runs[i], f) {
+			all = append(all, m.withAccount(m.Runs[i]))
+		}
+	}
+	result := []models.SyncRun{}
+	offset := models.Offset(f.Page, f.PageSize)
+	for i := offset; i < len(all) && i < offset+f.PageSize; i++ {
+		result = append(result, all[i])
+	}
+	return result, int64(len(all)), nil
+}
+
+// GetRun returns a run with its account context (scoped by userID when set)
+func (m *Memory) GetRun(userID, runID uuid.UUID) (models.SyncRun, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, run := range m.Runs {
+		if run.ID == runID && m.matches(run, models.SyncRunFilter{UserID: userID}) {
+			return m.withAccount(run), true, nil
+		}
+	}
+	return models.SyncRun{}, false, nil
+}
+
+// Stats returns the statistics of the runs created between from and to
+func (m *Memory) Stats(from, to time.Time) (models.SyncStats, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	stats := models.SyncStats{From: from.UTC(), To: to.UTC()}
+	providers, codes, days := map[string]*models.SyncStatsCount{}, map[string]*models.SyncStatsCount{}, map[string]*models.SyncStatsCount{}
+	count := func(index map[string]*models.SyncStatsCount, key string, run models.SyncRun) {
+		c := index[key]
+		if c == nil {
+			c = &models.SyncStatsCount{Key: key}
+			index[key] = c
+		}
+		c.Total++
+		switch run.Status {
+		case models.SyncRunSuccess:
+			c.Success++
+		case models.SyncRunError:
+			c.Error++
+		}
+	}
+	var durations, finished int64
+	for _, run := range m.Runs {
+		if run.CreatedAt.Before(from) || run.CreatedAt.After(to) {
+			continue
+		}
+		run = m.withAccount(run)
+		stats.Total++
+		stats.Imported += int64(run.Imported)
+		switch run.Status {
+		case models.SyncRunSuccess:
+			stats.Success++
+		case models.SyncRunError:
+			stats.Error++
+			code := "unknown"
+			if run.ErrorCode != nil {
+				code = *run.ErrorCode
+			}
+			count(codes, code, run)
+		default:
+			stats.Active++
+		}
+		if run.DurationMs != nil {
+			durations += *run.DurationMs
+			finished++
+		}
+		provider := "none"
+		if run.Provider != nil {
+			provider = *run.Provider
+		}
+		count(providers, provider, run)
+		count(days, run.CreatedAt.UTC().Format(time.DateOnly), run)
+	}
+	if finished > 0 {
+		stats.AverageDurationMs = durations / finished
+	}
+	if done := stats.Success + stats.Error; done > 0 {
+		stats.SuccessRate = float64(stats.Success) / float64(done)
+	}
+	sorted := func(index map[string]*models.SyncStatsCount, byKey bool) []models.SyncStatsCount {
+		result := make([]models.SyncStatsCount, 0, len(index))
+		for _, c := range index {
+			result = append(result, *c)
+		}
+		sort.Slice(result, func(i, j int) bool {
+			if !byKey && result[i].Total != result[j].Total {
+				return result[i].Total > result[j].Total
+			}
+			return result[i].Key < result[j].Key
+		})
+		return result
+	}
+	stats.ByProvider, stats.ByErrorCode, stats.ByDay = sorted(providers, false), sorted(codes, false), sorted(days, true)
+	return stats, nil
+}

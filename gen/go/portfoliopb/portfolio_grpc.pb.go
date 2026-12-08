@@ -19,16 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PortfolioService_GetStatus_FullMethodName        = "/portfolio.PortfolioService/GetStatus"
-	PortfolioService_Refresh_FullMethodName          = "/portfolio.PortfolioService/Refresh"
-	PortfolioService_GetPositions_FullMethodName     = "/portfolio.PortfolioService/GetPositions"
-	PortfolioService_GetAssetPosition_FullMethodName = "/portfolio.PortfolioService/GetAssetPosition"
-	PortfolioService_GetValueSeries_FullMethodName   = "/portfolio.PortfolioService/GetValueSeries"
-	PortfolioService_GetAllocation_FullMethodName    = "/portfolio.PortfolioService/GetAllocation"
-	PortfolioService_GetPerformance_FullMethodName   = "/portfolio.PortfolioService/GetPerformance"
-	PortfolioService_GetTopFlop_FullMethodName       = "/portfolio.PortfolioService/GetTopFlop"
-	PortfolioService_GetIncome_FullMethodName        = "/portfolio.PortfolioService/GetIncome"
-	PortfolioService_GetTaxReport_FullMethodName     = "/portfolio.PortfolioService/GetTaxReport"
+	PortfolioService_GetStatus_FullMethodName           = "/portfolio.PortfolioService/GetStatus"
+	PortfolioService_Refresh_FullMethodName             = "/portfolio.PortfolioService/Refresh"
+	PortfolioService_GetPositions_FullMethodName        = "/portfolio.PortfolioService/GetPositions"
+	PortfolioService_GetAssetPosition_FullMethodName    = "/portfolio.PortfolioService/GetAssetPosition"
+	PortfolioService_GetValueSeries_FullMethodName      = "/portfolio.PortfolioService/GetValueSeries"
+	PortfolioService_GetAllocation_FullMethodName       = "/portfolio.PortfolioService/GetAllocation"
+	PortfolioService_GetPerformance_FullMethodName      = "/portfolio.PortfolioService/GetPerformance"
+	PortfolioService_GetTopFlop_FullMethodName          = "/portfolio.PortfolioService/GetTopFlop"
+	PortfolioService_GetIncome_FullMethodName           = "/portfolio.PortfolioService/GetIncome"
+	PortfolioService_GetTaxReport_FullMethodName        = "/portfolio.PortfolioService/GetTaxReport"
+	PortfolioService_GetAccountSummaries_FullMethodName = "/portfolio.PortfolioService/GetAccountSummaries"
 )
 
 // PortfolioServiceClient is the client API for PortfolioService service.
@@ -50,6 +51,8 @@ type PortfolioServiceClient interface {
 	GetTopFlop(ctx context.Context, in *GetTopFlopRequest, opts ...grpc.CallOption) (*GetTopFlopResponse, error)
 	GetIncome(ctx context.Context, in *GetIncomeRequest, opts ...grpc.CallOption) (*GetIncomeResponse, error)
 	GetTaxReport(ctx context.Context, in *GetTaxReportRequest, opts ...grpc.CallOption) (*GetTaxReportResponse, error)
+	// Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
+	GetAccountSummaries(ctx context.Context, in *GetAccountSummariesRequest, opts ...grpc.CallOption) (*GetAccountSummariesResponse, error)
 }
 
 type portfolioServiceClient struct {
@@ -160,6 +163,16 @@ func (c *portfolioServiceClient) GetTaxReport(ctx context.Context, in *GetTaxRep
 	return out, nil
 }
 
+func (c *portfolioServiceClient) GetAccountSummaries(ctx context.Context, in *GetAccountSummariesRequest, opts ...grpc.CallOption) (*GetAccountSummariesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAccountSummariesResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAccountSummaries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PortfolioServiceServer is the server API for PortfolioService service.
 // All implementations must embed UnimplementedPortfolioServiceServer
 // for forward compatibility.
@@ -179,6 +192,8 @@ type PortfolioServiceServer interface {
 	GetTopFlop(context.Context, *GetTopFlopRequest) (*GetTopFlopResponse, error)
 	GetIncome(context.Context, *GetIncomeRequest) (*GetIncomeResponse, error)
 	GetTaxReport(context.Context, *GetTaxReportRequest) (*GetTaxReportResponse, error)
+	// Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
+	GetAccountSummaries(context.Context, *GetAccountSummariesRequest) (*GetAccountSummariesResponse, error)
 	mustEmbedUnimplementedPortfolioServiceServer()
 }
 
@@ -218,6 +233,9 @@ func (UnimplementedPortfolioServiceServer) GetIncome(context.Context, *GetIncome
 }
 func (UnimplementedPortfolioServiceServer) GetTaxReport(context.Context, *GetTaxReportRequest) (*GetTaxReportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTaxReport not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAccountSummaries(context.Context, *GetAccountSummariesRequest) (*GetAccountSummariesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAccountSummaries not implemented")
 }
 func (UnimplementedPortfolioServiceServer) mustEmbedUnimplementedPortfolioServiceServer() {}
 func (UnimplementedPortfolioServiceServer) testEmbeddedByValue()                          {}
@@ -420,6 +438,24 @@ func _PortfolioService_GetTaxReport_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PortfolioService_GetAccountSummaries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAccountSummariesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAccountSummaries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAccountSummaries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAccountSummaries(ctx, req.(*GetAccountSummariesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PortfolioService_ServiceDesc is the grpc.ServiceDesc for PortfolioService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -466,6 +502,10 @@ var PortfolioService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTaxReport",
 			Handler:    _PortfolioService_GetTaxReport_Handler,
+		},
+		{
+			MethodName: "GetAccountSummaries",
+			Handler:    _PortfolioService_GetAccountSummaries_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

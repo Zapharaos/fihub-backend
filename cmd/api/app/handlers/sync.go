@@ -234,15 +234,21 @@ func TestAccountSync(w http.ResponseWriter, r *http.Request) {
 // @Id 				ListAccountSyncRuns
 //
 // @Summary 		List the synchronization runs of an account
-// @Description 	Gets a page of the synchronization runs of an account, most recent first.
+// @Description 	Gets a page of the synchronization runs of an account, most recent first (same filters as
+// @Description 	GET /sync/runs, account_id excepted).
 // @Tags 			Sync
 // @Produce 		json
 // @Param 			id path 			string true 		"account id"
+// @Param 			status 		query 	[]string 	false 	"queued | running | success | error (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			trigger 	query 	[]string 	false 	"manual | schedule (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			error_code 	query 	[]string 	false 	"error codes (repeatable or comma separated)" collectionFormat(multi)
+// @Param 			from 		query 	string 		false 	"min creation date (RFC3339, inclusive)"
+// @Param 			to 			query 	string 		false 	"max creation date (RFC3339, inclusive)"
 // @Param 			page 		query 	int 	false 		"page (default 1)"
 // @Param 			page_size 	query 	int 	false 		"page size (default 20, max 200)"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.SyncRunPage 		"Page of runs"
-// @Failure 		400 {object} 	render.ErrorResponse 	"Bad Request (page-invalid)"
+// @Failure 		400 {object} 	render.ErrorResponse 	"Bad Request (page-invalid, date-invalid, sync-status-invalid, sync-trigger-invalid)"
 // @Failure 		401 {string} 	string 					"Permission denied"
 // @Failure 		404 {object} 	render.ErrorResponse 	"Not Found (account-not-found)"
 // @Failure 		500 {object} 	render.ErrorResponse 	"Internal Server Error"
@@ -252,26 +258,21 @@ func ListAccountSyncRuns(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	page, err := parseQueryInt(r.URL.Query().Get("page"))
-	if err != nil || page < 0 {
-		render.BadRequest(w, r, models.ErrPageInvalid)
+	filter, page, pageSize, err := parseSyncRunQuery(r)
+	if err != nil {
+		render.BadRequest(w, r, err)
 		return
 	}
-	pageSize, err := parseQueryInt(r.URL.Query().Get("page_size"))
-	if err != nil || pageSize < 0 || pageSize > models.MaxPageSize {
-		render.BadRequest(w, r, models.ErrPageInvalid)
-		return
-	}
+	filter.AccountIds = nil
 	response, err := clients.C().Sync().ListSyncRuns(r.Context(), &syncpb.ListSyncRunsRequest{
-		UserId: userID, AccountId: accountID.String(), Page: int32(page), PageSize: int32(pageSize),
+		UserId: userID, AccountId: accountID.String(), Page: page, PageSize: pageSize, Filter: filter,
 	})
 	if err != nil {
 		zap.L().Warn("List account sync runs", zap.Error(err))
 		render.ErrorCodesCodeToHttpCode(w, r, err)
 		return
 	}
-	render.JSON(w, r, models.NewPage(mappers.SyncRunsFromProto(response.GetRuns()), response.GetTotal(),
-		int(response.GetPage()), int(response.GetPageSize())))
+	renderSyncRunPage(w, r, response)
 }
 
 // ListAccountBalances godoc

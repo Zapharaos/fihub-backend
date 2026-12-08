@@ -160,3 +160,25 @@ func PortfolioTaxReportFromProto(r *portfoliopb.GetTaxReportResponse) models.Por
 	}
 	return out
 }
+
+// PortfolioSummaryFromProto converts a portfoliopb.AccountSummary
+func PortfolioSummaryFromProto(p *portfoliopb.AccountSummary) models.PortfolioSummary {
+	accountIDs := p.GetAccountIds()
+	if accountIDs == nil {
+		accountIDs = []string{}
+	}
+	return models.PortfolioSummary{ID: p.GetId(), Name: p.GetName(), AccountType: p.GetAccountType(),
+		BrokerID: p.GetBrokerId(), BrokerName: p.GetBrokerName(), AccountIDs: accountIDs, MarketValue: p.GetMarketValue(),
+		Cash: p.GetCash(), CostBasis: p.GetCostBasis(), UnrealizedPnl: p.GetUnrealizedPnl(), RealizedPnl: p.GetRealizedPnl(),
+		Income: p.GetIncome(), Fees: p.GetFees(), NetInvested: p.GetNetInvested(), Twr: p.GetTwr(), Xirr: p.Xirr,
+		PositionCount: int(p.GetPositionCount()), FirstDate: p.GetFirstDate(), LastDate: p.GetLastDate()}
+}
+
+// PortfolioSummariesFromProto converts a portfoliopb.GetAccountSummariesResponse
+func PortfolioSummariesFromProto(r *portfoliopb.GetAccountSummariesResponse) models.PortfolioSummaries {
+	items := make([]models.PortfolioSummary, 0, len(r.GetSummaries()))
+	for _, s := range r.GetSummaries() {
+		items = append(items, PortfolioSummaryFromProto(s))
+	}
+	return models.PortfolioSummaries{BaseCurrency: r.GetBaseCurrency(), GroupBy: r.GetGroupBy(), Items: items}
+}

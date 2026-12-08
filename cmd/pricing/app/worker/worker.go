@@ -10,6 +10,7 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/cmd/pricing/app/repositories"
 	"github.com/Zapharaos/fihub-backend/internal/fx"
+	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/internal/pricing"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -39,6 +40,8 @@ type Engine struct {
 	Prices func() pricing.Service
 	// FX resolves and caches the exchange rates (nil: no rates backfill)
 	FX func() fx.Service
+	// Logos fetches the logos of the CoinGecko assets (nil: no logos backfill)
+	Logos pricing.LogoProvider
 	// Now returns the current time (replaced in tests)
 	Now func() time.Time
 
@@ -119,6 +122,7 @@ func (e *Engine) RefreshAll(ctx context.Context) int {
 		refreshed++
 	}
 	e.RefreshRates(ctx)
+	e.BackfillLogos(ctx)
 	zap.L().Info("pricing: refresh done", zap.Int("assets", len(assets)), zap.Int("refreshed", refreshed))
 	return refreshed
 }
@@ -143,6 +147,47 @@ func (e *Engine) RefreshAsset(ctx context.Context, assetID uuid.UUID) error {
 	_, err = e.Prices().Closes(ctx, pricing.Asset{ID: asset.ID, PriceSource: asset.PriceSource,
 		PriceSourceID: asset.PriceSourceID, QuoteCurrency: asset.QuoteCurrency}, start, today)
 	return err
+}
+
+// logosBatch bounds the number of assets whose logo is backfilled per refresh
+const logosBatch = 500
+
+// BackfillLogos sets the logo of the CoinGecko assets which have none (lazily, at each full refresh).
+// It returns the number of logos set.
+func (e *Engine) BackfillLogos(ctx context.Context) int {
+	if e.Logos == nil {
+		return 0
+	}
+	assets, err := repositories.R().AssetsWithoutLogo(ctx, models.PriceSourceCoinGecko, logosBatch)
+	if err != nil {
+		zap.L().Error("pricing: list the assets without logo", zap.Error(err))
+		return 0
+	}
+	if len(assets) == 0 {
+		return 0
+	}
+	ids := make([]string, 0, len(assets))
+	for _, a := range assets {
+		ids = append(ids, *a.PriceSourceID)
+	}
+	logos, err := e.Logos.Logos(ctx, ids)
+	if err != nil {
+		// partial results are still stored
+		zap.L().Warn("pricing: fetch the logos", zap.Error(err))
+	}
+	set := 0
+	for _, a := range assets {
+		logo, ok := logos[*a.PriceSourceID]
+		if !ok {
+			continue
+		}
+		if err := repositories.R().SetLogo(ctx, a.ID, logo); err != nil {
+			zap.L().Warn("pricing: set the logo", zap.String("asset_id", a.ID.String()), zap.Error(err))
+			continue
+		}
+		set++
+	}
+	return set
 }
 
 // RefreshRates backfills the daily exchange rates of the currencies used by the users towards their base currency

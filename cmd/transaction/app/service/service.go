@@ -8,9 +8,11 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"strings"
 )
 
 // Service is the implementation of the TransactionService interface.
@@ -242,6 +244,44 @@ func parseTransactionFilter(req *transactionpb.ListTransactionsRequest) (models.
 		return filter, errors.New("date-invalid")
 	}
 	filter.Search = req.GetSearch()
+
+	for _, currency := range req.GetCurrencies() {
+		currency = models.NormalizeCurrency(currency)
+		if !models.IsValidCurrency(currency) {
+			return filter, errors.New("currency-invalid")
+		}
+		filter.Currencies = append(filter.Currencies, currency)
+	}
+	for _, value := range req.GetSources() {
+		source := models.TransactionSource(strings.ToLower(strings.TrimSpace(value)))
+		if !source.IsValid() {
+			return filter, errors.New("source-invalid")
+		}
+		filter.Sources = append(filter.Sources, source)
+	}
+	for value, target := range map[string]**decimal.Decimal{req.GetMinAmount(): &filter.MinAmount, req.GetMaxAmount(): &filter.MaxAmount} {
+		if value == "" {
+			continue
+		}
+		amount, err := decimal.NewFromString(value)
+		if err != nil {
+			return filter, models.ErrAmountInvalid
+		}
+		*target = &amount
+	}
+	if filter.MinAmount != nil && filter.MaxAmount != nil && filter.MinAmount.GreaterThan(*filter.MaxAmount) {
+		return filter, models.ErrAmountInvalid
+	}
+	if id := req.GetSyncRunId(); id != "" {
+		if filter.SyncRunID, err = uuid.Parse(id); err != nil {
+			return filter, models.ErrSyncRunInvalid
+		}
+	}
+	if id := req.GetImportId(); id != "" {
+		if filter.ImportID, err = uuid.Parse(id); err != nil {
+			return filter, models.ErrImportInvalid
+		}
+	}
 
 	return filter, nil
 }

@@ -308,3 +308,39 @@ type PortfolioTaxReport struct {
 	// Warnings are data quality issues (missing rates or prices, oversold positions)
 	Warnings []string `json:"warnings"`
 }
+
+// PortfolioSummary is the summary of an account (or of a broker: its accounts) since the inception
+type PortfolioSummary struct {
+	// ID is the account id (group_by account) or the broker id (group_by broker)
+	ID   string `json:"id"`
+	Name string `json:"name" example:"PEA"`
+	// AccountType is the type of the account (group_by account only)
+	AccountType string   `json:"account_type,omitempty" example:"pea"`
+	BrokerID    string   `json:"broker_id"`
+	BrokerName  string   `json:"broker_name" example:"Boursorama"`
+	AccountIDs  []string `json:"account_ids"`
+	// MarketValue includes the cash
+	MarketValue   string `json:"market_value" example:"12500.5"`
+	Cash          string `json:"cash" example:"250"`
+	CostBasis     string `json:"cost_basis" example:"10000"`
+	UnrealizedPnl string `json:"unrealized_pnl" example:"2250.5"`
+	// RealizedPnl, Income, Fees and NetInvested (net external flows) are cumulative since the inception
+	RealizedPnl string `json:"realized_pnl" example:"120"`
+	Income      string `json:"income" example:"85.2"`
+	Fees        string `json:"fees" example:"12.5"`
+	NetInvested string `json:"net_invested" example:"10000"`
+	// Twr and Xirr since the inception (fractions; xirr null when it cannot be computed)
+	Twr           string  `json:"twr" example:"0.1532"`
+	Xirr          *string `json:"xirr" example:"0.0812"`
+	PositionCount int     `json:"position_count" example:"4"`
+	// FirstDate and LastDate of the snapshots (empty: none yet)
+	FirstDate string `json:"first_date" example:"2021-03-15"`
+	LastDate  string `json:"last_date" example:"2026-12-08"`
+}
+
+// PortfolioSummaries is the response of GET /portfolio/accounts and GET /portfolio/brokers
+type PortfolioSummaries struct {
+	BaseCurrency string             `json:"base_currency" example:"EUR"`
+	GroupBy      string             `json:"group_by" example:"account"`
+	Items        []PortfolioSummary `json:"items"`
+}
