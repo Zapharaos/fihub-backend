@@ -213,12 +213,13 @@ func ComputePriceUnit(price, quantity decimal.Decimal) decimal.Decimal {
 }
 
 // IsValid checks if a TransactionInput is valid (call Normalize first)
-// * AccountID and AssetID must not be empty (BrokerID is filled from the account)
-// * Date must not be empty nor in the future
-// * Type must be valid (see TransactionType)
-// * Quantity, Price, PriceUnit and Fee must be >= 0
-// * Currency and FeeCurrency must match ^[A-Z0-9]{2,10}$
-// * Source must be valid, ExternalID max 255 characters, Notes max 500 characters
+//   - AccountID and AssetID must not be empty (BrokerID is filled from the account)
+//   - Date must not be empty nor in the future
+//   - Type must be valid (see TransactionType)
+//   - Quantity, Price, PriceUnit and Fee must be >= 0, except the Quantity of a SPLIT: shares received (> 0, split)
+//     or removed (< 0, reverse split), never 0
+//   - Currency and FeeCurrency must match ^[A-Z0-9]{2,10}$
+//   - Source must be valid, ExternalID max 255 characters, Notes max 500 characters
 func (t *TransactionInput) IsValid() (bool, error) {
 	if t.AccountID == uuid.Nil {
 		return false, ErrAccountRequired
@@ -232,7 +233,12 @@ func (t *TransactionInput) IsValid() (bool, error) {
 	if ok, err := t.Type.IsValid(); !ok {
 		return false, err
 	}
-	if t.Quantity.IsNegative() {
+	if t.Type == SPLIT {
+		// a reverse split removes shares: the engine caps the removal at the held quantity
+		if t.Quantity.IsZero() {
+			return false, errQuantityInvalid
+		}
+	} else if t.Quantity.IsNegative() {
 		return false, errQuantityInvalid
 	}
 	if t.Price.IsNegative() || (t.PriceUnit.Valid && t.PriceUnit.Decimal.IsNegative()) {

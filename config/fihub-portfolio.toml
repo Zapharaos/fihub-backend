@@ -83,3 +83,21 @@ FX_BASE_URL = "https://api.frankfurter.dev/v1"
 # Timeout (seconds) of the requests to the exchange rates provider
 # Default value: "10"
 FX_REQUEST_TIMEOUT_SECONDS = "10"
+
+# Number of consecutive failed runs of an auto_sync account raising a broken sync alert
+# Default value: "3"
+PORTFOLIO_ALERT_SYNC_FAILURES = "3"
+
+# Age of the last successful sync of an auto_sync account above which a broken sync alert is raised, Golang duration
+# Default value: "48h"
+PORTFOLIO_ALERT_SYNC_MAX_AGE = "48h"
+
+# Age of the last close of a held asset priced by a provider (yahoo, coingecko) above which a missing price alert
+# is raised, Golang duration
+# Default value: "168h"
+PORTFOLIO_ALERT_PRICE_MAX_AGE = "168h"
+
+# Number of days (before the current day) checked for strong moves after each recomputation (closes arrive late)
+# The threshold of a strong move is a preference of the user (alert_move_threshold, 5 % by default)
+# Default value: "3"
+PORTFOLIO_ALERT_MOVE_LOOKBACK_DAYS = "3"

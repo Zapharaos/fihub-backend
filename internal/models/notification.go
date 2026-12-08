@@ -16,6 +16,11 @@ const (
 	NotificationMCPTokenNew    = "mcp_token_created"
 	NotificationSyncCompleted  = "sync_completed" // data: account_name, imported
 	NotificationSyncFailed     = "sync_failed"    // data: account_name, error_code
+	// Alerts (evaluated by the portfolio service, at most one per kind, target and day; data always carries "date")
+	NotificationAlertStrongMove      = "alert_strong_move"      // data: target (portfolio|asset), change_percent, threshold, value|price, currency, asset_id, symbol, name
+	NotificationAlertSyncBroken      = "alert_sync_broken"      // data: account_id, account_name, failures, last_success_at, error_code
+	NotificationAlertMissingPrice    = "alert_missing_price"    // data: asset_id, symbol, name, price_source, last_close
+	NotificationAlertConsentExpiring = "alert_consent_expiring" // data: account_id, account_name, expires_at (phase 4)
 )
 
 // ErrNotificationNotFound is returned when a notification does not exist (for the user)

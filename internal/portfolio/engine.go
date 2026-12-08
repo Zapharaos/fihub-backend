@@ -116,6 +116,7 @@ const (
 	WarnOversold     = "oversold"
 	WarnUnpriced     = "price-missing"
 	WarnSplitNoQty   = "split-without-position"
+	WarnSplitExceeds = "split-exceeds-position"
 	WarnTransferCost = "transfer-without-cost"
 )
 
@@ -225,7 +226,9 @@ type engine struct {
 //   - SELL: removes q at the PRU; realized = proceeds − fee − q × PRU; the PRU of the rest is unchanged. Selling
 //     more than held is capped (proceeds and fee prorated) and reported (oversold). Selling everything resets the
 //     position: a later buy starts a new PRU.
-//   - SPLIT: quantity += q (Quantity is the number of shares received), cost unchanged, so the PRU is divided
+//   - SPLIT: quantity += q (Quantity is the number of shares received, or removed when negative: reverse split),
+//     cost unchanged, so the PRU is divided (multiplied by a reverse split). A reverse split removing every held share
+//     (or more) is ignored and reported (split-exceeds-position): the position never goes negative.
 //   - TRANSFER_OUT / TRANSFER_IN: move the quantity AND the cost basis between accounts when they are matched
 //     (same asset, other account, dates at most 3 days apart, received quantity between 98 % and 100 % of the
 //     sent quantity: network fees). An unmatched TRANSFER_IN enters at its declared price, else at its market
@@ -502,12 +505,21 @@ func (e *engine) apply(t Tx, day time.Time) {
 		p := e.position(t)
 		if !p.quantity.IsPositive() {
 			e.warn(WarnSplitNoQty, t, "")
+			if t.Quantity.IsNegative() {
+				break // nothing to remove
+			}
 		}
-		if p.quantity.IsPositive() && p.lastUnit.IsPositive() && t.Quantity.IsPositive() {
-			// the last traded unit price is divided by the split ratio
-			p.lastUnit = p.lastUnit.Mul(p.quantity).Div(p.quantity.Add(t.Quantity))
+		q := t.Quantity
+		if q.IsNegative() && q.Neg().GreaterThanOrEqual(p.quantity) {
+			// a reverse split must leave shares (the cost basis would be orphaned): ignored and reported
+			e.warn(WarnSplitExceeds, t, "")
+			break
 		}
-		p.quantity = p.quantity.Add(t.Quantity)
+		if p.quantity.IsPositive() && p.lastUnit.IsPositive() && !q.IsZero() {
+			// the last traded unit price is divided by the split ratio (multiplied by a reverse split)
+			p.lastUnit = p.lastUnit.Mul(p.quantity).Div(p.quantity.Add(q))
+		}
+		p.quantity = p.quantity.Add(q)
 
 	case models.StakingReward:
 		p := e.position(t)

@@ -110,3 +110,11 @@ error.period-invalid: "La période est invalide."
 error.benchmark-invalid: "L'indice de référence est invalide."
 error.limit-invalid: "La limite est invalide."
 error.tax-year-invalid: "L'année fiscale est invalide."
+error.alert-threshold-invalid: "Le seuil d'alerte doit être supérieur à 0 et au plus égal à 100 %."
+
+# Alertes (notifications de type alert_*, les paramètres sont les données de la notification ; textes de référence pour les clients)
+notification.alert_strong_move.portfolio: "Votre portefeuille a varié de {{.change_percent}} % le {{.date}} (seuil {{.threshold}} %)."
+notification.alert_strong_move.asset: "{{.name}} ({{.symbol}}) a varié de {{.change_percent}} % le {{.date}} (seuil {{.threshold}} %)."
+notification.alert_sync_broken: "La synchronisation de {{.account_name}} échoue ({{.failures}} échecs consécutifs)."
+notification.alert_missing_price: "Aucun cours récent pour {{.name}} ({{.symbol}}) depuis le {{.last_close}}."
+notification.alert_consent_expiring: "Le consentement bancaire de {{.account_name}} expire le {{.expires_at}}."

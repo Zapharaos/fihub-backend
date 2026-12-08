@@ -110,3 +110,11 @@ error.period-invalid: "The period is invalid."
 error.benchmark-invalid: "The benchmark is invalid."
 error.limit-invalid: "The limit is invalid."
 error.tax-year-invalid: "The tax year is invalid."
+error.alert-threshold-invalid: "The alert threshold must be greater than 0 and at most 100 %."
+
+# Alerts (notification types alert_*, the parameters are the notification data; reference texts for the clients)
+notification.alert_strong_move.portfolio: "Your portfolio moved by {{.change_percent}} % on {{.date}} (threshold {{.threshold}} %)."
+notification.alert_strong_move.asset: "{{.name}} ({{.symbol}}) moved by {{.change_percent}} % on {{.date}} (threshold {{.threshold}} %)."
+notification.alert_sync_broken: "The synchronisation of {{.account_name}} is failing ({{.failures}} consecutive failures)."
+notification.alert_missing_price: "No recent price for {{.name}} ({{.symbol}}) since {{.last_close}}."
+notification.alert_consent_expiring: "The bank consent of {{.account_name}} expires on {{.expires_at}}."

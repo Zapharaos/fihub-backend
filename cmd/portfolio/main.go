@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/alerts"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/service"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/worker"
@@ -12,6 +13,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/fx"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -44,6 +46,14 @@ func main() {
 		Lease:      viper.GetDuration("PORTFOLIO_CLAIM_LEASE"),
 		RunTimeout: viper.GetDuration("PORTFOLIO_RUN_TIMEOUT"),
 	})
+
+	// Alerts, evaluated by the worker (daily, and after each recomputation)
+	engine.Alerts = alerts.New(alerts.Config{
+		SyncFailures: viper.GetInt("PORTFOLIO_ALERT_SYNC_FAILURES"),
+		MaxSyncAge:   viper.GetDuration("PORTFOLIO_ALERT_SYNC_MAX_AGE"),
+		MaxPriceAge:  viper.GetDuration("PORTFOLIO_ALERT_PRICE_MAX_AGE"),
+		MoveLookback: viper.GetInt("PORTFOLIO_ALERT_MOVE_LOOKBACK_DAYS"),
+	}, alerts.R)
 
 	// Register gRPC service
 	s := grpcutil.NewServer()
@@ -85,6 +95,8 @@ func main() {
 func setupPostgresRepositories() {
 	db := database.DB().Postgres().DB
 	repositories.ReplaceGlobals(repositories.NewPostgres(db))
+	alerts.ReplaceGlobals(alerts.NewPostgres(db))
+	notifications.ReplaceGlobals(notifications.NewPostgresRepository(db))
 	fx.ReplaceGlobals(fx.NewService(
 		fx.NewPostgresRepository(db),
 		fx.NewFrankfurterProvider(viper.GetString("FX_BASE_URL"), time.Duration(viper.GetInt("FX_REQUEST_TIMEOUT_SECONDS"))*time.Second),

@@ -121,6 +121,8 @@ func TestTransactionInputIsValid(t *testing.T) {
 		{"date future", func(i *TransactionInput) { i.Date = time.Now().Add(time.Hour) }, errDateInvalid},
 		{"type", func(i *TransactionInput) { i.Type = "NOPE" }, errTypeInvalid},
 		{"quantity", func(i *TransactionInput) { i.Quantity = neg }, errQuantityInvalid},
+		{"reverse split", func(i *TransactionInput) { i.Type = SPLIT; i.Quantity = neg }, nil},
+		{"split zero quantity", func(i *TransactionInput) { i.Type = SPLIT; i.Quantity = decimal.Zero }, errQuantityInvalid},
 		{"price", func(i *TransactionInput) { i.Price = neg }, errPriceInvalid},
 		{"price unit", func(i *TransactionInput) { i.PriceUnit = decimal.NewNullDecimal(neg) }, errPriceInvalid},
 		{"fee", func(i *TransactionInput) { i.Fee = neg }, errFeeInvalid},

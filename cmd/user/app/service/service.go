@@ -337,6 +337,17 @@ func (s *Service) UpdateUserPreferences(ctx context.Context, req *userpb.UpdateU
 		hide := req.GetHideAmounts()
 		prefs.HideAmounts = &hide
 	}
+	if req.AlertMoveThreshold != nil {
+		threshold := req.GetAlertMoveThreshold()
+		if !models.IsValidAlertMoveThreshold(threshold) {
+			return &userpb.UpdateUserPreferencesResponse{}, status.Error(codes.InvalidArgument, models.ErrAlertThresholdInvalid.Error())
+		}
+		prefs.AlertMoveThreshold = &threshold
+	}
+	prefs.AlertStrongMove = req.AlertStrongMove
+	prefs.AlertSyncBroken = req.AlertSyncBroken
+	prefs.AlertMissingPrice = req.AlertMissingPrice
+	prefs.AlertConsentExpiring = req.AlertConsentExpiring
 
 	if err = repositories.R().UpdatePreferences(userID, prefs); err != nil {
 		zap.L().Error("UpdateUserPreferences", zap.Error(err))

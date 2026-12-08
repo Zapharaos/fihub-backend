@@ -176,6 +176,35 @@ func TestRun_Split(t *testing.T) {
 	assertDec(t, "50", p.Price, "the last unit price is divided by the ratio")
 }
 
+func TestRun_ReverseSplit(t *testing.T) {
+	// buy 100 for 1000, reverse split 1:10 recorded as 90 shares removed: qty 10, cost 1000, PRU 100
+	txs := []Tx{
+		tx(0, accA, stock, models.BUY, "100", "1000", "0"),
+		tx(1, accA, stock, models.SPLIT, "-90", "0", "0"),
+	}
+	r := run(nil, nil, txs, d(0), d(1))
+	p := lastPosition(t, r, accA, stock)
+	assertDec(t, "10", p.Quantity)
+	assertDec(t, "1000", p.CostBasis)
+	assertDec(t, "100", p.AverageCost)
+	assertDec(t, "100", p.Price, "the last unit price is multiplied by the ratio")
+	assert.Empty(t, r.Warnings)
+}
+
+func TestRun_ReverseSplitExceedsPosition(t *testing.T) {
+	// removing more shares than held is ignored and reported: the position never goes negative
+	txs := []Tx{
+		tx(0, accA, stock, models.BUY, "10", "1000", "0"),
+		tx(1, accA, stock, models.SPLIT, "-15", "0", "0"),
+	}
+	r := run(nil, nil, txs, d(0), d(1))
+	p := lastPosition(t, r, accA, stock)
+	assertDec(t, "10", p.Quantity)
+	assertDec(t, "1000", p.CostBasis)
+	require.NotEmpty(t, r.Warnings)
+	assert.Equal(t, WarnSplitExceeds, r.Warnings[0].Code)
+}
+
 func TestRun_MatchedTransferMovesCostBasis(t *testing.T) {
 	m := NewMarketData()
 	m.AddClose(btc, d(0), dec("30000"), "EUR")
