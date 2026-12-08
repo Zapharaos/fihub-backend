@@ -11,6 +11,9 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+	"net/http"
+	"strings"
 )
 
 // Service is the implementation of the UserService interface.
@@ -146,8 +149,10 @@ func (s *Service) UpdateUser(ctx context.Context, req *userpb.UpdateUserRequest)
 
 	// Construct the user object
 	user := models.User{
-		ID:    userID,
-		Email: req.GetEmail(),
+		ID:        userID,
+		Email:     req.GetEmail(),
+		FirstName: strings.TrimSpace(req.GetFirstName()),
+		LastName:  strings.TrimSpace(req.GetLastName()),
 	}
 
 	// Validate user
@@ -284,4 +289,127 @@ func (s *Service) AuthenticateUser(ctx context.Context, req *userpb.Authenticate
 	return &userpb.AuthenticateUserResponse{
 		User: mappers.UserToProto(user),
 	}, nil
+}
+
+// parseSelfUserID parses the user ID of a request and checks that the caller may update this user
+func parseSelfUserID(ctx context.Context, id string, permission string) (uuid.UUID, error) {
+	userID, err := uuid.Parse(id)
+	if err != nil {
+		zap.L().Error("Invalid user ID", zap.String("user_id", id), zap.Error(err))
+		return uuid.Nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+	if err = security.Facade().CheckPermission(ctx, permission, userID); err != nil {
+		zap.L().Error("CheckPermission", zap.Error(err))
+		return uuid.Nil, err
+	}
+	return userID, nil
+}
+
+// getUserOrError reads a user back from the database
+func getUserOrError(userID uuid.UUID) (models.User, error) {
+	user, found, err := repositories.R().Get(userID)
+	if err != nil {
+		zap.L().Error("Cannot get user", zap.String("uuid", userID.String()), zap.Error(err))
+		return models.User{}, status.Error(codes.Internal, err.Error())
+	}
+	if !found {
+		return models.User{}, status.Error(codes.NotFound, "User not found")
+	}
+	return user, nil
+}
+
+// UpdateUserPreferences implements the UpdateUserPreferences RPC method.
+func (s *Service) UpdateUserPreferences(ctx context.Context, req *userpb.UpdateUserPreferencesRequest) (*userpb.UpdateUserPreferencesResponse, error) {
+	userID, err := parseSelfUserID(ctx, req.GetId(), "admin.users.update")
+	if err != nil {
+		return &userpb.UpdateUserPreferencesResponse{}, err
+	}
+
+	prefs := models.UserPreferences{}
+	if req.AnalysisCurrency != nil {
+		currency := models.NormalizeCurrency(req.GetAnalysisCurrency())
+		if !models.IsValidCurrency(currency) {
+			return &userpb.UpdateUserPreferencesResponse{}, status.Error(codes.InvalidArgument, models.ErrCurrencyInvalid.Error())
+		}
+		prefs.AnalysisCurrency = &currency
+	}
+	if req.HideAmounts != nil {
+		hide := req.GetHideAmounts()
+		prefs.HideAmounts = &hide
+	}
+
+	if err = repositories.R().UpdatePreferences(userID, prefs); err != nil {
+		zap.L().Error("UpdateUserPreferences", zap.Error(err))
+		return &userpb.UpdateUserPreferencesResponse{}, status.Error(codes.Internal, err.Error())
+	}
+
+	user, err := getUserOrError(userID)
+	if err != nil {
+		return &userpb.UpdateUserPreferencesResponse{}, err
+	}
+	return &userpb.UpdateUserPreferencesResponse{User: mappers.UserToProto(user)}, nil
+}
+
+// SetUserAvatar implements the SetUserAvatar RPC method.
+func (s *Service) SetUserAvatar(ctx context.Context, req *userpb.SetUserAvatarRequest) (*userpb.SetUserAvatarResponse, error) {
+	userID, err := parseSelfUserID(ctx, req.GetId(), "admin.users.update")
+	if err != nil {
+		return &userpb.SetUserAvatarResponse{}, err
+	}
+
+	// The MIME type is sniffed from the bytes: the client-supplied type is never trusted
+	data := req.GetData()
+	if len(data) == 0 || len(data) > models.AvatarMaxBytes {
+		return &userpb.SetUserAvatarResponse{}, status.Error(codes.InvalidArgument, models.ErrAvatarTooLarge.Error())
+	}
+	switch mimeType := http.DetectContentType(data); mimeType {
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
+		if err = repositories.R().SetAvatar(userID, mimeType, data); err != nil {
+			zap.L().Error("SetUserAvatar", zap.Error(err))
+			return &userpb.SetUserAvatarResponse{}, status.Error(codes.Internal, err.Error())
+		}
+	default:
+		return &userpb.SetUserAvatarResponse{}, status.Error(codes.InvalidArgument, models.ErrAvatarInvalidType.Error())
+	}
+
+	user, err := getUserOrError(userID)
+	if err != nil {
+		return &userpb.SetUserAvatarResponse{}, err
+	}
+	return &userpb.SetUserAvatarResponse{User: mappers.UserToProto(user)}, nil
+}
+
+// GetUserAvatar implements the GetUserAvatar RPC method.
+func (s *Service) GetUserAvatar(ctx context.Context, req *userpb.GetUserAvatarRequest) (*userpb.GetUserAvatarResponse, error) {
+	userID, err := parseSelfUserID(ctx, req.GetId(), "admin.users.read")
+	if err != nil {
+		return &userpb.GetUserAvatarResponse{}, err
+	}
+
+	avatar, found, err := repositories.R().GetAvatar(userID)
+	if err != nil {
+		zap.L().Error("GetUserAvatar", zap.Error(err))
+		return &userpb.GetUserAvatarResponse{}, status.Error(codes.Internal, err.Error())
+	}
+	if !found {
+		return &userpb.GetUserAvatarResponse{}, status.Error(codes.NotFound, "Avatar not found")
+	}
+	return &userpb.GetUserAvatarResponse{
+		MimeType:  avatar.MimeType,
+		Data:      avatar.Data,
+		UpdatedAt: timestamppb.New(avatar.UpdatedAt),
+	}, nil
+}
+
+// DeleteUserAvatar implements the DeleteUserAvatar RPC method.
+func (s *Service) DeleteUserAvatar(ctx context.Context, req *userpb.DeleteUserAvatarRequest) (*userpb.DeleteUserAvatarResponse, error) {
+	userID, err := parseSelfUserID(ctx, req.GetId(), "admin.users.update")
+	if err != nil {
+		return &userpb.DeleteUserAvatarResponse{}, err
+	}
+	if err = repositories.R().DeleteAvatar(userID); err != nil {
+		zap.L().Error("DeleteUserAvatar", zap.Error(err))
+		return &userpb.DeleteUserAvatarResponse{}, status.Error(codes.Internal, err.Error())
+	}
+	return &userpb.DeleteUserAvatarResponse{Success: true}, nil
 }

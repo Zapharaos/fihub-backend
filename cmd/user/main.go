@@ -3,13 +3,16 @@ package main
 import (
 	"github.com/Zapharaos/fihub-backend/cmd/user/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/user/app/service"
+	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
+	"google.golang.org/grpc"
 	"time"
 )
 
@@ -40,8 +43,10 @@ func main() {
 	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(publicSecurityClient))
 
 	// Register gRPC service
-	s := grpcutil.NewServer()
+	// Larger messages: profile pictures (5 MB max) are sent through gRPC
+	s := grpcutil.NewServer(grpc.MaxRecvMsgSize(grpcutil.MaxMessageSize))
 	userpb.RegisterUserServiceServer(s, &service.Service{})
+	notificationpb.RegisterNotificationServiceServer(s, &service.NotificationService{})
 
 	// Setup Database
 	if app.InitPostgres() {
@@ -70,6 +75,7 @@ func main() {
 // setupPostgresRepositories initializes the Postgres repositories for the microservice.
 func setupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
+	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // serverHealthStatusIsHealthy indicates whether the server is healthy.

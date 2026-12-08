@@ -7,7 +7,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
-	"github.com/Zapharaos/go-at"
+	"github.com/Zapharaos/fihub-backend/internal/mail"
 	"github.com/google/uuid"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -179,7 +179,7 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 	}
 
 	// Send email
-	err = goat.Send(goat.NewEmailMessage(userEmail, subject, plainTextContent, htmlContent))
+	err = mail.Send(userEmail, subject, plainTextContent, htmlContent)
 	if err != nil {
 		// Delete the request since the email could not be sent
 		otp.CleanupRedisKey(ctx, otpKey)

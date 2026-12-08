@@ -10,11 +10,14 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/credentials"
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/sync/connector"
+	"github.com/Zapharaos/fihub-backend/test/mocks"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
 // fakeConnector returns the configured result or errors (one per call, then the result)
@@ -287,4 +290,37 @@ func TestStartStopsWithTheContext(t *testing.T) {
 	}, 2*time.Second, 5*time.Millisecond)
 	cancel()
 	wait()
+}
+
+// TestRunNotifiesTheOwner tests the notifications of the final outcomes (a success without new transaction is silent)
+func TestRunNotifiesTheOwner(t *testing.T) {
+	f := newFixture(t, "bitcoin", false)
+	f.account.Name = "Cold wallet"
+	f.repo.Accounts[f.account.ID] = f.account
+	ctrl := gomock.NewController(t)
+	notifier := mocks.NewNotificationRepository(ctrl)
+	t.Cleanup(notifications.ReplaceGlobals(notifier))
+
+	date := f.now.Add(-time.Hour)
+	f.conn.result = connector.Result{Transactions: []connector.NormalizedTx{
+		{ExternalID: "n1", Date: date, Type: models.TransferIn, AssetSymbol: "BTC", Quantity: decimal.NewFromInt(1)},
+	}}
+	notifier.EXPECT().Create(f.account.UserID, models.NotificationSyncCompleted,
+		map[string]string{"imported": "1", "account_name": "Cold wallet"}).Return(nil)
+	_, err := f.repo.Enqueue(f.account.ID, models.SyncTriggerManual)
+	require.NoError(t, err)
+	f.runOnce(t)
+
+	// nothing new: no notification
+	_, err = f.repo.Enqueue(f.account.ID, models.SyncTriggerManual)
+	require.NoError(t, err)
+	f.runOnce(t)
+
+	// permanent failure
+	f.conn.errs = []error{connector.Permanent(connector.CodeKeyNotReadOnly, "trading allowed")}
+	notifier.EXPECT().Create(f.account.UserID, models.NotificationSyncFailed,
+		map[string]string{"error_code": connector.CodeKeyNotReadOnly, "account_name": "Cold wallet"}).Return(nil)
+	_, err = f.repo.Enqueue(f.account.ID, models.SyncTriggerManual)
+	require.NoError(t, err)
+	f.runOnce(t)
 }

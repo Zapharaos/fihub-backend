@@ -29,6 +29,9 @@ WORKDIR /
 # Copy the binary from the build stage
 COPY --from=build-production /app/cmd/transaction/transaction /transaction
 
+# CA certificates : HTTPS calls to the exchange rates provider (Frankfurter)
+COPY --from=build-production /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
 # Copy config files from the build stage
 COPY --from=build-production /app/config /config
 

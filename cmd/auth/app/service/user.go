@@ -3,9 +3,13 @@ package service
 import (
 	"context"
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/otp"
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -37,6 +41,9 @@ func (s *AuthService) ResetForgottenPassword(ctx context.Context, req *authpb.Re
 	// Delete the key from Redis
 	otp.CleanupRedisKey(ctx, otp.BuildOtpRequestKey(req.GetUserId(), purpose))
 
+	// Every session is closed : whoever knew the previous password is logged out
+	s.afterPasswordChange(req.GetUserId(), uuid.Nil)
+
 	return &authpb.ResetForgottenPasswordResponse{
 		Success: true,
 	}, nil
@@ -67,6 +74,8 @@ func (s *AuthService) UpdatePassword(ctx context.Context, req *authpb.UpdatePass
 
 	// Delete the key from Redis
 	otp.CleanupRedisKey(ctx, otp.BuildOtpRequestKey(req.GetUserId(), purpose))
+
+	s.notifyPasswordChanged(req.GetUserId())
 
 	return &authpb.UpdatePasswordResponse{
 		Success: true,
@@ -101,4 +110,25 @@ func (s *AuthService) CreateUser(ctx context.Context, req *authpb.CreateUserRequ
 	return &authpb.CreateUserResponse{
 		Success: true,
 	}, nil
+}
+
+// notifyPasswordChanged notifies the user that its password changed
+func (s *AuthService) notifyPasswordChanged(userID string) {
+	if id, err := uuid.Parse(userID); err == nil {
+		notifications.Notify(id, models.NotificationPasswordChange, nil)
+	}
+}
+
+// afterPasswordChange notifies the user and closes its sessions (but keepID)
+func (s *AuthService) afterPasswordChange(userID string, keepID uuid.UUID) {
+	id, err := uuid.Parse(userID)
+	if err != nil {
+		return
+	}
+	if repository := repositories.R(); repository != nil {
+		if _, err = repository.RevokeOtherSessions(id, keepID); err != nil {
+			zap.L().Warn("failed to revoke the sessions", zap.Error(err))
+		}
+	}
+	notifications.Notify(id, models.NotificationPasswordChange, nil)
 }

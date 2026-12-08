@@ -42,6 +42,26 @@ func (m *MockAuthServiceClient) EXPECT() *MockAuthServiceClientMockRecorder {
 	return m.recorder
 }
 
+// CreateMCPToken mocks base method.
+func (m *MockAuthServiceClient) CreateMCPToken(ctx context.Context, in *authpb.CreateMCPTokenRequest, opts ...grpc.CallOption) (*authpb.CreateMCPTokenResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "CreateMCPToken", varargs...)
+	ret0, _ := ret[0].(*authpb.CreateMCPTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateMCPToken indicates an expected call of CreateMCPToken.
+func (mr *MockAuthServiceClientMockRecorder) CreateMCPToken(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateMCPToken", reflect.TypeOf((*MockAuthServiceClient)(nil).CreateMCPToken), varargs...)
+}
+
 // CreateUser mocks base method.
 func (m *MockAuthServiceClient) CreateUser(ctx context.Context, in *authpb.CreateUserRequest, opts ...grpc.CallOption) (*authpb.CreateUserResponse, error) {
 	m.ctrl.T.Helper()
@@ -122,6 +142,46 @@ func (mr *MockAuthServiceClientMockRecorder) GenerateToken(ctx, in any, opts ...
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceClient)(nil).GenerateToken), varargs...)
 }
 
+// ListMCPTokens mocks base method.
+func (m *MockAuthServiceClient) ListMCPTokens(ctx context.Context, in *authpb.ListMCPTokensRequest, opts ...grpc.CallOption) (*authpb.ListMCPTokensResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListMCPTokens", varargs...)
+	ret0, _ := ret[0].(*authpb.ListMCPTokensResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListMCPTokens indicates an expected call of ListMCPTokens.
+func (mr *MockAuthServiceClientMockRecorder) ListMCPTokens(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMCPTokens", reflect.TypeOf((*MockAuthServiceClient)(nil).ListMCPTokens), varargs...)
+}
+
+// ListSessions mocks base method.
+func (m *MockAuthServiceClient) ListSessions(ctx context.Context, in *authpb.ListSessionsRequest, opts ...grpc.CallOption) (*authpb.ListSessionsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListSessions", varargs...)
+	ret0, _ := ret[0].(*authpb.ListSessionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListSessions indicates an expected call of ListSessions.
+func (mr *MockAuthServiceClientMockRecorder) ListSessions(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSessions", reflect.TypeOf((*MockAuthServiceClient)(nil).ListSessions), varargs...)
+}
+
 // ResetForgottenPassword mocks base method.
 func (m *MockAuthServiceClient) ResetForgottenPassword(ctx context.Context, in *authpb.ResetForgottenPasswordRequest, opts ...grpc.CallOption) (*authpb.ResetForgottenPasswordResponse, error) {
 	m.ctrl.T.Helper()
@@ -140,6 +200,66 @@ func (mr *MockAuthServiceClientMockRecorder) ResetForgottenPassword(ctx, in any,
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResetForgottenPassword", reflect.TypeOf((*MockAuthServiceClient)(nil).ResetForgottenPassword), varargs...)
+}
+
+// RevokeMCPToken mocks base method.
+func (m *MockAuthServiceClient) RevokeMCPToken(ctx context.Context, in *authpb.RevokeMCPTokenRequest, opts ...grpc.CallOption) (*authpb.RevokeMCPTokenResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "RevokeMCPToken", varargs...)
+	ret0, _ := ret[0].(*authpb.RevokeMCPTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeMCPToken indicates an expected call of RevokeMCPToken.
+func (mr *MockAuthServiceClientMockRecorder) RevokeMCPToken(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeMCPToken", reflect.TypeOf((*MockAuthServiceClient)(nil).RevokeMCPToken), varargs...)
+}
+
+// RevokeOtherSessions mocks base method.
+func (m *MockAuthServiceClient) RevokeOtherSessions(ctx context.Context, in *authpb.RevokeOtherSessionsRequest, opts ...grpc.CallOption) (*authpb.RevokeOtherSessionsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "RevokeOtherSessions", varargs...)
+	ret0, _ := ret[0].(*authpb.RevokeOtherSessionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeOtherSessions indicates an expected call of RevokeOtherSessions.
+func (mr *MockAuthServiceClientMockRecorder) RevokeOtherSessions(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeOtherSessions", reflect.TypeOf((*MockAuthServiceClient)(nil).RevokeOtherSessions), varargs...)
+}
+
+// RevokeSession mocks base method.
+func (m *MockAuthServiceClient) RevokeSession(ctx context.Context, in *authpb.RevokeSessionRequest, opts ...grpc.CallOption) (*authpb.RevokeSessionResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "RevokeSession", varargs...)
+	ret0, _ := ret[0].(*authpb.RevokeSessionResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeSession indicates an expected call of RevokeSession.
+func (mr *MockAuthServiceClientMockRecorder) RevokeSession(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceClient)(nil).RevokeSession), varargs...)
 }
 
 // UpdatePassword mocks base method.
@@ -226,6 +346,21 @@ func (m *MockAuthServiceServer) EXPECT() *MockAuthServiceServerMockRecorder {
 	return m.recorder
 }
 
+// CreateMCPToken mocks base method.
+func (m *MockAuthServiceServer) CreateMCPToken(arg0 context.Context, arg1 *authpb.CreateMCPTokenRequest) (*authpb.CreateMCPTokenResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateMCPToken", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.CreateMCPTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateMCPToken indicates an expected call of CreateMCPToken.
+func (mr *MockAuthServiceServerMockRecorder) CreateMCPToken(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateMCPToken", reflect.TypeOf((*MockAuthServiceServer)(nil).CreateMCPToken), arg0, arg1)
+}
+
 // CreateUser mocks base method.
 func (m *MockAuthServiceServer) CreateUser(arg0 context.Context, arg1 *authpb.CreateUserRequest) (*authpb.CreateUserResponse, error) {
 	m.ctrl.T.Helper()
@@ -286,6 +421,36 @@ func (mr *MockAuthServiceServerMockRecorder) GenerateToken(arg0, arg1 any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceServer)(nil).GenerateToken), arg0, arg1)
 }
 
+// ListMCPTokens mocks base method.
+func (m *MockAuthServiceServer) ListMCPTokens(arg0 context.Context, arg1 *authpb.ListMCPTokensRequest) (*authpb.ListMCPTokensResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListMCPTokens", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.ListMCPTokensResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListMCPTokens indicates an expected call of ListMCPTokens.
+func (mr *MockAuthServiceServerMockRecorder) ListMCPTokens(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMCPTokens", reflect.TypeOf((*MockAuthServiceServer)(nil).ListMCPTokens), arg0, arg1)
+}
+
+// ListSessions mocks base method.
+func (m *MockAuthServiceServer) ListSessions(arg0 context.Context, arg1 *authpb.ListSessionsRequest) (*authpb.ListSessionsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListSessions", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.ListSessionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListSessions indicates an expected call of ListSessions.
+func (mr *MockAuthServiceServerMockRecorder) ListSessions(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSessions", reflect.TypeOf((*MockAuthServiceServer)(nil).ListSessions), arg0, arg1)
+}
+
 // ResetForgottenPassword mocks base method.
 func (m *MockAuthServiceServer) ResetForgottenPassword(arg0 context.Context, arg1 *authpb.ResetForgottenPasswordRequest) (*authpb.ResetForgottenPasswordResponse, error) {
 	m.ctrl.T.Helper()
@@ -299,6 +464,51 @@ func (m *MockAuthServiceServer) ResetForgottenPassword(arg0 context.Context, arg
 func (mr *MockAuthServiceServerMockRecorder) ResetForgottenPassword(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResetForgottenPassword", reflect.TypeOf((*MockAuthServiceServer)(nil).ResetForgottenPassword), arg0, arg1)
+}
+
+// RevokeMCPToken mocks base method.
+func (m *MockAuthServiceServer) RevokeMCPToken(arg0 context.Context, arg1 *authpb.RevokeMCPTokenRequest) (*authpb.RevokeMCPTokenResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeMCPToken", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.RevokeMCPTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeMCPToken indicates an expected call of RevokeMCPToken.
+func (mr *MockAuthServiceServerMockRecorder) RevokeMCPToken(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeMCPToken", reflect.TypeOf((*MockAuthServiceServer)(nil).RevokeMCPToken), arg0, arg1)
+}
+
+// RevokeOtherSessions mocks base method.
+func (m *MockAuthServiceServer) RevokeOtherSessions(arg0 context.Context, arg1 *authpb.RevokeOtherSessionsRequest) (*authpb.RevokeOtherSessionsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeOtherSessions", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.RevokeOtherSessionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeOtherSessions indicates an expected call of RevokeOtherSessions.
+func (mr *MockAuthServiceServerMockRecorder) RevokeOtherSessions(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeOtherSessions", reflect.TypeOf((*MockAuthServiceServer)(nil).RevokeOtherSessions), arg0, arg1)
+}
+
+// RevokeSession mocks base method.
+func (m *MockAuthServiceServer) RevokeSession(arg0 context.Context, arg1 *authpb.RevokeSessionRequest) (*authpb.RevokeSessionResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeSession", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.RevokeSessionResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RevokeSession indicates an expected call of RevokeSession.
+func (mr *MockAuthServiceServerMockRecorder) RevokeSession(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceServer)(nil).RevokeSession), arg0, arg1)
 }
 
 // UpdatePassword mocks base method.

@@ -19,7 +19,7 @@ const pgUniqueViolation = "23505"
 // errRunNotRunning is returned by Complete when the run was recovered meanwhile (stale)
 var errRunNotRunning = errors.New("sync run is not running anymore")
 
-const accountColumns = `id, user_id, broker_id, type, currency, archived, sync_provider, sync_config, auto_sync`
+const accountColumns = `id, user_id, name, broker_id, type, currency, archived, sync_provider, sync_config, auto_sync`
 
 const runColumns = `id, account_id, status, trigger, started_at, finished_at, imported, duplicates, error_code,
 	error_detail, attempt, next_attempt_at, created_at`

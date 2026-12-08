@@ -1,6 +1,7 @@
 package router
 
 import (
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/audit"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/middleware"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/server"
@@ -138,7 +139,7 @@ func New(config server.Config) *chi.Mux {
 				loginRateWindow = 1 * time.Minute
 			}
 			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
-			r.Post("/logout", handlers.Logout)
+			r.With(audit.Middleware).Post("/logout", handlers.Logout)
 
 			// User registration
 			r.Route("/register", func(r chi.Router) {
@@ -159,7 +160,7 @@ func New(config server.Config) *chi.Mux {
 
 				r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateSignupOTP)
 				r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateSignupOTP)
-				r.Post("/", handlers.RegisterUser)
+				r.With(audit.Middleware).Post("/", handlers.RegisterUser)
 			})
 
 			// Password routes
@@ -184,7 +185,7 @@ func New(config server.Config) *chi.Mux {
 
 					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
 					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
-					r.Put("/", handlers.ResetForgottenPassword)
+					r.With(audit.Middleware).Put("/", handlers.ResetForgottenPassword)
 				})
 			})
 		})
@@ -203,6 +204,9 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		// Apply auth middleware to protected routes
 		r.Use(middleware.AuthMiddleware(config))
 
+		// Record the meaningful actions in the audit trail
+		r.Use(audit.Middleware)
+
 		// Users
 		r.Route("/user", func(r chi.Router) {
 
@@ -211,6 +215,28 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 				r.Get("/", handlers.GetUserSelf)
 				r.Put("/", handlers.UpdateUserSelf)
 				r.Delete("/", handlers.DeleteUserSelf)
+				r.Put("/preferences", handlers.UpdateUserPreferences)
+
+				// Profile picture
+				r.Route("/avatar", func(r chi.Router) {
+					r.Get("/", handlers.GetUserAvatar)
+					r.Post("/", handlers.UploadUserAvatar)
+					r.Delete("/", handlers.DeleteUserAvatar)
+				})
+
+				// Login sessions
+				r.Route("/sessions", func(r chi.Router) {
+					r.Get("/", handlers.ListSessions)
+					r.Delete("/", handlers.RevokeOtherSessions)
+					r.Delete("/{id}", handlers.RevokeSession)
+				})
+
+				// Personal access tokens (MCP)
+				r.Route("/mcp/tokens", func(r chi.Router) {
+					r.Get("/", handlers.ListMCPTokens)
+					r.Post("/", handlers.CreateMCPToken)
+					r.Delete("/{id}", handlers.RevokeMCPToken)
+				})
 
 				// Logged-in user changing password (security verification)
 				r.Route("/password", func(r chi.Router) {
@@ -332,12 +358,29 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			r.Post("/", handlers.CreateTransaction)
 			r.Get("/", handlers.ListTransactions)
 			r.Get("/export", handlers.ExportTransactions)
+			r.Get("/stats", handlers.GetTransactionStats)
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetTransaction)
 				r.Put("/", handlers.UpdateTransaction)
 				r.Delete("/", handlers.DeleteTransaction)
 			})
+		})
+
+		// Notification : retrieving userID through context
+		r.Route("/notification", func(r chi.Router) {
+			r.Get("/", handlers.ListNotifications)
+			r.Get("/unread-count", handlers.CountUnreadNotifications)
+			r.Put("/read-all", handlers.MarkAllNotificationsRead)
+			r.Put("/{id}/read", handlers.MarkNotificationRead)
+			r.Delete("/{id}", handlers.DeleteNotification)
+		})
+
+		// Audit trail (permission checked by the security service)
+		r.Route("/audit", func(r chi.Router) {
+			r.Get("/events", handlers.ListAuditEvents)
+			r.Get("/suspicious-logins", handlers.ListSuspiciousLogins)
+			r.Get("/logins-by-country", handlers.ListLoginCountries)
 		})
 
 		// Accounts : scoped by the userID of the context
@@ -386,6 +429,7 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.Route("/import", func(r chi.Router) {
 			r.Get("/", handlers.ListImports)
 			r.Get("/presets", handlers.ListImportPresets)
+			r.Get("/template", handlers.GetImportTemplate)
 			r.Post("/preview", handlers.PreviewImport)
 
 			r.Route("/{id}", func(r chi.Router) {

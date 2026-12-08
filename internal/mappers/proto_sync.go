@@ -9,14 +9,14 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func optionalTimestamp(t *time.Time) *timestamppb.Timestamp {
+func syncTimestamp(t *time.Time) *timestamppb.Timestamp {
 	if t == nil || t.IsZero() {
 		return nil
 	}
 	return timestamppb.New(*t)
 }
 
-func optionalTime(ts *timestamppb.Timestamp) *time.Time {
+func syncTime(ts *timestamppb.Timestamp) *time.Time {
 	if ts == nil || ts.AsTime().IsZero() {
 		return nil
 	}
@@ -76,8 +76,8 @@ func SyncRunToProto(r models.SyncRun) *syncpb.SyncRun {
 		AccountId:  r.AccountID.String(),
 		Status:     string(r.Status),
 		Trigger:    string(r.Trigger),
-		StartedAt:  optionalTimestamp(r.StartedAt),
-		FinishedAt: optionalTimestamp(r.FinishedAt),
+		StartedAt:  syncTimestamp(r.StartedAt),
+		FinishedAt: syncTimestamp(r.FinishedAt),
 		Imported:   int32(r.Imported),
 		Duplicates: int32(r.Duplicates),
 		ErrorCode:  r.ErrorCode,
@@ -93,8 +93,8 @@ func SyncRunFromProto(r *syncpb.SyncRun) models.SyncRun {
 		AccountID:  parseUUIDOrNil(r.GetAccountId()),
 		Status:     models.SyncRunStatus(r.GetStatus()),
 		Trigger:    models.SyncTrigger(r.GetTrigger()),
-		StartedAt:  optionalTime(r.GetStartedAt()),
-		FinishedAt: optionalTime(r.GetFinishedAt()),
+		StartedAt:  syncTime(r.GetStartedAt()),
+		FinishedAt: syncTime(r.GetFinishedAt()),
 		Imported:   int(r.GetImported()),
 		Duplicates: int(r.GetDuplicates()),
 		ErrorCode:  r.ErrorCode,
@@ -118,7 +118,7 @@ func SyncSettingsToProto(s models.SyncSettings) *syncpb.SyncSettingsResponse {
 		Provider:      s.Provider,
 		Config:        SyncConfigToProto(s.Config),
 		AutoSync:      s.AutoSync,
-		LastSuccessAt: optionalTimestamp(s.LastSuccessAt),
+		LastSuccessAt: syncTimestamp(s.LastSuccessAt),
 		Running:       s.Running,
 	}
 	if s.LastRun != nil {
@@ -133,7 +133,7 @@ func SyncSettingsFromProto(s *syncpb.SyncSettingsResponse) models.SyncSettings {
 		Provider:      s.Provider,
 		Config:        SyncConfigFromProto(s.GetConfig()),
 		AutoSync:      s.GetAutoSync(),
-		LastSuccessAt: optionalTime(s.GetLastSuccessAt()),
+		LastSuccessAt: syncTime(s.GetLastSuccessAt()),
 		Running:       s.GetRunning(),
 	}
 	if s.GetLastRun() != nil {

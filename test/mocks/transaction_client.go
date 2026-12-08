@@ -322,6 +322,26 @@ func (mr *MockTransactionServiceClientMockRecorder) GetTransaction(ctx, in any, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransaction), varargs...)
 }
 
+// GetTransactionStats mocks base method.
+func (m *MockTransactionServiceClient) GetTransactionStats(ctx context.Context, in *transactionpb.GetTransactionStatsRequest, opts ...grpc.CallOption) (*transactionpb.GetTransactionStatsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetTransactionStats", varargs...)
+	ret0, _ := ret[0].(*transactionpb.GetTransactionStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetTransactionStats indicates an expected call of GetTransactionStats.
+func (mr *MockTransactionServiceClientMockRecorder) GetTransactionStats(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransactionStats), varargs...)
+}
+
 // ListAccounts mocks base method.
 func (m *MockTransactionServiceClient) ListAccounts(ctx context.Context, in *transactionpb.ListAccountsRequest, opts ...grpc.CallOption) (*transactionpb.ListAccountsResponse, error) {
 	m.ctrl.T.Helper()
@@ -734,6 +754,21 @@ func (m *MockTransactionServiceServer) GetTransaction(arg0 context.Context, arg1
 func (mr *MockTransactionServiceServerMockRecorder) GetTransaction(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransaction", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransaction), arg0, arg1)
+}
+
+// GetTransactionStats mocks base method.
+func (m *MockTransactionServiceServer) GetTransactionStats(arg0 context.Context, arg1 *transactionpb.GetTransactionStatsRequest) (*transactionpb.GetTransactionStatsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetTransactionStats", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.GetTransactionStatsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetTransactionStats indicates an expected call of GetTransactionStats.
+func (mr *MockTransactionServiceServerMockRecorder) GetTransactionStats(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransactionStats), arg0, arg1)
 }
 
 // ListAccounts mocks base method.

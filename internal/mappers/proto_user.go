@@ -5,6 +5,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"time"
 )
 
 // UserToProto converts a models.User to a userpb.User
@@ -14,7 +15,29 @@ func UserToProto(user models.User) *userpb.User {
 		Email:     user.Email,
 		CreatedAt: timestamppb.New(user.CreatedAt),
 		UpdatedAt: timestamppb.New(user.UpdatedAt),
+
+		FirstName:        user.FirstName,
+		LastName:         user.LastName,
+		AnalysisCurrency: user.AnalysisCurrency,
+		HideAmounts:      user.HideAmounts,
+		HasAvatar:        user.HasAvatar,
+		AvatarUpdatedAt:  optionalTimestamp(user.AvatarUpdatedAt),
 	}
+}
+
+func optionalTimestamp(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+	return timestamppb.New(*t)
+}
+
+func optionalTime(t *timestamppb.Timestamp) *time.Time {
+	if t == nil {
+		return nil
+	}
+	v := t.AsTime()
+	return &v
 }
 
 // UserFromProto converts a userpb.User to a models.User
@@ -24,6 +47,13 @@ func UserFromProto(user *userpb.User) models.User {
 		Email:     user.GetEmail(),
 		CreatedAt: user.GetCreatedAt().AsTime(),
 		UpdatedAt: user.GetUpdatedAt().AsTime(),
+
+		FirstName:        user.GetFirstName(),
+		LastName:         user.GetLastName(),
+		AnalysisCurrency: user.GetAnalysisCurrency(),
+		HideAmounts:      user.GetHideAmounts(),
+		HasAvatar:        user.GetHasAvatar(),
+		AvatarUpdatedAt:  optionalTime(user.GetAvatarUpdatedAt()),
 	}
 }
 

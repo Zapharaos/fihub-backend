@@ -14,6 +14,7 @@ service TransactionService {
   rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);
   rpc DeleteTransactionByBroker(DeleteTransactionByBrokerRequest) returns (DeleteTransactionByBrokerResponse);
   rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  rpc GetTransactionStats(GetTransactionStatsRequest) returns (GetTransactionStatsResponse);
 
   rpc CreateAsset(CreateAssetRequest) returns (CreateAssetResponse);
   rpc GetAsset(GetAssetRequest) returns (GetAssetResponse);
@@ -145,6 +146,77 @@ message ListTransactionsResponse {
   int64 total = 2;
   int32 page = 3;
   int32 page_size = 4;
+}
+
+// Request message for the transaction statistics (currency empty means the default currency)
+message GetTransactionStatsRequest {
+  string user_id = 1;
+  repeated string broker_ids = 2;
+  string currency = 3;
+  google.protobuf.Timestamp from = 4;
+  google.protobuf.Timestamp to = 5;
+  repeated string account_ids = 6;
+}
+
+// Totals over the requested period (decimal amounts are strings)
+message TransactionStatsTotals {
+  int64 transaction_count = 1;
+  int64 buy_count = 2;
+  int64 sell_count = 3;
+  string total_invested = 4;
+  string total_proceeds = 5;
+  string total_fees = 6;
+  string net_invested = 7;
+  string total_income = 8;
+  string realized_pnl = 9;
+  string cost_basis = 10;
+  int64 position_count = 11;
+}
+
+// Position held on an asset (average cost method)
+message TransactionStatsPosition {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  string type = 4;
+  string quantity = 5;
+  string average_cost = 6;
+  string cost_basis = 7;
+  string realized_pnl = 8;
+  string weight = 9;
+}
+
+// Share of the cost basis (by asset or by broker)
+message TransactionStatsAllocation {
+  string id = 1;
+  string label = 2;
+  string cost_basis = 3;
+  string weight = 4;
+}
+
+// Monthly point of the time series
+message TransactionStatsPoint {
+  string month = 1; // YYYY-MM
+  string invested = 2;
+  string proceeds = 3;
+  string net_invested = 4;
+  string cumulative_net_invested = 5;
+  string cost_basis = 6;
+}
+
+// Response message for the transaction statistics
+message GetTransactionStatsResponse {
+  string currency = 1;
+  repeated string available_currencies = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  TransactionStatsTotals totals = 5;
+  repeated TransactionStatsPosition positions = 6;
+  repeated TransactionStatsAllocation allocation_by_asset = 7;
+  repeated TransactionStatsAllocation allocation_by_broker = 8;
+  repeated TransactionStatsPoint series = 9;
+  bool converted = 10;            // amounts converted at the daily rate of each transaction
+  int64 missing_rate_count = 11;  // transactions left out because no rate was available
 }
 
 // Transaction message

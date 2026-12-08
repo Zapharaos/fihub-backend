@@ -10,6 +10,11 @@ import (
 	"time"
 )
 
+// userColumns are the columns selected to build a models.User
+const userColumns = `u.id, u.email, u.created_at, u.updated_at, u.first_name, u.last_name, u.analysis_currency, u.hide_amounts,
+			  EXISTS (SELECT 1 FROM user_avatars a WHERE a.user_id = u.id) AS has_avatar,
+			  (SELECT a.updated_at FROM user_avatars a WHERE a.user_id = u.id) AS avatar_updated_at`
+
 // PostgresRepository is a postgres interface for Repository
 type PostgresRepository struct {
 	conn *sqlx.DB
@@ -64,7 +69,7 @@ func (r *PostgresRepository) Create(user models.UserWithPassword) (uuid.UUID, er
 func (r *PostgresRepository) Get(userID uuid.UUID) (models.User, bool, error) {
 
 	// Prepare query
-	query := `SELECT u.id, u.email, u.created_at, u.updated_at
+	query := `SELECT ` + userColumns + `
 			  FROM Users as u
 			  WHERE u.ID = :ID`
 	params := map[string]interface{}{
@@ -85,7 +90,7 @@ func (r *PostgresRepository) Get(userID uuid.UUID) (models.User, bool, error) {
 func (r *PostgresRepository) GetByEmail(email string) (models.User, bool, error) {
 
 	// Prepare query
-	query := `SELECT u.id, u.email, u.created_at, u.updated_at
+	query := `SELECT ` + userColumns + `
 			  FROM Users as u
 			  WHERE u.email = :email`
 	params := map[string]interface{}{
@@ -125,7 +130,7 @@ func (r *PostgresRepository) Exists(email string) (bool, error) {
 // Authenticate returns a User from the repository by its login and password
 func (r *PostgresRepository) Authenticate(email string, password string) (models.User, bool, error) {
 	// Prepare query
-	query := `SELECT id, email, created_at, updated_at, password 
+	query := `SELECT ` + userColumns + `, u.password
 			  FROM Users as u
 			  WHERE u.email = :email`
 	params := map[string]interface{}{
@@ -161,11 +166,13 @@ func (r *PostgresRepository) Update(user models.User) error {
 
 	// Prepare query
 	query := `UPDATE Users as u
-			  SET email = :email, updated_at = :updated_at
+			  SET email = :email, first_name = :first_name, last_name = :last_name, updated_at = :updated_at
 			  WHERE u.ID = :ID`
 	params := map[string]interface{}{
 		"ID":         user.ID,
 		"email":      user.Email,
+		"first_name": user.FirstName,
+		"last_name":  user.LastName,
 		"updated_at": time.Now().Truncate(1 * time.Millisecond).UTC(),
 	}
 
@@ -228,7 +235,7 @@ func (r *PostgresRepository) Delete(userID uuid.UUID) error {
 // List method used to list all Users
 func (r *PostgresRepository) List() (models.Users, error) {
 	// Prepare query
-	query := `SELECT u.id, u.email, u.created_at, u.updated_at
+	query := `SELECT ` + userColumns + `
 			  FROM Users as u`
 
 	// Execute query
@@ -239,4 +246,76 @@ func (r *PostgresRepository) List() (models.Users, error) {
 	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.User](rows)
+}
+
+// UpdatePreferences updates the preferences of a User (nil fields are left unchanged)
+func (r *PostgresRepository) UpdatePreferences(userID uuid.UUID, prefs models.UserPreferences) error {
+	query := `UPDATE Users as u
+			  SET analysis_currency = COALESCE(CAST(:analysis_currency AS varchar), u.analysis_currency),
+			      hide_amounts = COALESCE(CAST(:hide_amounts AS boolean), u.hide_amounts),
+			      updated_at = :updated_at
+			  WHERE u.ID = :ID`
+	params := map[string]interface{}{
+		"ID":                userID,
+		"analysis_currency": prefs.AnalysisCurrency,
+		"hide_amounts":      prefs.HideAmounts,
+		"updated_at":        time.Now().Truncate(1 * time.Millisecond).UTC(),
+	}
+
+	result, err := r.conn.NamedExec(query, params)
+	if err != nil {
+		return err
+	}
+
+	return utils.CheckRowAffected(result, 1)
+}
+
+// SetAvatar stores (or replaces) the profile picture of a User
+func (r *PostgresRepository) SetAvatar(userID uuid.UUID, mimeType string, data []byte) error {
+	query := `INSERT INTO user_avatars (user_id, mime_type, data, updated_at)
+			  VALUES (:user_id, :mime_type, :data, :updated_at)
+			  ON CONFLICT (user_id) DO UPDATE
+			  SET mime_type = EXCLUDED.mime_type, data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`
+	params := map[string]interface{}{
+		"user_id":    userID,
+		"mime_type":  mimeType,
+		"data":       data,
+		"updated_at": time.Now().Truncate(1 * time.Millisecond).UTC(),
+	}
+
+	result, err := r.conn.NamedExec(query, params)
+	if err != nil {
+		return err
+	}
+
+	return utils.CheckRowAffected(result, 1)
+}
+
+// GetAvatar retrieves the profile picture of a User
+func (r *PostgresRepository) GetAvatar(userID uuid.UUID) (models.UserAvatar, bool, error) {
+	query := `SELECT a.mime_type, a.data, a.updated_at
+			  FROM user_avatars as a
+			  WHERE a.user_id = :ID`
+	params := map[string]interface{}{
+		"ID": userID,
+	}
+
+	rows, err := r.conn.NamedQuery(query, params)
+	if err != nil {
+		return models.UserAvatar{}, false, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	return utils.ScanFirstStruct[models.UserAvatar](rows)
+}
+
+// DeleteAvatar removes the profile picture of a User (idempotent)
+func (r *PostgresRepository) DeleteAvatar(userID uuid.UUID) error {
+	query := `DELETE FROM user_avatars WHERE user_id = :ID`
+	params := map[string]interface{}{
+		"ID": userID,
+	}
+
+	_, err := r.conn.NamedExec(query, params)
+	return err
 }

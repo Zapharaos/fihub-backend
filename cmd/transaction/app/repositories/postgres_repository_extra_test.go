@@ -253,3 +253,67 @@ func TestPostgresAssetRepository(t *testing.T) {
 
 	assert.NoError(t, m.ExpectationsWereMet())
 }
+
+func TestPostgresRepository_StatsRows(t *testing.T) {
+	to := time.Now()
+	columns := []string{"date", "transaction_type", "quantity", "price", "fee", "currency", "fee_currency",
+		"broker_id", "broker_name", "asset_id", "asset_symbol", "asset_name", "asset_type"}
+
+	tests := []struct {
+		name      string
+		filter    models.TransactionStatsFilter
+		mockSetup func(m sqlxmock.Sqlmock)
+		expectErr bool
+		expectLen int
+	}{
+		{
+			name:   "query error",
+			filter: models.TransactionStatsFilter{UserID: uuid.New()},
+			mockSetup: func(m sqlxmock.Sqlmock) {
+				m.ExpectQuery("SELECT t.date").WillReturnError(errors.New("error"))
+			},
+			expectErr: true,
+		},
+		{
+			name:   "success with filters",
+			filter: models.TransactionStatsFilter{UserID: uuid.New(), BrokerIDs: []uuid.UUID{uuid.New()}, To: &to},
+			mockSetup: func(m sqlxmock.Sqlmock) {
+				rows := sqlxmock.NewRows(columns).
+					AddRow(time.Now(), "BUY", "0.5", "19.5", "0.1", "EUR", "EUR", uuid.New(), "broker", uuid.New(), "BTC", "Bitcoin", "crypto").
+					AddRow(time.Now(), "SELL", "0.25", "12", "0", "EUR", "EUR", uuid.New(), "broker", uuid.New(), "BTC", "Bitcoin", "crypto")
+				m.ExpectQuery("t.broker_id = ANY.*t.date <=.*ORDER BY t.date ASC").WillReturnRows(rows)
+			},
+			expectLen: 2,
+		},
+		{
+			name:   "success without rows",
+			filter: models.TransactionStatsFilter{UserID: uuid.New()},
+			mockSetup: func(m sqlxmock.Sqlmock) {
+				m.ExpectQuery("SELECT t.date").WillReturnRows(sqlxmock.NewRows(columns))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sqlxMock := newMockRepositories(t)
+			defer sqlxMock.CleanTestSqlx()
+			tt.mockSetup(sqlxMock.Mock)
+
+			rows, err := repositories.R().StatsRows(tt.filter)
+			if tt.expectErr {
+				assert.Error(t, err)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Len(t, rows, tt.expectLen)
+			if tt.expectLen > 0 {
+				assert.Equal(t, "0.5", rows[0].Quantity.String())
+				assert.Equal(t, models.SELL, rows[1].Type)
+				assert.Equal(t, "BTC", rows[0].AssetSymbol)
+				assert.Equal(t, "broker", rows[0].BrokerName)
+			}
+			assert.NoError(t, sqlxMock.Mock.ExpectationsWereMet())
+		})
+	}
+}

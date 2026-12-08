@@ -5,14 +5,19 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"strconv"
+	"time"
 
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/audit"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/Zapharaos/fihub-backend/internal/importer"
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/go-spit"
 	"go.uber.org/zap"
 )
 
@@ -190,7 +195,14 @@ func CommitImport(w http.ResponseWriter, r *http.Request) {
 		render.ErrorCodesCodeToHttpCode(w, r, err)
 		return
 	}
-	render.JSON(w, r, mappers.ImportResultFromProto(response))
+	result := mappers.ImportResultFromProto(response)
+	audit.Annotate(r, "import_id", result.ID.String())
+	audit.Annotate(r, "imported", result.Imported)
+	audit.Annotate(r, "skipped", result.Skipped)
+	audit.Annotate(r, "duplicates", result.Duplicates)
+	audit.Annotate(r, "errors", result.Errors)
+	audit.Annotate(r, "assets_created", result.AssetsCreated)
+	render.JSON(w, r, result)
 }
 
 // ListImports godoc
@@ -279,4 +291,99 @@ func DeleteImport(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("X-Deleted-Transactions", strconv.Itoa(int(response.GetDeleted())))
 	render.OK(w, r)
+}
+
+// GetImportTemplate godoc
+//
+// @Id 				GetImportTemplate
+//
+// @Summary 		Download the import template
+// @Description 	Returns a spreadsheet with the columns of the generic preset (localized headers, one example row) to fill in
+// @Description 	and upload to POST /import/preview: its headers are recognized and mapped automatically (no manual mapping).
+// @Tags 			Imports
+// @Produce 		text/csv
+// @Produce 		application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+// @Security 		Bearer
+// @Param 			format 	query 	string 	false 	"csv (default) | xlsx"
+// @Param 			lang 	query 	string 	false 	"language of the headers (en | fr), defaults from Accept-Language"
+// @Success 		200 {file} 		file 					"template file"
+// @Failure 		400 {object} 	render.ErrorResponse 	"Bad Request (format-invalid)"
+// @Failure 		401 {string} 	string 					"Permission denied"
+// @Failure 		500 {object} 	render.ErrorResponse 	"Internal Server Error"
+// @Router /api/v1/import/template [get]
+func GetImportTemplate(w http.ResponseWriter, r *http.Request) {
+	if _, ok := U().GetUserIDFromContext(r); !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	format := r.URL.Query().Get("format")
+	if format == "" {
+		format = exportFormatCSV
+	}
+	contentType, ok := exportContentTypes[format]
+	if !ok {
+		render.BadRequest(w, r, models.ErrFormatInvalid)
+		return
+	}
+
+	lang := i18n.Negotiate(r)
+	columns := make(spit.Columns, len(importer.TemplateFields))
+	for i, key := range importer.TemplateFields {
+		labelKey := key
+		if key == "asset_isin" {
+			labelKey = "isin"
+		}
+		columns[i] = spit.NewColumn(key, i18n.T(lang, "export.col."+labelKey, key, nil))
+	}
+
+	example := spit.Data{
+		"date":         time.Now().UTC().AddDate(0, -1, 0).Format("2006-01-02"),
+		"type":         string(models.BUY),
+		"asset_symbol": "AAPL",
+		"asset_isin":   "US0378331005",
+		"asset_name":   i18n.T(lang, "import.example.asset_name", "Apple Inc.", nil),
+		"quantity":     "2",
+		"price_unit":   "190",
+		"price":        "380",
+		"currency":     "USD",
+		"fee":          "1",
+		"fee_currency": "EUR",
+		"external_id":  "",
+		"notes":        i18n.T(lang, "import.example.notes", "First purchase", nil),
+	}
+	table := spit.NewTable(spit.DataSlice{example}, columns, true)
+	params := spit.FileWriteParams{Filename: i18n.T(lang, "import.template.filename", "transactions_import_template", nil), UseTempFile: true}
+
+	var (
+		result *spit.FileWriteResult
+		err    error
+	)
+	if format == exportFormatXLSX {
+		result, err = spit.ExportXLSX(spit.NewSpreadsheetExcelize(i18n.T(lang, "export.sheet.transactions", "Transactions", nil), table), params)
+	} else {
+		result, err = spit.ExportCSV(csvSeparator(lang), table, params)
+	}
+	if err != nil {
+		render.Error(w, r, err, "Import template")
+		return
+	}
+	defer func() {
+		if removeErr := os.Remove(result.Filepath); removeErr != nil {
+			zap.L().Warn("Remove template file", zap.String("path", result.Filepath), zap.Error(removeErr))
+		}
+	}()
+
+	content, err := os.ReadFile(result.Filepath)
+	if err != nil {
+		render.Error(w, r, err, "Import template")
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+result.Filename+`"`)
+	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(content); err != nil {
+		zap.L().Warn("Write template", zap.Error(err))
+	}
 }

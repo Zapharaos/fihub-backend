@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
+	"github.com/Zapharaos/fihub-backend/internal/audit"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/test/mocks"
 	"github.com/golang-jwt/jwt/v5"
@@ -64,6 +66,14 @@ func TestGenerateToken(t *testing.T) {
 				userClient.EXPECT().AuthenticateUser(gomock.Any(), gomock.Any()).Return(&userpb.AuthenticateUserResponse{
 					User: &userpb.User{Id: uuid.New().String()},
 				}, nil)
+				repository := mocks.NewAuthRepository(ctrl)
+				repository.EXPECT().DeviceKnown(gomock.Any(), gomock.Any()).Return(false, false, nil)
+				repository.EXPECT().LastSessionCountry(gomock.Any()).Return("", nil)
+				auditRepository := mocks.NewAuditRepository(ctrl)
+				auditRepository.EXPECT().Create(gomock.Any()).Return(nil)
+				t.Cleanup(audit.ReplaceGlobals(auditRepository))
+				repository.EXPECT().CreateSession(gomock.Any()).Return(nil)
+				t.Cleanup(repositories.ReplaceGlobals(repository))
 				return NewAuthService(userClient)
 			},
 			request:         validRequest,
@@ -143,7 +153,7 @@ func TestValidateToken(t *testing.T) {
 			token: func() string {
 				service := &AuthService{signingKey: []byte("test-signing-key")}
 				user := models.User{ID: userID}
-				token, _ := service.createToken(user)
+				token, _ := service.createToken(user, uuid.Nil)
 				return token
 			}(),
 			expectedUserID: func() string {
@@ -270,7 +280,7 @@ func TestCreateToken(t *testing.T) {
 				signingKey: tt.signingKey,
 			}
 
-			token, err := service.createToken(tt.user)
+			token, err := service.createToken(tt.user, uuid.Nil)
 
 			if tt.expectError {
 				assert.Error(t, err)
@@ -308,7 +318,7 @@ func TestParseToken(t *testing.T) {
 			token: func() string {
 				service := &AuthService{signingKey: []byte("test-signing-key")}
 				user := models.User{ID: uuid.New()}
-				token, _ := service.createToken(user)
+				token, _ := service.createToken(user, uuid.Nil)
 				return token
 			}(),
 			expectError: false,

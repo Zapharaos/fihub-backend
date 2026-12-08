@@ -3,6 +3,7 @@ package render
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
@@ -20,6 +21,17 @@ var (
 type ErrorResponse struct {
 	Title   string `json:"title"`
 	Message string `json:"message"`
+	// LocalizedMessage is the message translated in the language of the request (lang query parameter or
+	// Accept-Language header), when the message is a known error code
+	LocalizedMessage string `json:"localized_message,omitempty"`
+}
+
+// localize translates an error code in the language of the request ("" when there is no translation)
+func localize(r *http.Request, code string) string {
+	if r == nil || code == "" {
+		return ""
+	}
+	return i18n.T(i18n.Negotiate(r), "error."+code, "", nil)
 }
 
 type CountResponse struct {
@@ -50,6 +62,7 @@ func BadRequest(w http.ResponseWriter, r *http.Request, err error) {
 	if err != nil {
 		zap.L().Debug("Bad Request", zap.Error(err))
 		resp.Message = err.Error()
+		resp.LocalizedMessage = localize(r, resp.Message)
 	}
 	w.WriteHeader(http.StatusBadRequest)
 	JSON(w, r, resp)
@@ -84,6 +97,7 @@ func NotFound(w http.ResponseWriter, r *http.Request, err error) {
 	if err != nil {
 		zap.L().Debug("Not Found", zap.Error(err))
 		resp.Message = err.Error()
+		resp.LocalizedMessage = localize(r, resp.Message)
 	}
 	w.WriteHeader(http.StatusNotFound)
 	JSON(w, r, resp)
@@ -95,6 +109,7 @@ func Conflict(w http.ResponseWriter, r *http.Request, err error) {
 	if err != nil {
 		zap.L().Debug("Conflict", zap.Error(err))
 		resp.Message = err.Error()
+		resp.LocalizedMessage = localize(r, resp.Message)
 	}
 	w.WriteHeader(http.StatusConflict)
 	JSON(w, r, resp)
@@ -124,8 +139,11 @@ func ErrorCodesCodeToHttpCode(w http.ResponseWriter, r *http.Request, err error)
 		case codes.NotFound:
 			w.WriteHeader(http.StatusNotFound)
 			return
-		case codes.PermissionDenied:
+		case codes.PermissionDenied, codes.Unauthenticated:
 			w.WriteHeader(http.StatusUnauthorized)
+			return
+		case codes.Unavailable:
+			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		case codes.Internal:
 			w.WriteHeader(http.StatusInternalServerError)
@@ -133,4 +151,28 @@ func ErrorCodesCodeToHttpCode(w http.ResponseWriter, r *http.Request, err error)
 		}
 	}
 	w.WriteHeader(http.StatusInternalServerError)
+}
+
+// TooLarge returns an HTTP status 413 with a specific error message
+func TooLarge(w http.ResponseWriter, r *http.Request, err error) {
+	resp := ErrorResponse{Title: "Payload Too Large - The request is too large."}
+	if err != nil {
+		zap.L().Debug("Payload Too Large", zap.Error(err))
+		resp.Message = err.Error()
+		resp.LocalizedMessage = localize(r, resp.Message)
+	}
+	w.WriteHeader(http.StatusRequestEntityTooLarge)
+	JSON(w, r, resp)
+}
+
+// UnsupportedMediaType returns an HTTP status 415 with a specific error message
+func UnsupportedMediaType(w http.ResponseWriter, r *http.Request, err error) {
+	resp := ErrorResponse{Title: "Unsupported Media Type - The format of the request is not supported."}
+	if err != nil {
+		zap.L().Debug("Unsupported Media Type", zap.Error(err))
+		resp.Message = err.Error()
+		resp.LocalizedMessage = localize(r, resp.Message)
+	}
+	w.WriteHeader(http.StatusUnsupportedMediaType)
+	JSON(w, r, resp)
 }

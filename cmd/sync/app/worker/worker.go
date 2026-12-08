@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +15,9 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/credentials"
 	"github.com/Zapharaos/fihub-backend/internal/ledger"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/sync/connector"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -189,6 +192,9 @@ func (e *Engine) Run(ctx context.Context, run models.SyncRun) {
 	imported, duplicates, err := e.execute(ctx, run)
 	if err == nil {
 		logger.Info("Sync run succeeded", zap.Int("imported", imported), zap.Int("duplicates", duplicates))
+		if imported > 0 {
+			notifyRun(run.AccountID, models.NotificationSyncCompleted, map[string]string{"imported": strconv.Itoa(imported)})
+		}
 		return
 	}
 	cerr := connector.AsError(err)
@@ -202,7 +208,19 @@ func (e *Engine) Run(ctx context.Context, run models.SyncRun) {
 	logger.Warn("Sync run failed", zap.String("code", cerr.Code))
 	if err := repositories.R().Fail(run.ID, run.AccountID, cerr.Code, cerr.Detail); err != nil {
 		logger.Error("Fail sync run", zap.Error(err))
+		return
 	}
+	notifyRun(run.AccountID, models.NotificationSyncFailed, map[string]string{"error_code": cerr.Code})
+}
+
+// notifyRun tells the owner of an account about the final outcome of a run (best effort)
+func notifyRun(accountID uuid.UUID, notificationType string, data map[string]string) {
+	account, found, err := repositories.R().GetAccountByID(accountID)
+	if err != nil || !found {
+		return
+	}
+	data["account_name"] = account.Name
+	notifications.Notify(account.UserID, notificationType, data)
 }
 
 // errStorage wraps the storage errors (logged, never stored with their detail)

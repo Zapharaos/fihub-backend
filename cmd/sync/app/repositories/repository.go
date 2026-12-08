@@ -16,6 +16,7 @@ import (
 type Account struct {
 	ID           uuid.UUID          `db:"id"`
 	UserID       uuid.UUID          `db:"user_id"`
+	Name         string             `db:"name"`
 	BrokerID     uuid.UUID          `db:"broker_id"`
 	Type         models.AccountType `db:"type"`
 	Currency     string             `db:"currency"`

@@ -19,6 +19,10 @@ type Repository interface {
 	UpdateWithPassword(user models.UserWithPassword) error
 	Delete(userID uuid.UUID) error
 	List() (models.Users, error)
+	UpdatePreferences(userID uuid.UUID, prefs models.UserPreferences) error
+	SetAvatar(userID uuid.UUID, mimeType string, data []byte) error
+	GetAvatar(userID uuid.UUID) (models.UserAvatar, bool, error)
+	DeleteAvatar(userID uuid.UUID) error
 }
 
 var (

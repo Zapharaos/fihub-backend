@@ -6,15 +6,18 @@ import (
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/router"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/server"
+	"github.com/Zapharaos/fihub-backend/gen/go/auditpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
+	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -55,6 +58,11 @@ func main() {
 	defer app.CleanResources() // Clean up regardless of shutdown cause
 
 	zap.L().Info("Starting Fihub Backend", zap.String("version", app.Version), zap.String("build_date", app.BuildDate))
+
+	// Setup translations (messages.<lang>.yaml): failures are not fatal, texts fall back to their defaults
+	if err := i18n.Init(); err != nil {
+		zap.L().Warn("Translations unavailable", zap.Error(err))
+	}
 
 	// Setup api clients
 	initGrpcClients()
@@ -155,6 +163,8 @@ func initGrpcClients() {
 	brokerClient := brokerpb.NewBrokerServiceClient(brokerConn)
 	transactionClient := transactionpb.NewTransactionServiceClient(transactionConn)
 	syncClient := syncpb.NewSyncServiceClient(syncConn)
+	notificationClient := notificationpb.NewNotificationServiceClient(userConn)
+	auditClient := auditpb.NewAuditServiceClient(securityConn)
 
 	// Setup facades
 	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(publicSecurityClient))
@@ -168,5 +178,7 @@ func initGrpcClients() {
 		clients.WithBrokerClient(brokerClient),
 		clients.WithTransactionClient(transactionClient),
 		clients.WithSyncClient(syncClient),
+		clients.WithNotificationClient(notificationClient),
+		clients.WithAuditClient(auditClient),
 	))
 }

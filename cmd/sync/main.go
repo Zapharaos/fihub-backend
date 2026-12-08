@@ -12,6 +12,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -121,6 +122,7 @@ func workerConfig() worker.Config {
 // setupPostgresRepositories initializes the Postgres repositories for the microservice.
 func setupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgres(database.DB().Postgres().DB))
+	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // serverHealthStatusIsHealthy indicates whether the server is healthy.

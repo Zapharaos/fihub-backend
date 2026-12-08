@@ -1,17 +1,19 @@
 package main
 
 import (
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/service"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
+	"github.com/Zapharaos/fihub-backend/internal/audit"
 	"github.com/Zapharaos/fihub-backend/internal/database"
+	"github.com/Zapharaos/fihub-backend/internal/geoip"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
-	"github.com/Zapharaos/go-at"
-	"github.com/Zapharaos/lingo"
-	"github.com/spf13/viper"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
+	"github.com/Zapharaos/fihub-backend/internal/mail"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"go.uber.org/zap"
-	"golang.org/x/text/language"
 	"time"
 )
 
@@ -29,21 +31,16 @@ func main() {
 	defer app.RecoverPanic()   // Catch and log panics
 	defer app.CleanResources() // Clean up regardless of shutdown cause
 
-	// Setup Email
-	goat.SetSenderService(goat.NewSendgridService(
-		viper.GetString("SENDGRID_API_KEY"),
-		viper.GetString("SENDGRID_SENDER_NAME"),
-		viper.GetString("SENDGRID_SENDER_EMAIL"),
-	))
+	// Setup the GeoIP database (country of the sessions)
+	geoip.Init()
 
-	// Setup Translations
-	defaultLang := language.MustParse(viper.GetString("DEFAULT_LANGUAGE"))
-	translationService, err := lingo.NewI18n(defaultLang, "config/translations/", "active")
-	if err != nil {
+	// Setup Email (go-at, provider selected by EMAIL_PROVIDER)
+	mail.Init()
+
+	// Setup Translations (messages.<lang>.yaml, used by the emails)
+	if err := i18n.Init(); err != nil {
 		zap.L().Fatal("Failed to initialize translation service", zap.Error(err))
 	}
-	zap.L().Info("Initialized translation service")
-	lingo.SetLocalizerService(translationService)
 
 	// Setup gRPC microservice
 	serviceName := "AUTH"
@@ -62,10 +59,18 @@ func main() {
 
 	// Setup Database
 	app.InitRedis()
+	if app.InitPostgres() {
+		setupPostgresRepositories()
+	}
 
 	// Start databases health monitoring
 	database.StartHealthMonitoring("Redis", 30*time.Second, database.DB().Redis(), func() {
 		app.InitRedis()
+	})
+	database.StartHealthMonitoring("Postgres", 30*time.Second, database.DB().Postgres(), func() {
+		if app.InitPostgres() {
+			setupPostgresRepositories()
+		}
 	})
 
 	// Register gRPC health service
@@ -80,7 +85,14 @@ func main() {
 	s.GracefulStop() // Stop server cleanly
 }
 
+// setupPostgresRepositories initializes the Postgres repositories for the microservice.
+func setupPostgresRepositories() {
+	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
+	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
+	audit.ReplaceGlobals(audit.NewPostgresRepository(database.DB().Postgres().DB))
+}
+
 // serverHealthStatusIsHealthy indicates whether the server is healthy.
 func serverHealthStatusIsHealthy() bool {
-	return database.DB().Redis().IsHealthy()
+	return database.DB().Redis().IsHealthy() && database.DB().Postgres().IsHealthy()
 }

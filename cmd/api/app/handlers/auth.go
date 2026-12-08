@@ -3,13 +3,16 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/audit"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/authcookie"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.uber.org/zap"
 	"io"
+	"net"
 	"net/http"
 )
 
@@ -48,6 +51,9 @@ func GetToken(w http.ResponseWriter, r *http.Request) {
 	response, err := clients.C().Auth().GenerateToken(r.Context(), &authpb.GenerateTokenRequest{
 		Email:    creds.Email,
 		Password: creds.Password,
+		// Describes the session in the list of the devices
+		UserAgent: r.UserAgent(),
+		IpAddress: clientIP(r),
 	})
 	if err != nil {
 		zap.L().Warn("GetToken: failed", zap.Error(err))
@@ -65,11 +71,12 @@ func GetToken(w http.ResponseWriter, r *http.Request) {
 //	@Id				Logout
 //
 //	@Summary		Log out
-//	@Description	Clears the authentication cookie.
+//	@Description	Revokes the current session and clears the authentication cookie.
 //	@Tags			Auth
 //	@Success		204	"No Content"
 //	@Router			/api/v1/auth/logout [post]
 func Logout(w http.ResponseWriter, r *http.Request) {
+	audit.SetUser(r, logoutSession(r))
 	authcookie.Clear(w)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -286,6 +293,8 @@ func ResetForgottenPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	audit.SetUser(r, inputResetPassword.UserID.String())
+
 	// Completes request and updates the user password
 	_, err = clients.C().Auth().ResetForgottenPassword(r.Context(), &authpb.ResetForgottenPasswordRequest{
 		RequestId:    inputResetPassword.OtpRequestID.String(),
@@ -384,4 +393,16 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	render.OK(w, r)
+}
+
+// clientIP returns the client IP resolved by the router (trusted proxies only), else the TCP peer address
+func clientIP(r *http.Request) string {
+	if ip := chimw.GetClientIP(r.Context()); ip != "" {
+		return ip
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
