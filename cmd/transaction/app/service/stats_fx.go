@@ -85,8 +85,8 @@ func ConvertStatsRows(ctx context.Context, rows []models.TransactionStatsRow, ta
 		if feeCurrency == "" {
 			feeCurrency = row.Currency
 		}
-		switch {
-		case feeCurrency == row.Currency:
+		switch feeCurrency {
+		case row.Currency:
 			if row.Currency != target {
 				row.Fee = row.Fee.Mul(rate)
 			}
