@@ -42,6 +42,8 @@ const (
 	maxTopFlop     = 50
 	// cashKey is the key of the cash in the allocations and series
 	cashKey = "cash"
+	// noCountryKey is the country group of the assets without country (crypto-assets, unknown)
+	noCountryKey = "none"
 )
 
 // Group keys
@@ -51,6 +53,8 @@ const (
 	GroupAsset      = "asset"
 	GroupAssetClass = "asset_class"
 	GroupCurrency   = "currency"
+	// GroupCountry groups by the country of the assets (noCountryKey: crypto-assets and unknown, cashKey: cash)
+	GroupCountry = "country"
 )
 
 // Service implements portfoliopb.PortfolioServiceServer
@@ -521,7 +525,8 @@ func (s *Service) GetValueSeries(ctx context.Context, req *portfoliopb.GetValueS
 	if group == "" {
 		group = GroupTotal
 	}
-	if group != GroupTotal && group != GroupAccount && group != GroupAssetClass && group != GroupCurrency {
+	if group != GroupTotal && group != GroupAccount && group != GroupAssetClass && group != GroupCurrency &&
+		group != GroupCountry {
 		return response, invalid(ErrGroupInvalid)
 	}
 	from, err := parseDay(req.GetFrom())
@@ -620,6 +625,9 @@ func (s *Service) GetValueSeries(ctx context.Context, req *portfoliopb.GetValueS
 			if group == GroupAssetClass {
 				t := string(sc.asset(p.AssetID).Type)
 				acc.add(t, t, p.Date, p.MarketValueBase)
+			} else if group == GroupCountry {
+				c := countryKey(sc.asset(p.AssetID))
+				acc.add(c, c, p.Date, p.MarketValueBase)
 			} else {
 				acc.add(p.PriceCurrency, p.PriceCurrency, p.Date, p.MarketValueBase)
 			}
@@ -645,6 +653,18 @@ func (s *Service) GetValueSeries(ctx context.Context, req *portfoliopb.GetValueS
 	return response, nil
 }
 
+// countryKey returns the country group of an asset: its country, noCountryKey for the crypto-assets and the
+// assets without country, cashKey for a cash asset
+func countryKey(a portfolio.Asset) string {
+	switch {
+	case a.Type == models.AssetCash:
+		return cashKey
+	case a.Type == models.AssetCrypto || a.Country == "":
+		return noCountryKey
+	}
+	return a.Country
+}
+
 // cashCurrency returns the currency of the cash of an account snapshot (the base currency when it holds several)
 func cashCurrency(a portfolio.AccountSnapshot, base string) string {
 	if len(a.CashByCurrency) == 1 {
@@ -662,7 +682,8 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 	if group == "" {
 		group = GroupAsset
 	}
-	if group != GroupAsset && group != GroupAccount && group != GroupAssetClass && group != GroupCurrency {
+	if group != GroupAsset && group != GroupAccount && group != GroupAssetClass && group != GroupCurrency &&
+		group != GroupCountry {
 		return response, invalid(ErrGroupInvalid)
 	}
 	day, err := parseDay(req.GetDate())
@@ -705,6 +726,9 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 			case GroupAssetClass:
 				t := string(sc.asset(p.AssetID).Type)
 				acc.add(t, t, date, p.MarketValueBase)
+			case GroupCountry:
+				c := countryKey(sc.asset(p.AssetID))
+				acc.add(c, c, date, p.MarketValueBase)
 			default:
 				acc.add(p.PriceCurrency, p.PriceCurrency, date, p.MarketValueBase)
 			}

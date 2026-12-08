@@ -112,7 +112,7 @@ type PortfolioSeries struct {
 // PortfolioValueSeries are the value series of a period
 type PortfolioValueSeries struct {
 	BaseCurrency string            `json:"base_currency"`
-	GroupBy      string            `json:"group_by" enums:"total,account,asset_class,currency"`
+	GroupBy      string            `json:"group_by" enums:"total,account,asset_class,currency,country"`
 	Granularity  string            `json:"granularity" enums:"day,week,month"`
 	From         string            `json:"from"`
 	To           string            `json:"to"`
@@ -131,7 +131,7 @@ type PortfolioAllocationItem struct {
 type PortfolioAllocation struct {
 	Date         string                    `json:"date"`
 	BaseCurrency string                    `json:"base_currency"`
-	GroupBy      string                    `json:"group_by" enums:"asset,account,asset_class,currency"`
+	GroupBy      string                    `json:"group_by" enums:"asset,account,asset_class,currency,country"`
 	Total        string                    `json:"total"`
 	Items        []PortfolioAllocationItem `json:"items"`
 }
@@ -159,7 +159,7 @@ type PortfolioBenchmark struct {
 
 // PortfolioPerformance is the performance over a period
 type PortfolioPerformance struct {
-	Period       string `json:"period" enums:"1M,3M,YTD,1Y,3Y,ALL,CUSTOM"`
+	Period       string `json:"period" enums:"1D,7D,1M,3M,YTD,1Y,3Y,ALL,CUSTOM"`
 	From         string `json:"from"`
 	To           string `json:"to"`
 	BaseCurrency string `json:"base_currency"`

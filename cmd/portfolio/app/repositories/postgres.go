@@ -66,10 +66,12 @@ type assetRow struct {
 	Name          string           `db:"name"`
 	Type          models.AssetType `db:"type"`
 	QuoteCurrency string           `db:"quote_currency"`
+	Country       string           `db:"country"`
 }
 
 func (a assetRow) asset() portfolio.Asset {
-	return portfolio.Asset{ID: a.ID, Symbol: a.Symbol, Name: a.Name, Type: a.Type, QuoteCurrency: a.QuoteCurrency}
+	return portfolio.Asset{ID: a.ID, Symbol: a.Symbol, Name: a.Name, Type: a.Type, QuoteCurrency: a.QuoteCurrency,
+		Country: a.Country}
 }
 
 type txRow struct {
@@ -86,7 +88,8 @@ type txRow struct {
 	FeeCurrency string                 `db:"fee_currency"`
 }
 
-const assetColumns = `a.id, a.symbol, a.name, a.type, COALESCE(a.quote_currency, '') AS quote_currency`
+const assetColumns = `a.id, a.symbol, a.name, a.type, COALESCE(a.quote_currency, '') AS quote_currency,
+	COALESCE(a.country, '') AS country`
 
 // Catalog implements Repository
 func (r *Postgres) Catalog(ctx context.Context, userID uuid.UUID) (Inputs, error) {

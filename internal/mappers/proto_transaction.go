@@ -289,6 +289,7 @@ func AssetToProto(a models.Asset) *transactionpb.Asset {
 		PriceSourceId: a.PriceSourceID,
 		LastPriceDate: DateToProto(a.LastPriceDate),
 		LogoUrl:       a.LogoURL,
+		Country:       a.Country,
 		CreatedAt:     timestamppb.New(a.CreatedAt),
 		UpdatedAt:     timestamppb.New(a.UpdatedAt),
 	}
@@ -308,6 +309,7 @@ func AssetFromProto(a *transactionpb.Asset) models.Asset {
 		PriceSourceID: a.PriceSourceId,
 		LastPriceDate: DateFromProto(a.LastPriceDate),
 		LogoURL:       a.LogoUrl,
+		Country:       a.Country,
 		CreatedAt:     timeFromProto(a.GetCreatedAt()),
 		UpdatedAt:     timeFromProto(a.GetUpdatedAt()),
 	}
@@ -343,6 +345,7 @@ func AssetInputToProto(a models.AssetInput) *transactionpb.AssetInput {
 		PriceSource:   string(a.PriceSource),
 		PriceSourceId: a.PriceSourceID,
 		LogoUrl:       a.LogoURL,
+		Country:       a.Country,
 	}
 }
 
@@ -358,5 +361,6 @@ func AssetInputFromProto(a *transactionpb.AssetInput) models.AssetInput {
 		PriceSource:   models.PriceSource(a.GetPriceSource()),
 		PriceSourceID: a.PriceSourceId,
 		LogoURL:       a.LogoUrl,
+		Country:       a.Country,
 	}
 }

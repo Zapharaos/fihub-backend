@@ -174,7 +174,7 @@ func GetPortfolioAssetPosition(w http.ResponseWriter, r *http.Request) {
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable): their accounts, intersected with account_id" collectionFormat(multi)
 // @Param 			from 		query 	string 		false 	"first day (YYYY-MM-DD, default: the first snapshot)"
 // @Param 			to 			query 	string 		false 	"last day (YYYY-MM-DD, default: the last snapshot)"
-// @Param 			group_by 	query 	string 		false 	"total (default), account, asset_class, currency" Enums(total, account, asset_class, currency)
+// @Param 			group_by 	query 	string 		false 	"total (default), account, asset_class, currency, country" Enums(total, account, asset_class, currency, country)
 // @Param 			granularity query 	string 		false 	"day (default), week, month" Enums(day, week, month)
 // @Security 		Bearer
 // @Success 		200 {object} 	models.PortfolioValueSeries 	"series"
@@ -211,7 +211,7 @@ func GetPortfolioSeries(w http.ResponseWriter, r *http.Request) {
 // @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable): their accounts, intersected with account_id" collectionFormat(multi)
 // @Param 			date 		query 	string 		false 	"day (YYYY-MM-DD)"
-// @Param 			group_by 	query 	string 		false 	"asset (default), account, asset_class, currency" Enums(asset, account, asset_class, currency)
+// @Param 			group_by 	query 	string 		false 	"asset (default), account, asset_class, currency, country" Enums(asset, account, asset_class, currency, country)
 // @Security 		Bearer
 // @Success 		200 {object} 	models.PortfolioAllocation 	"allocation"
 // @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (date-invalid, group-by-invalid, account-invalid)"
@@ -247,7 +247,7 @@ func GetPortfolioAllocation(w http.ResponseWriter, r *http.Request) {
 // @Produce 		json
 // @Param 			account_id 			query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable): their accounts, intersected with account_id" collectionFormat(multi)
-// @Param 			period 				query 	string 		false 	"1M, 3M, YTD, 1Y, 3Y, ALL (default), CUSTOM" Enums(1M, 3M, YTD, 1Y, 3Y, ALL, CUSTOM)
+// @Param 			period 				query 	string 		false 	"1D, 7D, 1M, 3M, YTD, 1Y, 3Y, ALL (default), CUSTOM" Enums(1D, 7D, 1M, 3M, YTD, 1Y, 3Y, ALL, CUSTOM)
 // @Param 			from 				query 	string 		false 	"CUSTOM: first day (YYYY-MM-DD)"
 // @Param 			to 					query 	string 		false 	"CUSTOM: last day (YYYY-MM-DD)"
 // @Param 			benchmark_asset_id 	query 	string 		false 	"benchmark asset ID (e.g. an MSCI World ETF, BTC)"
@@ -287,7 +287,7 @@ func GetPortfolioPerformance(w http.ResponseWriter, r *http.Request) {
 // @Produce 		json
 // @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable): their accounts, intersected with account_id" collectionFormat(multi)
-// @Param 			period 		query 	string 		false 	"1M, 3M, YTD, 1Y, 3Y, ALL (default), CUSTOM" Enums(1M, 3M, YTD, 1Y, 3Y, ALL, CUSTOM)
+// @Param 			period 		query 	string 		false 	"1D, 7D, 1M, 3M, YTD, 1Y, 3Y, ALL (default), CUSTOM" Enums(1D, 7D, 1M, 3M, YTD, 1Y, 3Y, ALL, CUSTOM)
 // @Param 			from 		query 	string 		false 	"CUSTOM: first day (YYYY-MM-DD)"
 // @Param 			to 			query 	string 		false 	"CUSTOM: last day (YYYY-MM-DD)"
 // @Param 			limit 		query 	int 		false 	"positions per list (default 5, max 50)"

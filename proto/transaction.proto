@@ -277,6 +277,8 @@ message Asset {
   // Day of the last known close (YYYY-MM-DD)
   optional string last_price_date = 12;
   optional string logo_url = 13;
+  // ISO 3166-1 alpha-2 country (issuer of a stock, domicile of a fund)
+  optional string country = 14;
 }
 
 // AssetInput carries the writable fields of an asset
@@ -291,6 +293,8 @@ message AssetInput {
   optional string price_source_id = 8;
   // Update: absent keeps the logo, empty clears it
   optional string logo_url = 9;
+  // Update: absent keeps the country, empty clears it
+  optional string country = 10;
 }
 
 message CreateAssetRequest {

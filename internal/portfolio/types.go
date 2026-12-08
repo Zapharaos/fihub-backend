@@ -57,6 +57,8 @@ type Asset struct {
 	Name          string
 	Type          models.AssetType
 	QuoteCurrency string
+	// Country is the ISO 3166-1 alpha-2 country of the asset ("" when unknown or not applicable)
+	Country string
 }
 
 // isCashLike indicates whether the asset of a transaction stands for the cash of the operation (a currency)

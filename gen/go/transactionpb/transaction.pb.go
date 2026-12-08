@@ -1871,6 +1871,8 @@ type Asset struct {
 	// Day of the last known close (YYYY-MM-DD)
 	LastPriceDate *string `protobuf:"bytes,12,opt,name=last_price_date,json=lastPriceDate,proto3,oneof" json:"last_price_date,omitempty"`
 	LogoUrl       *string `protobuf:"bytes,13,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
+	// ISO 3166-1 alpha-2 country (issuer of a stock, domicile of a fund)
+	Country       *string `protobuf:"bytes,14,opt,name=country,proto3,oneof" json:"country,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1996,6 +1998,13 @@ func (x *Asset) GetLogoUrl() string {
 	return ""
 }
 
+func (x *Asset) GetCountry() string {
+	if x != nil && x.Country != nil {
+		return *x.Country
+	}
+	return ""
+}
+
 // AssetInput carries the writable fields of an asset
 type AssetInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2008,7 +2017,9 @@ type AssetInput struct {
 	PriceSource   string                 `protobuf:"bytes,7,opt,name=price_source,json=priceSource,proto3" json:"price_source,omitempty"`
 	PriceSourceId *string                `protobuf:"bytes,8,opt,name=price_source_id,json=priceSourceId,proto3,oneof" json:"price_source_id,omitempty"`
 	// Update: absent keeps the logo, empty clears it
-	LogoUrl       *string `protobuf:"bytes,9,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
+	LogoUrl *string `protobuf:"bytes,9,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
+	// Update: absent keeps the country, empty clears it
+	Country       *string `protobuf:"bytes,10,opt,name=country,proto3,oneof" json:"country,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2102,6 +2113,13 @@ func (x *AssetInput) GetPriceSourceId() string {
 func (x *AssetInput) GetLogoUrl() string {
 	if x != nil && x.LogoUrl != nil {
 		return *x.LogoUrl
+	}
+	return ""
+}
+
+func (x *AssetInput) GetCountry() string {
+	if x != nil && x.Country != nil {
+		return *x.Country
 	}
 	return ""
 }
@@ -4451,7 +4469,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x0eAccountSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\"\xae\x04\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\"\xd9\x04\n" +
 	"\x05Asset\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06symbol\x18\x02 \x01(\tR\x06symbol\x12\x12\n" +
@@ -4468,13 +4486,16 @@ const file_transaction_proto_rawDesc = "" +
 	" \x01(\tR\vpriceSource\x12+\n" +
 	"\x0fprice_source_id\x18\v \x01(\tH\x03R\rpriceSourceId\x88\x01\x01\x12+\n" +
 	"\x0flast_price_date\x18\f \x01(\tH\x04R\rlastPriceDate\x88\x01\x01\x12\x1e\n" +
-	"\blogo_url\x18\r \x01(\tH\x05R\alogoUrl\x88\x01\x01B\a\n" +
+	"\blogo_url\x18\r \x01(\tH\x05R\alogoUrl\x88\x01\x01\x12\x1d\n" +
+	"\acountry\x18\x0e \x01(\tH\x06R\acountry\x88\x01\x01B\a\n" +
 	"\x05_isinB\x11\n" +
 	"\x0f_quote_currencyB\v\n" +
 	"\t_exchangeB\x12\n" +
 	"\x10_price_source_idB\x12\n" +
 	"\x10_last_price_dateB\v\n" +
-	"\t_logo_url\"\xec\x02\n" +
+	"\t_logo_urlB\n" +
+	"\n" +
+	"\b_country\"\x97\x03\n" +
 	"\n" +
 	"AssetInput\x12\x16\n" +
 	"\x06symbol\x18\x01 \x01(\tR\x06symbol\x12\x12\n" +
@@ -4485,12 +4506,16 @@ const file_transaction_proto_rawDesc = "" +
 	"\bexchange\x18\x06 \x01(\tH\x02R\bexchange\x88\x01\x01\x12!\n" +
 	"\fprice_source\x18\a \x01(\tR\vpriceSource\x12+\n" +
 	"\x0fprice_source_id\x18\b \x01(\tH\x03R\rpriceSourceId\x88\x01\x01\x12\x1e\n" +
-	"\blogo_url\x18\t \x01(\tH\x04R\alogoUrl\x88\x01\x01B\a\n" +
+	"\blogo_url\x18\t \x01(\tH\x04R\alogoUrl\x88\x01\x01\x12\x1d\n" +
+	"\acountry\x18\n" +
+	" \x01(\tH\x05R\acountry\x88\x01\x01B\a\n" +
 	"\x05_isinB\x11\n" +
 	"\x0f_quote_currencyB\v\n" +
 	"\t_exchangeB\x12\n" +
 	"\x10_price_source_idB\v\n" +
-	"\t_logo_url\"C\n" +
+	"\t_logo_urlB\n" +
+	"\n" +
+	"\b_country\"C\n" +
 	"\x12CreateAssetRequest\x12-\n" +
 	"\x05input\x18\x01 \x01(\v2\x17.transaction.AssetInputR\x05input\"?\n" +
 	"\x13CreateAssetResponse\x12(\n" +

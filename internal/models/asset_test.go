@@ -99,3 +99,27 @@ func TestAssetLogoURL(t *testing.T) {
 	_, err = input.IsValid()
 	assert.ErrorIs(t, err, ErrAssetLogoInvalid)
 }
+
+func TestCountryFromISIN(t *testing.T) {
+	assert.Equal(t, strPtr("FR"), CountryFromISIN(AssetStock, strPtr("FR0000120271")))
+	assert.Equal(t, strPtr("US"), CountryFromISIN(AssetStock, strPtr("US0378331005")))
+	assert.Nil(t, CountryFromISIN(AssetETF, strPtr("IE00B4L5Y983")))
+	assert.Nil(t, CountryFromISIN(AssetStock, strPtr("XS1234567890")))
+	assert.Nil(t, CountryFromISIN(AssetStock, nil))
+	assert.Nil(t, CountryFromISIN(AssetStock, strPtr("nope")))
+}
+
+func TestAssetInputCountry(t *testing.T) {
+	a := AssetInput{Symbol: "AI", Name: "Air Liquide", Type: AssetStock, Country: strPtr(" fr ")}
+	a.Normalize()
+	assert.Equal(t, "FR", *a.Country)
+	ok, err := a.IsValid()
+	assert.True(t, ok)
+	assert.NoError(t, err)
+	a.Country = strPtr("FRA")
+	_, err = a.IsValid()
+	assert.ErrorIs(t, err, ErrAssetCountryInvalid)
+	a.Country = strPtr("")
+	_, err = a.IsValid()
+	assert.NoError(t, err)
+}

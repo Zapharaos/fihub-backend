@@ -62,8 +62,12 @@ func FindOrCreateAsset(tx *sqlx.Tx, symbol string, isin, name *string, assetType
 	if isin != nil && len(*isin) == 12 {
 		validISIN = isin
 	}
-	err = tx.Get(&id, `INSERT INTO assets (symbol, name, type, isin) VALUES ($1, $2, $3, $4)
-		ON CONFLICT DO NOTHING RETURNING id`, symbol, Truncate(assetName, AssetMaxNameLength), assetType, validISIN)
+	var country *string
+	if validISIN != nil {
+		country = models.CountryFromISIN(assetType, validISIN)
+	}
+	err = tx.Get(&id, `INSERT INTO assets (symbol, name, type, isin, country) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT DO NOTHING RETURNING id`, symbol, Truncate(assetName, AssetMaxNameLength), assetType, validISIN, country)
 	if errors.Is(err, sql.ErrNoRows) {
 		// created concurrently: resolve again
 		id, found, err = ResolveAsset(tx, symbol, validISIN)

@@ -76,8 +76,35 @@ var (
 	// ErrAssetLogoInvalid: the logo is not an https URL of at most AssetLogoURLMaxLength characters
 	ErrAssetLogoInvalid = errors.New("asset-logo-invalid")
 
-	isinRegex = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{9}[0-9]$`)
+	// ErrAssetCountryInvalid: the country is not an ISO 3166-1 alpha-2 code
+	ErrAssetCountryInvalid = errors.New("asset-country-invalid")
+
+	isinRegex    = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{9}[0-9]$`)
+	countryRegex = regexp.MustCompile(`^[A-Z]{2}$`)
+
+	// isinInternationalPrefixes are ISIN prefixes which do not name a country (Euroclear/Clearstream, EU...)
+	isinInternationalPrefixes = map[string]bool{"XS": true, "EU": true, "XA": true, "XB": true, "XC": true,
+		"XD": true, "QS": true, "QT": true}
 )
+
+// CountryFromISIN returns the country of a stock from the prefix of its ISIN (the country of the issuer).
+// Only a stock is derived: the ISIN prefix of an ETF or fund is its domicile, not its exposure. Returns nil for
+// the other types, a missing ISIN or an international prefix.
+func CountryFromISIN(t AssetType, isin *string) *string {
+	if t != AssetStock || isin == nil || !isinRegex.MatchString(*isin) {
+		return nil
+	}
+	prefix := (*isin)[:2]
+	if isinInternationalPrefixes[prefix] {
+		return nil
+	}
+	return &prefix
+}
+
+// IsValidCountry checks if a value is an ISO 3166-1 alpha-2 code (two upper-case letters)
+func IsValidCountry(value string) bool {
+	return countryRegex.MatchString(value)
+}
 
 // Asset represents a financial asset (crypto, stock, etf...)
 type Asset struct {
@@ -97,7 +124,10 @@ type Asset struct {
 	// LastPriceDate is the day of the last known close
 	LastPriceDate *time.Time `json:"last_price_date" db:"last_price_date" swaggertype:"string" format:"date"`
 	// LogoURL is the logo of the asset (null: the UI shows the initials)
-	LogoURL   *string   `json:"logo_url" db:"logo_url" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
+	LogoURL *string `json:"logo_url" db:"logo_url" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
+	// Country is the ISO 3166-1 alpha-2 country of the issuer (stocks) or the domicile (funds, set by an
+	// administrator); null for the crypto-assets and when unknown
+	Country   *string   `json:"country" db:"country" example:"FR"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
@@ -117,6 +147,9 @@ type AssetInput struct {
 	// LogoURL (https URL, max 500 characters). On update: absent keeps the logo, an empty string clears it.
 	// On creation, only a CoinGecko image is accepted (the administrators set the other logos).
 	LogoURL *string `json:"logo_url,omitempty" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
+	// Country (ISO 3166-1 alpha-2). On update: absent keeps the country, an empty string clears it.
+	// On creation, absent: derived from the ISIN prefix for a stock (see CountryFromISIN).
+	Country *string `json:"country,omitempty" example:"FR"`
 }
 
 // AssetFilter holds the list parameters for assets
@@ -172,6 +205,10 @@ func (a *AssetInput) Normalize() {
 		logo := strings.TrimSpace(*a.LogoURL)
 		a.LogoURL = &logo
 	}
+	if a.Country != nil {
+		country := strings.ToUpper(strings.TrimSpace(*a.Country))
+		a.Country = &country
+	}
 }
 
 // trimOptional trims an optional string (an empty string becomes nil)
@@ -206,6 +243,9 @@ func (a *AssetInput) IsValid() (bool, error) {
 	}
 	if a.LogoURL != nil && *a.LogoURL != "" && !IsValidLogoURL(*a.LogoURL) {
 		return false, ErrAssetLogoInvalid
+	}
+	if a.Country != nil && *a.Country != "" && !IsValidCountry(*a.Country) {
+		return false, ErrAssetCountryInvalid
 	}
 	return a.isPriceMappingValid()
 }

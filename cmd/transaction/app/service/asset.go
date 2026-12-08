@@ -50,6 +50,11 @@ func (s *Service) CreateAsset(ctx context.Context, req *transactionpb.CreateAsse
 		return &transactionpb.CreateAssetResponse{}, status.Error(codes.InvalidArgument, models.ErrAssetLogoInvalid.Error())
 	}
 
+	// A stock without country receives the country of its ISIN prefix (the issuer; Yahoo search data has none)
+	if input.Country == nil || *input.Country == "" {
+		input.Country = models.CountryFromISIN(input.Type, input.ISIN)
+	}
+
 	assetID, err := repositories.A().Create(input)
 	if errors.Is(err, models.ErrAssetExists) {
 		// An existing asset without price mapping receives the mapping of the chosen candidate

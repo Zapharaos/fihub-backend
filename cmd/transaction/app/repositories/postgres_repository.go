@@ -16,7 +16,7 @@ const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.account_id, t.
        t.source, t.external_id, t.notes, t.created_at, t.updated_at, t.import_id, t.sync_run_id, i.filename AS import_filename,
        b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled",
        a.id AS "asset.id", a.symbol AS "asset.symbol", a.name AS "asset.name", a.type AS "asset.type",
-       a.isin AS "asset.isin", a.logo_url AS "asset.logo_url", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at",
+       a.isin AS "asset.isin", a.logo_url AS "asset.logo_url", a.country AS "asset.country", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at",
        ac.id AS "account.id", ac.name AS "account.name", ac.type AS "account.type"
 FROM transactions AS t
 JOIN brokers AS b ON t.broker_id = b.id

@@ -46,7 +46,7 @@ func setup(t *testing.T) (*repositories.Memory, *Service, *worker.Engine) {
 	repo.Data[user] = repositories.Inputs{
 		Accounts: []portfolio.Account{{ID: cto, Name: "CTO", Type: models.AccountTypeCTO},
 			{ID: wallet, Name: "Wallet", Type: models.AccountTypeWallet}},
-		Assets: []portfolio.Asset{{ID: etf, Symbol: "CW8", Name: "MSCI World", Type: models.AssetETF, QuoteCurrency: "EUR"},
+		Assets: []portfolio.Asset{{ID: etf, Symbol: "CW8", Name: "MSCI World", Type: models.AssetETF, QuoteCurrency: "EUR", Country: "IE"},
 			{ID: bitcoin, Symbol: "BTC", Name: "Bitcoin", Type: models.AssetCrypto, QuoteCurrency: "EUR"}},
 		Txs: []portfolio.Tx{
 			tx(1, cto, etf, models.BUY, "10", "1000"),
@@ -268,6 +268,13 @@ func TestGetAllocation(t *testing.T) {
 	r, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "account"})
 	require.NoError(t, err)
 	assert.Len(t, r.GetItems(), 2)
+
+	r, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "country"})
+	require.NoError(t, err)
+	require.Len(t, r.GetItems(), 2)
+	assert.Equal(t, "none", r.GetItems()[0].GetKey())
+	assert.Equal(t, "IE", r.GetItems()[1].GetKey())
+	assert.Equal(t, "2.34", r.GetItems()[1].GetWeight())
 
 	_, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "total"})
 	assertCode(t, err, codes.InvalidArgument, "group-by-invalid")

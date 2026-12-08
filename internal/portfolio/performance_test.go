@@ -137,6 +137,9 @@ func TestPeriodRange(t *testing.T) {
 		assert.Equal(t, base, b.Format(DateLayout), period)
 		assert.Equal(t, end, e.Format(DateLayout), period)
 	}
+	check("1D", "2026-03-14", "2026-03-15", nil, nil)
+	check("7d", "2026-03-08", "2026-03-15", nil, nil)
+	check("1W", "2026-03-08", "2026-03-15", nil, nil)
 	check("1M", "2026-02-15", "2026-03-15", nil, nil)
 	check("3m", "2025-12-15", "2026-03-15", nil, nil)
 	check("YTD", "2025-12-31", "2026-03-15", nil, nil)

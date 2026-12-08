@@ -222,6 +222,8 @@ func SimulateBenchmark(points []Point, prices []decimal.Decimal) Benchmark {
 
 // Periods
 const (
+	Period1D     = "1D"
+	Period7D     = "7D"
 	Period1M     = "1M"
 	Period3M     = "3M"
 	PeriodYTD    = "YTD"
@@ -236,7 +238,7 @@ var ErrPeriodInvalid = errors.New("period-invalid")
 
 // PeriodRange returns the base day (its end of day value is the starting value) and the last day of a period.
 // The flows of the period are those of the days after the base, up to the end.
-//   - 1M, 3M, 1Y, 3Y: base = end − duration; YTD: base = 31 December of the previous year;
+//   - 1D, 7D (alias 1W), 1M, 3M, 1Y, 3Y: base = end − duration; YTD: base = 31 December of the previous year;
 //   - ALL: base = the day before the inception (value 0);
 //   - CUSTOM: base = from − 1 day, end = to (default: today).
 //
@@ -252,6 +254,10 @@ func PeriodRange(period string, from, to *time.Time, inception, today time.Time)
 	}
 	var base time.Time
 	switch strings.ToUpper(period) {
+	case Period1D:
+		base = end.AddDate(0, 0, -1)
+	case Period7D, "1W":
+		base = end.AddDate(0, 0, -7)
 	case Period1M:
 		base = end.AddDate(0, -1, 0)
 	case Period3M:
