@@ -1,0 +1,118 @@
+### DO NOT COMMIT ANY ENVIRONMENT CHANGE ON THIS FILE
+### If you need to use another environment, edit this file localy, and do not propagate the changes.
+
+# Specify the application environment
+# Possible values: "production", "development"
+# Default value: "production"
+APP_ENV = "production"
+
+# Specify the logging level
+# Possible values: "debug", "info", "warn", "error"
+# Default value: "debug"
+LOGGER_LEVEL = "debug"
+
+# Specify the port for the Sync microservice
+# This port is used to run the gRPC SyncService (automatic synchronization of the accounts)
+# Default value: "50007"
+SYNC_MICROSERVICE_PORT = "50007"
+
+# Specify the PostgreSQL username
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_USER = "postgres"
+
+# Specify the PostgreSQL password
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_PASSWORD = "postgres"
+
+# Specify the PostgreSQL host
+# Use "postgres" when running through Docker, "localhost" otherwise
+# Default value: "postgres"
+POSTGRES_HOST = "postgres"
+
+# Specify the PostgreSQL database name
+# The name of the database to connect to
+# Default value: "fihub"
+POSTGRES_DB = "fihub"
+
+# Specify the PostgreSQL port
+# The port on which the PostgreSQL server is running
+# Default value: "5432"
+POSTGRES_PORT = "5432"
+
+# Specify the maximum number of open connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_OPEN_CONNS = "30"
+
+# Specify the maximum number of idle connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_IDLE_CONNS = "30"
+
+# Specify the maximum idle time for connections in the PostgreSQL connection pool
+# Expressed as a Golang duration
+# Default value: "15m"
+POSTGRES_MAX_IDLE_TIME = "15m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""
+
+# Master key encrypting the account credentials (AES-256-GCM envelope encryption): 32 bytes, base64 encoded
+# (e.g. `openssl rand -base64 32`). REQUIRED in production (the service refuses to start without it):
+# provide it through the FIHUB_ENCRYPTION_KEY environment variable (.env), never commit it.
+# Outside production, a fixed development key is used when empty (with a warning).
+ENCRYPTION_KEY = ""
+
+# Version of ENCRYPTION_KEY, stored with every secret (increase it when rotating the key)
+# Default value: "1"
+ENCRYPTION_KEY_VERSION = "1"
+
+# Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
+# Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
+ENCRYPTION_PREVIOUS_KEYS = ""
+
+# Number of synchronization runs executed concurrently
+# Default value: "2"
+SYNC_WORKERS = "2"
+
+# Delay after a successful synchronization before an automatic one (accounts with auto_sync), Golang duration
+# Default value: "6h"
+SYNC_INTERVAL = "6h"
+
+# Period of the scheduler enqueuing the automatic synchronizations, Golang duration
+# Default value: "1m"
+SYNC_SCHEDULER_PERIOD = "1m"
+
+# Delay between two polls of the job queue when it is empty, Golang duration
+# Default value: "5s"
+SYNC_POLL_INTERVAL = "5s"
+
+# Maximum duration of a synchronization run, Golang duration
+# Default value: "1h"
+SYNC_RUN_TIMEOUT = "1h"
+
+# Overlap subtracted from the last success date when fetching (late provider records, deduplicated), Golang duration
+# Default value: "24h"
+SYNC_OVERLAP = "24h"
+
+# Binance API base URL
+# Default value: "https://api.binance.com"
+BINANCE_BASE_URL = "https://api.binance.com"
+
+# Start of the Binance history read by the first synchronization of an account (YYYY-MM-DD)
+# Default value: "2017-07-01"
+BINANCE_HISTORY_START = "2017-07-01"
+
+# Esplora API base URL (bitcoin wallets), e.g. "https://blockstream.info/api"
+# Default value: "https://mempool.space/api"
+ESPLORA_BASE_URL = "https://mempool.space/api"
+
+# Etherscan API v2 base URL (EVM wallets)
+# Default value: "https://api.etherscan.io/v2/api"
+ETHERSCAN_BASE_URL = "https://api.etherscan.io/v2/api"
+
+# Etherscan API key (one key for every chain). The ethereum provider is unavailable when empty.
+# Provide it through the FIHUB_ETHERSCAN_API_KEY environment variable (.env), never commit it
+ETHERSCAN_API_KEY = ""

@@ -18,7 +18,7 @@ func AccountToProto(a models.Account) *transactionpb.Account {
 		imageID := a.Broker.ImageID.UUID.String()
 		broker.ImageId = &imageID
 	}
-	return &transactionpb.Account{
+	result := &transactionpb.Account{
 		Id:                a.ID.String(),
 		UserId:            a.UserID.String(),
 		BrokerId:          a.BrokerID.String(),
@@ -32,7 +32,14 @@ func AccountToProto(a models.Account) *transactionpb.Account {
 		TransactionsCount: a.TransactionsCount,
 		CreatedAt:         timestamppb.New(a.CreatedAt),
 		UpdatedAt:         timestamppb.New(a.UpdatedAt),
+		SyncProvider:      a.SyncProvider,
+		AutoSync:          a.AutoSync,
+		LastSyncStatus:    a.LastSyncStatus,
 	}
+	if a.LastSyncAt != nil {
+		result.LastSyncAt = timestamppb.New(*a.LastSyncAt)
+	}
+	return result
 }
 
 // AccountFromProto converts a transactionpb.Account to a models.Account
@@ -50,6 +57,13 @@ func AccountFromProto(a *transactionpb.Account) models.Account {
 		TransactionsCount: a.GetTransactionsCount(),
 		CreatedAt:         timeFromProto(a.GetCreatedAt()),
 		UpdatedAt:         timeFromProto(a.GetUpdatedAt()),
+		SyncProvider:      a.SyncProvider,
+		AutoSync:          a.GetAutoSync(),
+		LastSyncStatus:    a.LastSyncStatus,
+	}
+	if a.GetLastSyncAt() != nil {
+		lastSyncAt := a.GetLastSyncAt().AsTime().UTC()
+		result.LastSyncAt = &lastSyncAt
 	}
 	if b := a.GetBroker(); b != nil {
 		result.Broker = models.Broker{ID: parseUUIDOrNil(b.GetId()), Name: b.GetName(), Disabled: b.GetDisabled()}

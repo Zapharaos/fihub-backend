@@ -141,6 +141,21 @@ TRANSACTION_MICROSERVICE_PORT = "50006"
 # Default value: "transaction"
 TRANSACTION_MICROSERVICE_HOST = "transaction"
 
+# Specify the port for the Sync microservice
+# This port is used to communicate with the gRPC SyncService
+# Default value: "50007"
+SYNC_MICROSERVICE_PORT = "50007"
+
+# Specify the host for the Sync microservice
+# Use "sync" when running through Docker, "localhost" otherwise
+# Default value: "sync"
+SYNC_MICROSERVICE_HOST = "sync"
+
+# Rate limit of the synchronization runs and tests (POST /account/{id}/sync/run and /sync/test), per user
+# Default value: "6" requests per "1m"
+SYNC_RATE_LIMIT = "6"
+SYNC_RATE_WINDOW = "1m"
+
 # Specify the PostgreSQL username
 # Used to authenticate with the PostgreSQL database
 # Default value: "postgres"

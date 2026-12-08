@@ -7,6 +7,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
+	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 )
@@ -19,6 +20,7 @@ type Clients struct {
 	broker       brokerpb.BrokerServiceClient
 	transaction  transactionpb.TransactionServiceClient
 	notification notificationpb.NotificationServiceClient
+	sync         syncpb.SyncServiceClient
 	audit        auditpb.AuditServiceClient
 }
 
@@ -46,6 +48,10 @@ func WithBrokerClient(broker brokerpb.BrokerServiceClient) ClientOption {
 
 func WithTransactionClient(transaction transactionpb.TransactionServiceClient) ClientOption {
 	return func(c *Clients) { c.transaction = transaction }
+}
+
+func WithSyncClient(sync syncpb.SyncServiceClient) ClientOption {
+	return func(c *Clients) { c.sync = sync }
 }
 
 func WithNotificationClient(notification notificationpb.NotificationServiceClient) ClientOption {
@@ -82,6 +88,10 @@ func (c Clients) Broker() brokerpb.BrokerServiceClient {
 
 func (c Clients) Transaction() transactionpb.TransactionServiceClient {
 	return c.transaction
+}
+
+func (c Clients) Sync() syncpb.SyncServiceClient {
+	return c.sync
 }
 
 func (c Clients) Notification() notificationpb.NotificationServiceClient {

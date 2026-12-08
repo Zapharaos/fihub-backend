@@ -2,10 +2,10 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
+	"github.com/Zapharaos/fihub-backend/internal/credentials"
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
@@ -134,13 +134,6 @@ func (s *Service) ListAccounts(ctx context.Context, req *transactionpb.ListAccou
 	return &transactionpb.ListAccountsResponse{Accounts: mappers.AccountsToProto(accounts)}, nil
 }
 
-// credentialsPayload is the encrypted content of api key credentials
-type credentialsPayload struct {
-	APIKey     string `json:"api_key"`
-	APISecret  string `json:"api_secret"`
-	Passphrase string `json:"passphrase,omitempty"`
-}
-
 // SetAccountCredentials implements the SetAccountCredentials RPC method.
 // The secrets are encrypted (envelope encryption bound to the account id) and never logged nor returned.
 func (s *Service) SetAccountCredentials(ctx context.Context, req *transactionpb.SetAccountCredentialsRequest) (*transactionpb.AccountCredentialsResponse, error) {
@@ -157,19 +150,7 @@ func (s *Service) SetAccountCredentials(ctx context.Context, req *transactionpb.
 		return &transactionpb.AccountCredentialsResponse{}, err
 	}
 
-	keyring := crypto.K()
-	if keyring == nil {
-		zap.L().Error("Encryption keyring is not configured")
-		return &transactionpb.AccountCredentialsResponse{}, status.Error(codes.Internal, "Failed to store credentials")
-	}
-	plaintext, err := json.Marshal(credentialsPayload{APIKey: input.APIKey, APISecret: input.APISecret, Passphrase: input.Passphrase})
-	if err != nil {
-		return &transactionpb.AccountCredentialsResponse{}, status.Error(codes.Internal, "Failed to store credentials")
-	}
-	env, err := keyring.Encrypt(plaintext, []byte(accountID.String()))
-	for i := range plaintext {
-		plaintext[i] = 0
-	}
+	env, err := credentials.Seal(accountID, input)
 	if err != nil {
 		zap.L().Error("Encrypt credentials", zap.String("account_id", accountID.String()))
 		return &transactionpb.AccountCredentialsResponse{}, status.Error(codes.Internal, "Failed to store credentials")
@@ -237,27 +218,11 @@ func (s *Service) DeleteAccountCredentials(ctx context.Context, req *transaction
 // DecryptAccountCredentials returns the decrypted credentials of an account (phase 2 synchronization).
 // The result must never be logged.
 func DecryptAccountCredentials(stored repositories.StoredCredentials) (models.CredentialsInput, error) {
-	keyring := crypto.K()
-	if keyring == nil {
-		return models.CredentialsInput{}, crypto.ErrMissingKey
-	}
-	plaintext, err := keyring.Decrypt(crypto.Envelope{
+	return credentials.Open(stored.AccountID, stored.Kind, crypto.Envelope{
 		Ciphertext:   stored.EncryptedPayload,
 		Nonce:        stored.PayloadNonce,
 		EncryptedDEK: stored.EncryptedDEK,
 		DEKNonce:     stored.DEKNonce,
 		KeyVersion:   stored.KeyVersion,
-	}, []byte(stored.AccountID.String()))
-	if err != nil {
-		return models.CredentialsInput{}, err
-	}
-	var payload credentialsPayload
-	err = json.Unmarshal(plaintext, &payload)
-	for i := range plaintext {
-		plaintext[i] = 0
-	}
-	if err != nil {
-		return models.CredentialsInput{}, crypto.ErrDecrypt
-	}
-	return models.CredentialsInput{Kind: stored.Kind, APIKey: payload.APIKey, APISecret: payload.APISecret, Passphrase: payload.Passphrase}, nil
+	})
 }

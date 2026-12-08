@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package sync;
+
+option go_package = "./syncpb";
+
+import "google/protobuf/timestamp.proto";
+
+// SyncService definition: automatic synchronization of the accounts with external providers.
+// Every request is scoped by the user owning the account (another user's account is not found).
+service SyncService {
+  rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
+  rpc GetSyncSettings(GetSyncSettingsRequest) returns (SyncSettingsResponse);
+  rpc SetSyncSettings(SetSyncSettingsRequest) returns (SyncSettingsResponse);
+  rpc DisableSync(DisableSyncRequest) returns (DisableSyncResponse);
+  rpc TriggerSync(TriggerSyncRequest) returns (SyncRunResponse);
+  rpc TestSync(TestSyncRequest) returns (TestSyncResponse);
+  rpc ListSyncRuns(ListSyncRunsRequest) returns (ListSyncRunsResponse);
+  rpc ListBalances(ListBalancesRequest) returns (ListBalancesResponse);
+}
+
+message ProviderConfig {
+  bool needs_credentials = 1;
+  bool needs_addresses = 2;
+}
+
+message Provider {
+  string id = 1;
+  string name = 2;
+  repeated string account_types = 3;
+  ProviderConfig config = 4;
+  bool available = 5;
+}
+
+message ListProvidersRequest {}
+
+message ListProvidersResponse {
+  repeated Provider providers = 1;
+}
+
+message SyncConfig {
+  repeated string addresses = 1;
+  repeated string chains = 2;
+}
+
+message SyncRun {
+  string id = 1;
+  string account_id = 2;
+  string status = 3;
+  string trigger = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp finished_at = 6;
+  int32 imported = 7;
+  int32 duplicates = 8;
+  optional string error_code = 9;
+  int32 attempt = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message SyncSettingsResponse {
+  optional string provider = 1;
+  SyncConfig config = 2;
+  bool auto_sync = 3;
+  google.protobuf.Timestamp last_success_at = 4;
+  SyncRun last_run = 5;
+  bool running = 6;
+}
+
+message GetSyncSettingsRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message SetSyncSettingsRequest {
+  string user_id = 1;
+  string account_id = 2;
+  string provider = 3;
+  SyncConfig config = 4;
+  bool auto_sync = 5;
+}
+
+message DisableSyncRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message DisableSyncResponse {}
+
+message TriggerSyncRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message SyncRunResponse {
+  SyncRun run = 1;
+}
+
+message TestSyncRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message TestSyncResponse {
+  bool ok = 1;
+}
+
+message ListSyncRunsRequest {
+  string user_id = 1;
+  string account_id = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListSyncRunsResponse {
+  repeated SyncRun runs = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message BalanceAsset {
+  string id = 1;
+  string symbol = 2;
+  string name = 3;
+  string type = 4;
+  optional string isin = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message Balance {
+  BalanceAsset asset = 1;
+  string quantity = 2;
+  google.protobuf.Timestamp as_of = 3;
+  string source = 4;
+}
+
+message ListBalancesRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message ListBalancesResponse {
+  repeated Balance balances = 1;
+}

@@ -111,6 +111,9 @@ var rules = []rule{
 	{"/import/preview", nil, "", ""},
 	{"/import/{id}/commit", []string{http.MethodPost}, models.AuditTransactionImp, "import"},
 	{"/import/{id}", []string{http.MethodDelete}, models.AuditTransactionDel, "import"},
+	// Synchronization: the connection test changes nothing, the other writes (settings, credentials, runs) are recorded
+	{"/account/{id}/sync/test", nil, "", ""},
+	{"/account/{id}/sync", nil, models.AuditAccountSync, "account"},
 	{"/account", nil, models.AuditAccountChange, "account"},
 
 	{"/transaction/export", []string{http.MethodGet}, models.AuditTransactionExp, "transaction"},

@@ -14,6 +14,8 @@ const (
 	NotificationPasswordChange = "password_changed"
 	NotificationBrokerLinked   = "broker_linked"
 	NotificationMCPTokenNew    = "mcp_token_created"
+	NotificationSyncCompleted  = "sync_completed" // data: account_name, imported
+	NotificationSyncFailed     = "sync_failed"    // data: account_name, error_code
 )
 
 // ErrNotificationNotFound is returned when a notification does not exist (for the user)

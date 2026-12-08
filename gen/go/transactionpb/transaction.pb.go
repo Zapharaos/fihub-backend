@@ -2516,6 +2516,10 @@ type Account struct {
 	TransactionsCount int64                  `protobuf:"varint,11,opt,name=transactions_count,json=transactionsCount,proto3" json:"transactions_count,omitempty"`
 	CreatedAt         *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt         *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	SyncProvider      *string                `protobuf:"bytes,14,opt,name=sync_provider,json=syncProvider,proto3,oneof" json:"sync_provider,omitempty"`
+	AutoSync          bool                   `protobuf:"varint,15,opt,name=auto_sync,json=autoSync,proto3" json:"auto_sync,omitempty"`
+	LastSyncAt        *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=last_sync_at,json=lastSyncAt,proto3" json:"last_sync_at,omitempty"`
+	LastSyncStatus    *string                `protobuf:"bytes,17,opt,name=last_sync_status,json=lastSyncStatus,proto3,oneof" json:"last_sync_status,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2639,6 +2643,34 @@ func (x *Account) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *Account) GetSyncProvider() string {
+	if x != nil && x.SyncProvider != nil {
+		return *x.SyncProvider
+	}
+	return ""
+}
+
+func (x *Account) GetAutoSync() bool {
+	if x != nil {
+		return x.AutoSync
+	}
+	return false
+}
+
+func (x *Account) GetLastSyncAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSyncAt
+	}
+	return nil
+}
+
+func (x *Account) GetLastSyncStatus() string {
+	if x != nil && x.LastSyncStatus != nil {
+		return *x.LastSyncStatus
+	}
+	return ""
 }
 
 // AccountInput carries the writable fields of an account
@@ -4255,7 +4287,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
 	"\bimage_id\x18\x03 \x01(\tH\x00R\aimageId\x88\x01\x01\x12\x1a\n" +
 	"\bdisabled\x18\x04 \x01(\bR\bdisabledB\v\n" +
-	"\t_image_id\"\xea\x03\n" +
+	"\t_image_id\"\xc5\x05\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1b\n" +
@@ -4272,8 +4304,15 @@ const file_transaction_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x0f\n" +
-	"\r_external_ref\"\xc4\x01\n" +
+	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12(\n" +
+	"\rsync_provider\x18\x0e \x01(\tH\x01R\fsyncProvider\x88\x01\x01\x12\x1b\n" +
+	"\tauto_sync\x18\x0f \x01(\bR\bautoSync\x12<\n" +
+	"\flast_sync_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastSyncAt\x12-\n" +
+	"\x10last_sync_status\x18\x11 \x01(\tH\x02R\x0elastSyncStatus\x88\x01\x01B\x0f\n" +
+	"\r_external_refB\x10\n" +
+	"\x0e_sync_providerB\x13\n" +
+	"\x11_last_sync_status\"\xc4\x01\n" +
 	"\fAccountInput\x12\x1b\n" +
 	"\tbroker_id\x18\x01 \x01(\tR\bbrokerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -4543,66 +4582,67 @@ var file_transaction_proto_depIdxs = []int32{
 	34, // 34: transaction.Account.broker:type_name -> transaction.AccountBroker
 	59, // 35: transaction.Account.created_at:type_name -> google.protobuf.Timestamp
 	59, // 36: transaction.Account.updated_at:type_name -> google.protobuf.Timestamp
-	36, // 37: transaction.CreateAccountRequest.input:type_name -> transaction.AccountInput
-	36, // 38: transaction.UpdateAccountRequest.input:type_name -> transaction.AccountInput
-	35, // 39: transaction.AccountResponse.account:type_name -> transaction.Account
-	35, // 40: transaction.ListAccountsResponse.accounts:type_name -> transaction.Account
-	59, // 41: transaction.AccountCredentialsResponse.updated_at:type_name -> google.protobuf.Timestamp
-	59, // 42: transaction.ImportRecord.created_at:type_name -> google.protobuf.Timestamp
-	54, // 43: transaction.ListImportsResponse.imports:type_name -> transaction.ImportRecord
-	2,  // 44: transaction.TransactionService.CreateTransaction:input_type -> transaction.CreateTransactionRequest
-	4,  // 45: transaction.TransactionService.GetTransaction:input_type -> transaction.GetTransactionRequest
-	6,  // 46: transaction.TransactionService.UpdateTransaction:input_type -> transaction.UpdateTransactionRequest
-	8,  // 47: transaction.TransactionService.DeleteTransaction:input_type -> transaction.DeleteTransactionRequest
-	10, // 48: transaction.TransactionService.DeleteTransactionByBroker:input_type -> transaction.DeleteTransactionByBrokerRequest
-	12, // 49: transaction.TransactionService.ListTransactions:input_type -> transaction.ListTransactionsRequest
-	14, // 50: transaction.TransactionService.GetTransactionStats:input_type -> transaction.GetTransactionStatsRequest
-	24, // 51: transaction.TransactionService.CreateAsset:input_type -> transaction.CreateAssetRequest
-	26, // 52: transaction.TransactionService.GetAsset:input_type -> transaction.GetAssetRequest
-	28, // 53: transaction.TransactionService.UpdateAsset:input_type -> transaction.UpdateAssetRequest
-	30, // 54: transaction.TransactionService.DeleteAsset:input_type -> transaction.DeleteAssetRequest
-	32, // 55: transaction.TransactionService.ListAssets:input_type -> transaction.ListAssetsRequest
-	37, // 56: transaction.TransactionService.CreateAccount:input_type -> transaction.CreateAccountRequest
-	38, // 57: transaction.TransactionService.GetAccount:input_type -> transaction.GetAccountRequest
-	39, // 58: transaction.TransactionService.UpdateAccount:input_type -> transaction.UpdateAccountRequest
-	41, // 59: transaction.TransactionService.DeleteAccount:input_type -> transaction.DeleteAccountRequest
-	43, // 60: transaction.TransactionService.ListAccounts:input_type -> transaction.ListAccountsRequest
-	45, // 61: transaction.TransactionService.SetAccountCredentials:input_type -> transaction.SetAccountCredentialsRequest
-	46, // 62: transaction.TransactionService.GetAccountCredentials:input_type -> transaction.GetAccountCredentialsRequest
-	48, // 63: transaction.TransactionService.DeleteAccountCredentials:input_type -> transaction.DeleteAccountCredentialsRequest
-	50, // 64: transaction.TransactionService.PreviewImport:input_type -> transaction.PreviewImportRequest
-	52, // 65: transaction.TransactionService.CommitImport:input_type -> transaction.CommitImportRequest
-	55, // 66: transaction.TransactionService.ListImports:input_type -> transaction.ListImportsRequest
-	57, // 67: transaction.TransactionService.DeleteImport:input_type -> transaction.DeleteImportRequest
-	3,  // 68: transaction.TransactionService.CreateTransaction:output_type -> transaction.CreateTransactionResponse
-	5,  // 69: transaction.TransactionService.GetTransaction:output_type -> transaction.GetTransactionResponse
-	7,  // 70: transaction.TransactionService.UpdateTransaction:output_type -> transaction.UpdateTransactionResponse
-	9,  // 71: transaction.TransactionService.DeleteTransaction:output_type -> transaction.DeleteTransactionResponse
-	11, // 72: transaction.TransactionService.DeleteTransactionByBroker:output_type -> transaction.DeleteTransactionByBrokerResponse
-	13, // 73: transaction.TransactionService.ListTransactions:output_type -> transaction.ListTransactionsResponse
-	19, // 74: transaction.TransactionService.GetTransactionStats:output_type -> transaction.GetTransactionStatsResponse
-	25, // 75: transaction.TransactionService.CreateAsset:output_type -> transaction.CreateAssetResponse
-	27, // 76: transaction.TransactionService.GetAsset:output_type -> transaction.GetAssetResponse
-	29, // 77: transaction.TransactionService.UpdateAsset:output_type -> transaction.UpdateAssetResponse
-	31, // 78: transaction.TransactionService.DeleteAsset:output_type -> transaction.DeleteAssetResponse
-	33, // 79: transaction.TransactionService.ListAssets:output_type -> transaction.ListAssetsResponse
-	40, // 80: transaction.TransactionService.CreateAccount:output_type -> transaction.AccountResponse
-	40, // 81: transaction.TransactionService.GetAccount:output_type -> transaction.AccountResponse
-	40, // 82: transaction.TransactionService.UpdateAccount:output_type -> transaction.AccountResponse
-	42, // 83: transaction.TransactionService.DeleteAccount:output_type -> transaction.DeleteAccountResponse
-	44, // 84: transaction.TransactionService.ListAccounts:output_type -> transaction.ListAccountsResponse
-	47, // 85: transaction.TransactionService.SetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
-	47, // 86: transaction.TransactionService.GetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
-	49, // 87: transaction.TransactionService.DeleteAccountCredentials:output_type -> transaction.DeleteAccountCredentialsResponse
-	51, // 88: transaction.TransactionService.PreviewImport:output_type -> transaction.PreviewImportResponse
-	53, // 89: transaction.TransactionService.CommitImport:output_type -> transaction.CommitImportResponse
-	56, // 90: transaction.TransactionService.ListImports:output_type -> transaction.ListImportsResponse
-	58, // 91: transaction.TransactionService.DeleteImport:output_type -> transaction.DeleteImportResponse
-	68, // [68:92] is the sub-list for method output_type
-	44, // [44:68] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	59, // 37: transaction.Account.last_sync_at:type_name -> google.protobuf.Timestamp
+	36, // 38: transaction.CreateAccountRequest.input:type_name -> transaction.AccountInput
+	36, // 39: transaction.UpdateAccountRequest.input:type_name -> transaction.AccountInput
+	35, // 40: transaction.AccountResponse.account:type_name -> transaction.Account
+	35, // 41: transaction.ListAccountsResponse.accounts:type_name -> transaction.Account
+	59, // 42: transaction.AccountCredentialsResponse.updated_at:type_name -> google.protobuf.Timestamp
+	59, // 43: transaction.ImportRecord.created_at:type_name -> google.protobuf.Timestamp
+	54, // 44: transaction.ListImportsResponse.imports:type_name -> transaction.ImportRecord
+	2,  // 45: transaction.TransactionService.CreateTransaction:input_type -> transaction.CreateTransactionRequest
+	4,  // 46: transaction.TransactionService.GetTransaction:input_type -> transaction.GetTransactionRequest
+	6,  // 47: transaction.TransactionService.UpdateTransaction:input_type -> transaction.UpdateTransactionRequest
+	8,  // 48: transaction.TransactionService.DeleteTransaction:input_type -> transaction.DeleteTransactionRequest
+	10, // 49: transaction.TransactionService.DeleteTransactionByBroker:input_type -> transaction.DeleteTransactionByBrokerRequest
+	12, // 50: transaction.TransactionService.ListTransactions:input_type -> transaction.ListTransactionsRequest
+	14, // 51: transaction.TransactionService.GetTransactionStats:input_type -> transaction.GetTransactionStatsRequest
+	24, // 52: transaction.TransactionService.CreateAsset:input_type -> transaction.CreateAssetRequest
+	26, // 53: transaction.TransactionService.GetAsset:input_type -> transaction.GetAssetRequest
+	28, // 54: transaction.TransactionService.UpdateAsset:input_type -> transaction.UpdateAssetRequest
+	30, // 55: transaction.TransactionService.DeleteAsset:input_type -> transaction.DeleteAssetRequest
+	32, // 56: transaction.TransactionService.ListAssets:input_type -> transaction.ListAssetsRequest
+	37, // 57: transaction.TransactionService.CreateAccount:input_type -> transaction.CreateAccountRequest
+	38, // 58: transaction.TransactionService.GetAccount:input_type -> transaction.GetAccountRequest
+	39, // 59: transaction.TransactionService.UpdateAccount:input_type -> transaction.UpdateAccountRequest
+	41, // 60: transaction.TransactionService.DeleteAccount:input_type -> transaction.DeleteAccountRequest
+	43, // 61: transaction.TransactionService.ListAccounts:input_type -> transaction.ListAccountsRequest
+	45, // 62: transaction.TransactionService.SetAccountCredentials:input_type -> transaction.SetAccountCredentialsRequest
+	46, // 63: transaction.TransactionService.GetAccountCredentials:input_type -> transaction.GetAccountCredentialsRequest
+	48, // 64: transaction.TransactionService.DeleteAccountCredentials:input_type -> transaction.DeleteAccountCredentialsRequest
+	50, // 65: transaction.TransactionService.PreviewImport:input_type -> transaction.PreviewImportRequest
+	52, // 66: transaction.TransactionService.CommitImport:input_type -> transaction.CommitImportRequest
+	55, // 67: transaction.TransactionService.ListImports:input_type -> transaction.ListImportsRequest
+	57, // 68: transaction.TransactionService.DeleteImport:input_type -> transaction.DeleteImportRequest
+	3,  // 69: transaction.TransactionService.CreateTransaction:output_type -> transaction.CreateTransactionResponse
+	5,  // 70: transaction.TransactionService.GetTransaction:output_type -> transaction.GetTransactionResponse
+	7,  // 71: transaction.TransactionService.UpdateTransaction:output_type -> transaction.UpdateTransactionResponse
+	9,  // 72: transaction.TransactionService.DeleteTransaction:output_type -> transaction.DeleteTransactionResponse
+	11, // 73: transaction.TransactionService.DeleteTransactionByBroker:output_type -> transaction.DeleteTransactionByBrokerResponse
+	13, // 74: transaction.TransactionService.ListTransactions:output_type -> transaction.ListTransactionsResponse
+	19, // 75: transaction.TransactionService.GetTransactionStats:output_type -> transaction.GetTransactionStatsResponse
+	25, // 76: transaction.TransactionService.CreateAsset:output_type -> transaction.CreateAssetResponse
+	27, // 77: transaction.TransactionService.GetAsset:output_type -> transaction.GetAssetResponse
+	29, // 78: transaction.TransactionService.UpdateAsset:output_type -> transaction.UpdateAssetResponse
+	31, // 79: transaction.TransactionService.DeleteAsset:output_type -> transaction.DeleteAssetResponse
+	33, // 80: transaction.TransactionService.ListAssets:output_type -> transaction.ListAssetsResponse
+	40, // 81: transaction.TransactionService.CreateAccount:output_type -> transaction.AccountResponse
+	40, // 82: transaction.TransactionService.GetAccount:output_type -> transaction.AccountResponse
+	40, // 83: transaction.TransactionService.UpdateAccount:output_type -> transaction.AccountResponse
+	42, // 84: transaction.TransactionService.DeleteAccount:output_type -> transaction.DeleteAccountResponse
+	44, // 85: transaction.TransactionService.ListAccounts:output_type -> transaction.ListAccountsResponse
+	47, // 86: transaction.TransactionService.SetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
+	47, // 87: transaction.TransactionService.GetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
+	49, // 88: transaction.TransactionService.DeleteAccountCredentials:output_type -> transaction.DeleteAccountCredentialsResponse
+	51, // 89: transaction.TransactionService.PreviewImport:output_type -> transaction.PreviewImportResponse
+	53, // 90: transaction.TransactionService.CommitImport:output_type -> transaction.CommitImportResponse
+	56, // 91: transaction.TransactionService.ListImports:output_type -> transaction.ListImportsResponse
+	58, // 92: transaction.TransactionService.DeleteImport:output_type -> transaction.DeleteImportResponse
+	69, // [69:93] is the sub-list for method output_type
+	45, // [45:69] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_transaction_proto_init() }
