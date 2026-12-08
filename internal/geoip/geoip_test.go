@@ -51,7 +51,7 @@ func TestGlobals(t *testing.T) {
 
 func TestInit(t *testing.T) {
 	prev := R()
-	defer ReplaceGlobals(prev)
+	defer ReplaceGlobals(prev)()
 
 	t.Run("missing database disables the lookups", func(t *testing.T) {
 		viper.Set("GEOIP_DB_PATH", "does-not-exist.mmdb")
