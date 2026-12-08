@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package audit;
+
+option go_package = "./auditpb";
+
+import "google/protobuf/timestamp.proto";
+
+// AuditService records and reads the audit trail
+service AuditService {
+  // Internal : records an event (called by the API gateway, no permission required)
+  rpc RecordEvent(RecordEventRequest) returns (RecordEventResponse);
+  // Admin : lists the events, filtered and paginated (permission admin.audit.list)
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  // Admin : lists the suspicious logins (permission admin.audit.list)
+  rpc ListSuspiciousLogins(ListSuspiciousLoginsRequest) returns (ListEventsResponse);
+  // Admin : counts the logins per country (permission admin.audit.list)
+  rpc ListLoginCountries(ListLoginCountriesRequest) returns (ListLoginCountriesResponse);
+}
+
+message AuditEvent {
+  string id = 1;
+  string user_id = 2; // empty when unknown
+  string user_email = 3;
+  string user_name = 4;
+  string event_type = 5;
+  string resource_type = 6;
+  string resource_id = 7;
+  string status = 8;
+  string ip_address = 9;
+  string user_agent = 10;
+  string country_code = 11;
+  string metadata_json = 12;
+  google.protobuf.Timestamp occurred_at = 13;
+}
+
+message RecordEventRequest {
+  string user_id = 1; // empty when unknown
+  string event_type = 2;
+  string resource_type = 3;
+  string resource_id = 4;
+  string status = 5; // success (default) | failure
+  string ip_address = 6; // the country is resolved from it
+  string user_agent = 7;
+  string metadata_json = 8; // JSON object, optional
+}
+
+message RecordEventResponse {}
+
+message ListEventsRequest {
+  string user_id = 1; // empty means every user
+  repeated string types = 2;
+  string status = 3;
+  google.protobuf.Timestamp from = 4;
+  google.protobuf.Timestamp to = 5;
+  string search = 6;
+  int32 page = 7;
+  int32 page_size = 8;
+}
+
+message ListEventsResponse {
+  repeated AuditEvent events = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListSuspiciousLoginsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message LoginCountry {
+  string country_code = 1;
+  int64 count = 2;
+  int64 suspicious_count = 3;
+}
+
+message ListLoginCountriesRequest {
+  string user_id = 1; // empty means every user
+}
+
+message ListLoginCountriesResponse {
+  repeated LoginCountry countries = 1;
+}

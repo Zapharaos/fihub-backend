@@ -102,6 +102,26 @@ func (mr *MockUserServiceClientMockRecorder) DeleteUser(ctx, in any, opts ...any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUser", reflect.TypeOf((*MockUserServiceClient)(nil).DeleteUser), varargs...)
 }
 
+// DeleteUserAvatar mocks base method.
+func (m *MockUserServiceClient) DeleteUserAvatar(ctx context.Context, in *userpb.DeleteUserAvatarRequest, opts ...grpc.CallOption) (*userpb.DeleteUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteUserAvatar", varargs...)
+	ret0, _ := ret[0].(*userpb.DeleteUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteUserAvatar indicates an expected call of DeleteUserAvatar.
+func (mr *MockUserServiceClientMockRecorder) DeleteUserAvatar(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserAvatar", reflect.TypeOf((*MockUserServiceClient)(nil).DeleteUserAvatar), varargs...)
+}
+
 // GetByEmail mocks base method.
 func (m *MockUserServiceClient) GetByEmail(ctx context.Context, in *userpb.GetByEmailRequest, opts ...grpc.CallOption) (*userpb.GetByEmailResponse, error) {
 	m.ctrl.T.Helper()
@@ -142,6 +162,26 @@ func (mr *MockUserServiceClientMockRecorder) GetUser(ctx, in any, opts ...any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockUserServiceClient)(nil).GetUser), varargs...)
 }
 
+// GetUserAvatar mocks base method.
+func (m *MockUserServiceClient) GetUserAvatar(ctx context.Context, in *userpb.GetUserAvatarRequest, opts ...grpc.CallOption) (*userpb.GetUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetUserAvatar", varargs...)
+	ret0, _ := ret[0].(*userpb.GetUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserAvatar indicates an expected call of GetUserAvatar.
+func (mr *MockUserServiceClientMockRecorder) GetUserAvatar(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserAvatar", reflect.TypeOf((*MockUserServiceClient)(nil).GetUserAvatar), varargs...)
+}
+
 // ListUsers mocks base method.
 func (m *MockUserServiceClient) ListUsers(ctx context.Context, in *userpb.ListUsersRequest, opts ...grpc.CallOption) (*userpb.ListUsersResponse, error) {
 	m.ctrl.T.Helper()
@@ -160,6 +200,26 @@ func (mr *MockUserServiceClientMockRecorder) ListUsers(ctx, in any, opts ...any)
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUsers", reflect.TypeOf((*MockUserServiceClient)(nil).ListUsers), varargs...)
+}
+
+// SetUserAvatar mocks base method.
+func (m *MockUserServiceClient) SetUserAvatar(ctx context.Context, in *userpb.SetUserAvatarRequest, opts ...grpc.CallOption) (*userpb.SetUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetUserAvatar", varargs...)
+	ret0, _ := ret[0].(*userpb.SetUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetUserAvatar indicates an expected call of SetUserAvatar.
+func (mr *MockUserServiceClientMockRecorder) SetUserAvatar(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUserAvatar", reflect.TypeOf((*MockUserServiceClient)(nil).SetUserAvatar), varargs...)
 }
 
 // UpdateUser mocks base method.
@@ -200,6 +260,26 @@ func (mr *MockUserServiceClientMockRecorder) UpdateUserPassword(ctx, in any, opt
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUserPassword", reflect.TypeOf((*MockUserServiceClient)(nil).UpdateUserPassword), varargs...)
+}
+
+// UpdateUserPreferences mocks base method.
+func (m *MockUserServiceClient) UpdateUserPreferences(ctx context.Context, in *userpb.UpdateUserPreferencesRequest, opts ...grpc.CallOption) (*userpb.UpdateUserPreferencesResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateUserPreferences", varargs...)
+	ret0, _ := ret[0].(*userpb.UpdateUserPreferencesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateUserPreferences indicates an expected call of UpdateUserPreferences.
+func (mr *MockUserServiceClientMockRecorder) UpdateUserPreferences(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUserPreferences", reflect.TypeOf((*MockUserServiceClient)(nil).UpdateUserPreferences), varargs...)
 }
 
 // MockUserServiceServer is a mock of UserServiceServer interface.
@@ -271,6 +351,21 @@ func (mr *MockUserServiceServerMockRecorder) DeleteUser(arg0, arg1 any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUser", reflect.TypeOf((*MockUserServiceServer)(nil).DeleteUser), arg0, arg1)
 }
 
+// DeleteUserAvatar mocks base method.
+func (m *MockUserServiceServer) DeleteUserAvatar(arg0 context.Context, arg1 *userpb.DeleteUserAvatarRequest) (*userpb.DeleteUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteUserAvatar", arg0, arg1)
+	ret0, _ := ret[0].(*userpb.DeleteUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteUserAvatar indicates an expected call of DeleteUserAvatar.
+func (mr *MockUserServiceServerMockRecorder) DeleteUserAvatar(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserAvatar", reflect.TypeOf((*MockUserServiceServer)(nil).DeleteUserAvatar), arg0, arg1)
+}
+
 // GetByEmail mocks base method.
 func (m *MockUserServiceServer) GetByEmail(arg0 context.Context, arg1 *userpb.GetByEmailRequest) (*userpb.GetByEmailResponse, error) {
 	m.ctrl.T.Helper()
@@ -301,6 +396,21 @@ func (mr *MockUserServiceServerMockRecorder) GetUser(arg0, arg1 any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUser", reflect.TypeOf((*MockUserServiceServer)(nil).GetUser), arg0, arg1)
 }
 
+// GetUserAvatar mocks base method.
+func (m *MockUserServiceServer) GetUserAvatar(arg0 context.Context, arg1 *userpb.GetUserAvatarRequest) (*userpb.GetUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserAvatar", arg0, arg1)
+	ret0, _ := ret[0].(*userpb.GetUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserAvatar indicates an expected call of GetUserAvatar.
+func (mr *MockUserServiceServerMockRecorder) GetUserAvatar(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserAvatar", reflect.TypeOf((*MockUserServiceServer)(nil).GetUserAvatar), arg0, arg1)
+}
+
 // ListUsers mocks base method.
 func (m *MockUserServiceServer) ListUsers(arg0 context.Context, arg1 *userpb.ListUsersRequest) (*userpb.ListUsersResponse, error) {
 	m.ctrl.T.Helper()
@@ -314,6 +424,21 @@ func (m *MockUserServiceServer) ListUsers(arg0 context.Context, arg1 *userpb.Lis
 func (mr *MockUserServiceServerMockRecorder) ListUsers(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUsers", reflect.TypeOf((*MockUserServiceServer)(nil).ListUsers), arg0, arg1)
+}
+
+// SetUserAvatar mocks base method.
+func (m *MockUserServiceServer) SetUserAvatar(arg0 context.Context, arg1 *userpb.SetUserAvatarRequest) (*userpb.SetUserAvatarResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetUserAvatar", arg0, arg1)
+	ret0, _ := ret[0].(*userpb.SetUserAvatarResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetUserAvatar indicates an expected call of SetUserAvatar.
+func (mr *MockUserServiceServerMockRecorder) SetUserAvatar(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUserAvatar", reflect.TypeOf((*MockUserServiceServer)(nil).SetUserAvatar), arg0, arg1)
 }
 
 // UpdateUser mocks base method.
@@ -344,6 +469,21 @@ func (m *MockUserServiceServer) UpdateUserPassword(arg0 context.Context, arg1 *u
 func (mr *MockUserServiceServerMockRecorder) UpdateUserPassword(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUserPassword", reflect.TypeOf((*MockUserServiceServer)(nil).UpdateUserPassword), arg0, arg1)
+}
+
+// UpdateUserPreferences mocks base method.
+func (m *MockUserServiceServer) UpdateUserPreferences(arg0 context.Context, arg1 *userpb.UpdateUserPreferencesRequest) (*userpb.UpdateUserPreferencesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateUserPreferences", arg0, arg1)
+	ret0, _ := ret[0].(*userpb.UpdateUserPreferencesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateUserPreferences indicates an expected call of UpdateUserPreferences.
+func (mr *MockUserServiceServerMockRecorder) UpdateUserPreferences(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateUserPreferences", reflect.TypeOf((*MockUserServiceServer)(nil).UpdateUserPreferences), arg0, arg1)
 }
 
 // mustEmbedUnimplementedUserServiceServer mocks base method.

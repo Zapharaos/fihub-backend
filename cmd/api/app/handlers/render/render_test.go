@@ -3,12 +3,17 @@ package render
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
+	"github.com/Zapharaos/lingo"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/text/language"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -345,4 +350,35 @@ func TestErrorCodesCodeToHttpCode(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestBadRequest_Localized tests that known error codes are translated in the language of the request
+func TestBadRequest_Localized(t *testing.T) {
+	dir := t.TempDir()
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "messages.en.yaml"), []byte("error.date-invalid: \"The date is invalid.\"\n"), 0o600))
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "messages.fr.yaml"), []byte("error.date-invalid: \"La date est invalide.\"\n"), 0o600))
+	service, err := lingo.NewI18n(language.English, dir, i18n.Prefix)
+	assert.NoError(t, err)
+	defer lingo.SetLocalizerService(service)()
+
+	call := func(target string, header string, err error) ErrorResponse {
+		r := httptest.NewRequest(http.MethodGet, target, nil)
+		if header != "" {
+			r.Header.Set("Accept-Language", header)
+		}
+		w := httptest.NewRecorder()
+		BadRequest(w, r, err)
+		var response ErrorResponse
+		assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+		return response
+	}
+
+	assert.Equal(t, "La date est invalide.", call("/", "fr-FR,fr;q=0.9", errors.New("date-invalid")).LocalizedMessage)
+	assert.Equal(t, "The date is invalid.", call("/", "", errors.New("date-invalid")).LocalizedMessage)
+	assert.Equal(t, "La date est invalide.", call("/?lang=fr", "en", errors.New("date-invalid")).LocalizedMessage)
+
+	unknown := call("/", "", errors.New("something else"))
+	assert.Equal(t, "something else", unknown.Message)
+	assert.Empty(t, unknown.LocalizedMessage)
+	assert.Empty(t, call("/", "", nil).LocalizedMessage)
 }

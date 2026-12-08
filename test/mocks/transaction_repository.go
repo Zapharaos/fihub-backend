@@ -133,6 +133,21 @@ func (mr *TransactionsRepositoryMockRecorder) List(filter any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*TransactionsRepository)(nil).List), filter)
 }
 
+// StatsRows mocks base method.
+func (m *TransactionsRepository) StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StatsRows", filter)
+	ret0, _ := ret[0].([]models.TransactionStatsRow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// StatsRows indicates an expected call of StatsRows.
+func (mr *TransactionsRepositoryMockRecorder) StatsRows(filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StatsRows", reflect.TypeOf((*TransactionsRepository)(nil).StatsRows), filter)
+}
+
 // Update mocks base method.
 func (m *TransactionsRepository) Update(transactionInput models.TransactionInput) error {
 	m.ctrl.T.Helper()

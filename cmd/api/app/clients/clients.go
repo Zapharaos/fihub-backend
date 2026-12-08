@@ -1,21 +1,25 @@
 package clients
 
 import (
+	"github.com/Zapharaos/fihub-backend/gen/go/auditpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
+	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 )
 
 type Clients struct {
-	health      healthpb.HealthServiceClient
-	user        userpb.UserServiceClient
-	auth        authpb.AuthServiceClient
-	security    securitypb.SecurityServiceClient
-	broker      brokerpb.BrokerServiceClient
-	transaction transactionpb.TransactionServiceClient
+	health       healthpb.HealthServiceClient
+	user         userpb.UserServiceClient
+	auth         authpb.AuthServiceClient
+	security     securitypb.SecurityServiceClient
+	broker       brokerpb.BrokerServiceClient
+	transaction  transactionpb.TransactionServiceClient
+	notification notificationpb.NotificationServiceClient
+	audit        auditpb.AuditServiceClient
 }
 
 type ClientOption func(*Clients)
@@ -42,6 +46,10 @@ func WithBrokerClient(broker brokerpb.BrokerServiceClient) ClientOption {
 
 func WithTransactionClient(transaction transactionpb.TransactionServiceClient) ClientOption {
 	return func(c *Clients) { c.transaction = transaction }
+}
+
+func WithNotificationClient(notification notificationpb.NotificationServiceClient) ClientOption {
+	return func(c *Clients) { c.notification = notification }
 }
 
 func NewClients(opts ...ClientOption) Clients {
@@ -76,6 +84,10 @@ func (c Clients) Transaction() transactionpb.TransactionServiceClient {
 	return c.transaction
 }
 
+func (c Clients) Notification() notificationpb.NotificationServiceClient {
+	return c.notification
+}
+
 var _globalClients Clients
 
 // C is used to access the global clients singleton
@@ -88,4 +100,12 @@ func ReplaceGlobals(clients Clients) func() {
 	prev := _globalClients
 	_globalClients = clients
 	return func() { ReplaceGlobals(prev) }
+}
+
+func WithAuditClient(audit auditpb.AuditServiceClient) ClientOption {
+	return func(c *Clients) { c.audit = audit }
+}
+
+func (c Clients) Audit() auditpb.AuditServiceClient {
+	return c.audit
 }

@@ -149,6 +149,16 @@ To apply the migrations
 goose -dir migrations postgres "host=localhost port=5432 user=postgres password=postgres dbname=fihub sslmode=disable" up
 ```
 
+### GeoIP (session country)
+
+The auth and security services resolve the country of an IP with an offline MaxMind-format database
+(`oschwald/maxminddb-golang`), read from `GEOIP_DB_PATH` (default `data/geoip/ip-to-country.mmdb`, copied into the
+Docker images). The `.mmdb` file is git-ignored: drop an IP-to-country database there (for example DB-IP "IP to
+Country Lite", CC BY 4.0). Without it the country stays empty and nothing else breaks.
+
+Loopback and private addresses (every request in local Docker) resolve to `GEOIP_DEV_COUNTRY` (for example
+`FIHUB_GEOIP_DEV_COUNTRY=FR` in `.env`) so that the session map and the audit log can be tried locally.
+
 ## Production
 
 Work in progress.

@@ -58,3 +58,15 @@ POSTGRES_MAX_IDLE_TIME = "15m"
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)
 INTERNAL_SERVICE_TOKEN = ""
+
+# Number of days the audit events are kept (older ones are purged daily)
+# Default value: "365"
+AUDIT_RETENTION_DAYS = "365"
+
+# Path of the GeoIP database (MaxMind format, country level) used to locate the audit events
+# Default value: "data/geoip/ip-to-country.mmdb"
+GEOIP_DB_PATH = "data/geoip/ip-to-country.mmdb"
+
+# Country assigned to loopback and private addresses (local development only, e.g. "FR")
+# Default value: "" (no country)
+GEOIP_DEV_COUNTRY = ""

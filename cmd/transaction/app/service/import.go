@@ -46,6 +46,11 @@ func selectPreset(presetID string, table importer.Table, mappingJSON []byte) (*i
 	switch presetID {
 	case "", importer.PresetAuto:
 		if detected == nil {
+			// the headers of the import template (or of an export) are mapped automatically
+			if importer.TemplateMapping(table.Headers) != nil {
+				preset, _ = importer.GetPreset(importer.PresetGeneric)
+				break
+			}
 			return nil, detectedID, nil, models.ErrImportPresetUndetected
 		}
 		preset = detected
@@ -63,6 +68,9 @@ func selectPreset(presetID string, table importer.Table, mappingJSON []byte) (*i
 	var mapping *models.ImportMapping
 	if preset.Info.ID == importer.PresetGeneric {
 		if len(strings.TrimSpace(string(mappingJSON))) == 0 {
+			if mapping := importer.TemplateMapping(table.Headers); mapping != nil {
+				return preset, detectedID, mapping, nil
+			}
 			// no mapping yet: the preview only exposes the columns (rows in error mapping-required)
 			return preset, detectedID, nil, nil
 		}

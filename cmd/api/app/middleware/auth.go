@@ -24,6 +24,19 @@ func extractToken(r *http.Request) string {
 	return token
 }
 
+// credentialRoutes are the routes managing the credentials of the account (never reachable with a personal access token)
+var credentialRoutes = []string{"/user/me/sessions", "/user/me/mcp", "/user/me/password"}
+
+// isCredentialRoute reports whether the path targets one of the credentialRoutes
+func isCredentialRoute(path string) bool {
+	for _, route := range credentialRoutes {
+		if strings.Contains(path, route) {
+			return true
+		}
+	}
+	return false
+}
+
 // AuthMiddleware is a middleware for authenticating requests.
 func AuthMiddleware(config server.Config) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -50,6 +63,8 @@ func AuthMiddleware(config server.Config) func(http.Handler) http.Handler {
 				return
 			}
 			userID := ""
+			sessionID := ""
+			personalAccessToken := false
 
 			// Gateway mode: skip validation
 			// WARNING: this is a security risk, don't use unless you know what you're doing.
@@ -75,6 +90,14 @@ func AuthMiddleware(config server.Config) func(http.Handler) http.Handler {
 					return
 				}
 				userID = response.GetUserId()
+				sessionID = response.GetSessionId()
+				personalAccessToken = response.GetPersonalAccessToken()
+			}
+
+			// A personal access token (MCP client) must not be able to manage the credentials of the account
+			if personalAccessToken && isCredentialRoute(r.URL.Path) {
+				w.WriteHeader(http.StatusForbidden)
+				return
 			}
 
 			// Setup metadata for gRPC clients as context
@@ -83,6 +106,8 @@ func AuthMiddleware(config server.Config) func(http.Handler) http.Handler {
 
 			// Set user ID in context
 			ctx = context.WithValue(r.Context(), app.ContextKeyUserID, userID)
+			ctx = context.WithValue(ctx, app.ContextKeySessionID, sessionID)
+			ctx = context.WithValue(ctx, app.ContextKeyPersonalAccessToken, personalAccessToken)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

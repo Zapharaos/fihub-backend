@@ -15,6 +15,12 @@ service AuthService {
   rpc ResetForgottenPassword (ResetForgottenPasswordRequest) returns (ResetForgottenPasswordResponse);
   rpc UpdatePassword (UpdatePasswordRequest) returns (UpdatePasswordResponse);
   rpc CreateUser (CreateUserRequest) returns (CreateUserResponse);
+  rpc ListSessions (ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession (RevokeSessionRequest) returns (RevokeSessionResponse);
+  rpc RevokeOtherSessions (RevokeOtherSessionsRequest) returns (RevokeOtherSessionsResponse);
+  rpc ListMCPTokens (ListMCPTokensRequest) returns (ListMCPTokensResponse);
+  rpc CreateMCPToken (CreateMCPTokenRequest) returns (CreateMCPTokenResponse);
+  rpc RevokeMCPToken (RevokeMCPTokenRequest) returns (RevokeMCPTokenResponse);
 }
 
 enum OtpPurpose {
@@ -27,6 +33,8 @@ enum OtpPurpose {
 message GenerateTokenRequest {
   string email = 1;
   string password = 2;
+  string user_agent = 3;
+  string ip_address = 4;
 }
 
 message GenerateTokenResponse {
@@ -39,6 +47,8 @@ message ValidateTokenRequest {
 
 message ValidateTokenResponse {
   string user_id = 1;
+  string session_id = 2; // empty for legacy tokens and personal access tokens
+  bool personal_access_token = 3;
 }
 
 message ExtractUserIDFromTokenRequest {
@@ -103,5 +113,80 @@ message CreateUserRequest {
 }
 
 message CreateUserResponse {
+  bool success = 1;
+}
+
+message Session {
+  string id = 1;
+  string user_agent = 2;
+  string ip_address = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp last_seen_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  bool current = 7;
+  string country_code = 8; // ISO 3166-1 alpha-2, empty when unknown
+}
+
+message ListSessionsRequest {
+  string user_id = 1;
+  string current_session_id = 2;
+}
+
+message ListSessionsResponse {
+  repeated Session sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string user_id = 1;
+  string session_id = 2;
+}
+
+message RevokeSessionResponse {
+  bool success = 1;
+}
+
+message RevokeOtherSessionsRequest {
+  string user_id = 1;
+  string current_session_id = 2;
+}
+
+message RevokeOtherSessionsResponse {
+  int64 revoked = 1;
+}
+
+message MCPToken {
+  string id = 1;
+  string name = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  google.protobuf.Timestamp last_used_at = 5;
+  google.protobuf.Timestamp revoked_at = 6;
+}
+
+message ListMCPTokensRequest {
+  string user_id = 1;
+}
+
+message ListMCPTokensResponse {
+  repeated MCPToken tokens = 1;
+}
+
+message CreateMCPTokenRequest {
+  string user_id = 1;
+  string name = 2;
+  optional int32 expires_days = 3;
+}
+
+message CreateMCPTokenResponse {
+  MCPToken token = 1;
+  string plaintext = 2; // shown once
+}
+
+message RevokeMCPTokenRequest {
+  string user_id = 1;
+  string id = 2;
+}
+
+message RevokeMCPTokenResponse {
   bool success = 1;
 }

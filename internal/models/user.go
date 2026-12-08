@@ -15,9 +15,16 @@ var (
 	ErrPasswordInvalid      = errors.New("password-invalid")
 	ErrConfirmationRequired = errors.New("confirmation-required")
 	ErrConfirmationInvalid  = errors.New("confirmation-invalid")
+	ErrCurrencyInvalid      = errors.New("currency-invalid")
+	ErrAvatarTooLarge       = errors.New("avatar-too-large")
+	ErrAvatarInvalidType    = errors.New("avatar-invalid-type")
 )
 
 const (
+	// NameMaxLength is the maximum length of a first or last name
+	NameMaxLength = 100
+	// AvatarMaxBytes is the maximum size of a profile picture
+	AvatarMaxBytes    = 5 << 20
 	PasswordMinLength = 8
 	PasswordMaxLength = 64
 )
@@ -47,6 +54,26 @@ type User struct {
 	Email     string    `json:"email" db:"email"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
+
+	FirstName        string     `json:"first_name" db:"first_name"`
+	LastName         string     `json:"last_name" db:"last_name"`
+	AnalysisCurrency string     `json:"analysis_currency" db:"analysis_currency"`
+	HideAmounts      bool       `json:"hide_amounts" db:"hide_amounts"`
+	HasAvatar        bool       `json:"has_avatar" db:"has_avatar"`
+	AvatarUpdatedAt  *time.Time `json:"avatar_updated_at" db:"avatar_updated_at"`
+}
+
+// UserPreferences are the display and analysis preferences of a user (nil fields are left unchanged)
+type UserPreferences struct {
+	AnalysisCurrency *string `json:"analysis_currency"`
+	HideAmounts      *bool   `json:"hide_amounts"`
+}
+
+// UserAvatar is the profile picture of a user
+type UserAvatar struct {
+	MimeType  string    `db:"mime_type"`
+	Data      []byte    `db:"data"`
+	UpdatedAt time.Time `db:"updated_at"`
 }
 
 type Users []User
@@ -60,6 +87,9 @@ func (u User) IsValid() (bool, error) {
 	}
 	if !goat.IsEmailValid(u.Email) {
 		return false, ErrEmailInvalid
+	}
+	if len([]rune(u.FirstName)) > NameMaxLength || len([]rune(u.LastName)) > NameMaxLength {
+		return false, ErrNameInvalid
 	}
 	return true, nil
 }
