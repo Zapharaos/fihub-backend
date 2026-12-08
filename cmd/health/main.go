@@ -54,4 +54,5 @@ func registerGrpcConnections() {
 	clients.C().Register("TRANSACTION", grpcutil.ConnectToClient("TRANSACTION"))
 	clients.C().Register("SYNC", grpcutil.ConnectToClient("SYNC"))
 	clients.C().Register("PRICING", grpcutil.ConnectToClient("PRICING"))
+	clients.C().Register("PORTFOLIO", grpcutil.ConnectToClient("PORTFOLIO"))
 }

@@ -102,3 +102,11 @@ error.price-date-invalid: "La date du cours est invalide."
 error.price-close-invalid: "Le cours doit être positif."
 error.price-not-found: "Cours introuvable."
 error.price-refresh-busy: "Trop de mises à jour des cours sont en attente, réessayez plus tard."
+
+# Portefeuille
+error.group-by-invalid: "Le regroupement est invalide."
+error.granularity-invalid: "La granularité est invalide."
+error.period-invalid: "La période est invalide."
+error.benchmark-invalid: "L'indice de référence est invalide."
+error.limit-invalid: "La limite est invalide."
+error.tax-year-invalid: "L'année fiscale est invalide."

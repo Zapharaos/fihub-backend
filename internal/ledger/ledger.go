@@ -1,6 +1,10 @@
 // Package ledger holds the SQL insertion path shared by the file imports (transaction service) and the
 // automatic synchronization (sync service): asset resolution / creation and transaction insertion with
 // deduplication on (account_id, external_id).
+//
+// Every write to the transactions table (this path, the manual transactions, the deletions) marks the accounts
+// concerned in portfolio_dirty through database triggers (migration 20261211100000_portfolio), so that the
+// portfolio service recomputes their snapshots from the earliest day changed.
 package ledger
 
 import (

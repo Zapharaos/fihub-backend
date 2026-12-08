@@ -102,3 +102,11 @@ error.price-date-invalid: "The price date is invalid."
 error.price-close-invalid: "The price must be positive."
 error.price-not-found: "Price not found."
 error.price-refresh-busy: "Too many price refreshes are pending, try again later."
+
+# Portfolio
+error.group-by-invalid: "The grouping is invalid."
+error.granularity-invalid: "The granularity is invalid."
+error.period-invalid: "The period is invalid."
+error.benchmark-invalid: "The benchmark is invalid."
+error.limit-invalid: "The limit is invalid."
+error.tax-year-invalid: "The tax year is invalid."

@@ -162,6 +162,21 @@ services:
     networks:
       - backend
 
+  portfolio:
+    build:
+      context: .
+      dockerfile: cmd/portfolio/Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - api
+    volumes:
+      - ./:/app
+    networks:
+      - backend
+
 volumes:
   db-data:
   redis-data:

@@ -438,6 +438,29 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			})
 		})
 
+		// Portfolio : snapshots, performance and tax aid, scoped by the userID of the context
+		r.Route("/portfolio", func(r chi.Router) {
+			portfolioRateLimit := viper.GetInt("PORTFOLIO_RATE_LIMIT")
+			if portfolioRateLimit == 0 {
+				portfolioRateLimit = 6
+			}
+			portfolioRateWindow := viper.GetDuration("PORTFOLIO_RATE_WINDOW")
+			if portfolioRateWindow == 0 {
+				portfolioRateWindow = time.Minute
+			}
+
+			r.Get("/status", handlers.GetPortfolioStatus)
+			r.With(limitByUser(portfolioRateLimit, portfolioRateWindow)).Post("/refresh", handlers.RefreshPortfolio)
+			r.Get("/positions", handlers.GetPortfolioPositions)
+			r.Get("/positions/{id}", handlers.GetPortfolioAssetPosition)
+			r.Get("/series", handlers.GetPortfolioSeries)
+			r.Get("/allocation", handlers.GetPortfolioAllocation)
+			r.Get("/performance", handlers.GetPortfolioPerformance)
+			r.Get("/top-flop", handlers.GetPortfolioTopFlop)
+			r.Get("/income", handlers.GetPortfolioIncome)
+			r.Get("/tax/{year}", handlers.GetPortfolioTaxReport)
+		})
+
 		// Pricing : searches and refreshes call external providers, rate limited per user
 		pricingRateLimit := viper.GetInt("PRICING_RATE_LIMIT")
 		if pricingRateLimit == 0 {

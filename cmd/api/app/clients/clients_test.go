@@ -70,4 +70,10 @@ func TestNewClients_WithServiceOptions(t *testing.T) {
 		c := NewClients(WithPricingClient(mockService))
 		assert.Equal(t, mockService, c.Pricing())
 	})
+	t.Run("Portfolio client", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		mockService := mocks.NewMockPortfolioServiceClient(ctrl)
+		c := NewClients(WithPortfolioClient(mockService))
+		assert.Equal(t, mockService, c.Portfolio())
+	})
 }

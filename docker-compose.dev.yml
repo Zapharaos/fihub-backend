@@ -31,3 +31,7 @@ services:
   pricing:
     build:
       target: development
+
+  portfolio:
+    build:
+      target: development

@@ -1,0 +1,85 @@
+### DO NOT COMMIT ANY ENVIRONMENT CHANGE ON THIS FILE
+### If you need to use another environment, edit this file localy, and do not propagate the changes.
+
+# Specify the application environment
+# Possible values: "production", "development"
+# Default value: "production"
+APP_ENV = "production"
+
+# Specify the logging level
+# Possible values: "debug", "info", "warn", "error"
+# Default value: "debug"
+LOGGER_LEVEL = "debug"
+
+# Specify the port for the Portfolio microservice
+# This port is used to run the gRPC PortfolioService (snapshots, performance, tax helpers)
+# Default value: "50009"
+PORTFOLIO_MICROSERVICE_PORT = "50009"
+
+# Specify the PostgreSQL username
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_USER = "postgres"
+
+# Specify the PostgreSQL password
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_PASSWORD = "postgres"
+
+# Specify the PostgreSQL host
+# Use "postgres" when running through Docker, "localhost" otherwise
+# Default value: "postgres"
+POSTGRES_HOST = "postgres"
+
+# Specify the PostgreSQL database name
+# The name of the database to connect to
+# Default value: "fihub"
+POSTGRES_DB = "fihub"
+
+# Specify the PostgreSQL port
+# The port on which the PostgreSQL server is running
+# Default value: "5432"
+POSTGRES_PORT = "5432"
+
+# Specify the maximum number of open connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_OPEN_CONNS = "30"
+
+# Specify the maximum number of idle connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_IDLE_CONNS = "30"
+
+# Specify the maximum idle time for connections in the PostgreSQL connection pool
+# Expressed as a Golang duration
+# Default value: "15m"
+POSTGRES_MAX_IDLE_TIME = "15m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""
+
+# Period of the polling of the accounts to recompute (portfolio_dirty), Golang duration
+# Default value: "10s"
+PORTFOLIO_POLL_PERIOD = "10s"
+
+# Maximum number of users recomputed per poll
+# Default value: "20"
+PORTFOLIO_BATCH_SIZE = "20"
+
+# Duration after which a claimed recomputation is considered abandoned and retried, Golang duration
+# Default value: "10m"
+PORTFOLIO_CLAIM_LEASE = "10m"
+
+# Maximum duration of the recomputation of a user, Golang duration
+# Default value: "5m"
+PORTFOLIO_RUN_TIMEOUT = "5m"
+
+# Base URL of the Frankfurter API (free ECB daily exchange rates, no API key)
+# Used to value the portfolios in the analysis currency of the user
+# Default value: "https://api.frankfurter.dev/v1"
+FX_BASE_URL = "https://api.frankfurter.dev/v1"
+
+# Timeout (seconds) of the requests to the exchange rates provider
+# Default value: "10"
+FX_REQUEST_TIMEOUT_SECONDS = "10"

@@ -3,7 +3,8 @@
 // The closes come from price providers (Yahoo Finance for the stocks and ETFs, CoinGecko for the crypto-assets)
 // or are entered by the users (manual prices). They are cached in the asset_prices table: like the exchange rates
 // (internal/fx), the days without quotation (week-ends, holidays) hold the last known close, and a day is only
-// requested once from a provider.
+// requested once from a provider. Storing, changing or deleting closes marks the accounts holding the asset in
+// portfolio_dirty from the earliest day changed (database triggers, migration 20261211100000_portfolio).
 package pricing
 
 import (

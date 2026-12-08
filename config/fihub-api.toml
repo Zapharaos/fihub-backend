@@ -161,6 +161,21 @@ PRICING_MICROSERVICE_PORT = "50008"
 # Default value: "pricing"
 PRICING_MICROSERVICE_HOST = "pricing"
 
+# Specify the port for the Portfolio microservice
+# This port is used to communicate with the gRPC PortfolioService
+# Default value: "50009"
+PORTFOLIO_MICROSERVICE_PORT = "50009"
+
+# Specify the host for the Portfolio microservice
+# Use "portfolio" when running through Docker, "localhost" otherwise
+# Default value: "portfolio"
+PORTFOLIO_MICROSERVICE_HOST = "portfolio"
+
+# Rate limit of the portfolio recomputations (POST /portfolio/refresh), per user
+# Default value: "6" requests per "1m"
+PORTFOLIO_RATE_LIMIT = "6"
+PORTFOLIO_RATE_WINDOW = "1m"
+
 # Rate limit of the price refreshes and asset searches (POST /asset/prices/refresh, GET /assets/search), per user
 # Default value: "30" requests per "1m"
 PRICING_RATE_LIMIT = "30"
