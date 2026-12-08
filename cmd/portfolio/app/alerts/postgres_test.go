@@ -54,3 +54,21 @@ func TestPostgres_Preferences(t *testing.T) {
 	assert.Equal(t, 7.5, prefs[0].MoveThreshold)
 	assert.False(t, prefs[0].SyncBroken)
 }
+
+// TestPostgres_BrokenSyncs tests that the query only projects the columns mapped by BrokenSync
+// (selecting the helper "since" column made sqlx fail with "missing destination name since")
+func TestPostgres_BrokenSyncs(t *testing.T) {
+	repo, mock := newMock(t)
+	userID, accountID := uuid.New(), uuid.New()
+	mock.ExpectQuery(`SELECT b\.user_id, b\.account_id, b\.account_name, b\.last_success_at, b\.last_error_code, b\.failures\s+FROM`).
+		WithArgs(3, sqlmock.AnyArg()).
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "account_id", "account_name", "last_success_at", "last_error_code", "failures"}).
+			AddRow(userID, accountID, "Binance", nil, nil, 4))
+
+	list, err := repo.BrokenSyncs(context.Background(), 3, time.Now())
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	assert.Equal(t, accountID, list[0].AccountID)
+	assert.Equal(t, 4, list[0].Failures)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}

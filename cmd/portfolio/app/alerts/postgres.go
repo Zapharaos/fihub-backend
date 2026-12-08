@@ -64,7 +64,8 @@ func (r *Postgres) PriceMoves(ctx context.Context, userID uuid.UUID, from time.T
 // BrokenSyncs implements Repository: the failed runs counted are the ones finished after the last success
 func (r *Postgres) BrokenSyncs(ctx context.Context, failures int, before time.Time) ([]BrokenSync, error) {
 	var list []BrokenSync
-	err := r.conn.SelectContext(ctx, &list, `SELECT * FROM (
+	err := r.conn.SelectContext(ctx, &list, `SELECT b.user_id, b.account_id, b.account_name, b.last_success_at, b.last_error_code, b.failures
+		FROM (
 			SELECT a.user_id, a.id AS account_id, a.name AS account_name, s.last_success_at, s.last_error_code,
 				(SELECT COUNT(*) FROM sync_runs f WHERE f.account_id = a.id AND f.status = 'error'
 					AND f.finished_at > COALESCE((SELECT MAX(o.finished_at) FROM sync_runs o
