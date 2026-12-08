@@ -170,6 +170,16 @@ func (sc scope) asset(id uuid.UUID) portfolio.Asset {
 	return portfolio.Asset{ID: id, Type: models.AssetOther}
 }
 
+// accountBroker returns the id and name of the broker of an account
+func (sc scope) accountBroker(id uuid.UUID) (string, string) {
+	for _, a := range sc.catalog.Accounts {
+		if a.ID == id {
+			return a.BrokerID.String(), a.BrokerName
+		}
+	}
+	return uuid.Nil.String(), ""
+}
+
 func (sc scope) accountName(id uuid.UUID) string {
 	for _, a := range sc.catalog.Accounts {
 		if a.ID == id {
@@ -683,7 +693,7 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 		group = GroupAsset
 	}
 	if group != GroupAsset && group != GroupAccount && group != GroupAssetClass && group != GroupCurrency &&
-		group != GroupCountry {
+		group != GroupCountry && group != GroupBroker {
 		return response, invalid(ErrGroupInvalid)
 	}
 	day, err := parseDay(req.GetDate())
@@ -709,6 +719,11 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 	if group == GroupAccount {
 		for _, a := range accounts {
 			acc.add(a.AccountID.String(), sc.accountName(a.AccountID), date, a.MarketValue)
+		}
+	} else if group == GroupBroker {
+		for _, a := range accounts {
+			id, name := sc.accountBroker(a.AccountID)
+			acc.add(id, name, date, a.MarketValue)
 		}
 	} else {
 		positions, err := repo.PositionSnapshots(ctx, sc.filter(date, date))

@@ -211,7 +211,7 @@ func GetPortfolioSeries(w http.ResponseWriter, r *http.Request) {
 // @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable): their accounts, intersected with account_id" collectionFormat(multi)
 // @Param 			date 		query 	string 		false 	"day (YYYY-MM-DD)"
-// @Param 			group_by 	query 	string 		false 	"asset (default), account, asset_class, currency, country" Enums(asset, account, asset_class, currency, country)
+// @Param 			group_by 	query 	string 		false 	"asset (default), account, broker, asset_class, currency, country" Enums(asset, account, broker, asset_class, currency, country)
 // @Security 		Bearer
 // @Success 		200 {object} 	models.PortfolioAllocation 	"allocation"
 // @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (date-invalid, group-by-invalid, account-invalid)"

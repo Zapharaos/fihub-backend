@@ -131,7 +131,7 @@ type PortfolioAllocationItem struct {
 type PortfolioAllocation struct {
 	Date         string                    `json:"date"`
 	BaseCurrency string                    `json:"base_currency"`
-	GroupBy      string                    `json:"group_by" enums:"asset,account,asset_class,currency,country"`
+	GroupBy      string                    `json:"group_by" enums:"asset,account,broker,asset_class,currency,country"`
 	Total        string                    `json:"total"`
 	Items        []PortfolioAllocationItem `json:"items"`
 }

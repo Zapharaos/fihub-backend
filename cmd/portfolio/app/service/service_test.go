@@ -276,6 +276,11 @@ func TestGetAllocation(t *testing.T) {
 	assert.Equal(t, "IE", r.GetItems()[1].GetKey())
 	assert.Equal(t, "2.34", r.GetItems()[1].GetWeight())
 
+	r, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "broker"})
+	require.NoError(t, err)
+	assert.Len(t, r.GetItems(), 1)
+	assert.Equal(t, "25600", r.GetTotal())
+
 	_, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "total"})
 	assertCode(t, err, codes.InvalidArgument, "group-by-invalid")
 }
