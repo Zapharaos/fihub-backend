@@ -42,6 +42,46 @@ func (m *MockTransactionServiceClient) EXPECT() *MockTransactionServiceClientMoc
 	return m.recorder
 }
 
+// CommitImport mocks base method.
+func (m *MockTransactionServiceClient) CommitImport(ctx context.Context, in *transactionpb.CommitImportRequest, opts ...grpc.CallOption) (*transactionpb.CommitImportResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "CommitImport", varargs...)
+	ret0, _ := ret[0].(*transactionpb.CommitImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CommitImport indicates an expected call of CommitImport.
+func (mr *MockTransactionServiceClientMockRecorder) CommitImport(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommitImport", reflect.TypeOf((*MockTransactionServiceClient)(nil).CommitImport), varargs...)
+}
+
+// CreateAccount mocks base method.
+func (m *MockTransactionServiceClient) CreateAccount(ctx context.Context, in *transactionpb.CreateAccountRequest, opts ...grpc.CallOption) (*transactionpb.AccountResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "CreateAccount", varargs...)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateAccount indicates an expected call of CreateAccount.
+func (mr *MockTransactionServiceClientMockRecorder) CreateAccount(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAccount", reflect.TypeOf((*MockTransactionServiceClient)(nil).CreateAccount), varargs...)
+}
+
 // CreateAsset mocks base method.
 func (m *MockTransactionServiceClient) CreateAsset(ctx context.Context, in *transactionpb.CreateAssetRequest, opts ...grpc.CallOption) (*transactionpb.CreateAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -82,6 +122,46 @@ func (mr *MockTransactionServiceClientMockRecorder) CreateTransaction(ctx, in an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionServiceClient)(nil).CreateTransaction), varargs...)
 }
 
+// DeleteAccount mocks base method.
+func (m *MockTransactionServiceClient) DeleteAccount(ctx context.Context, in *transactionpb.DeleteAccountRequest, opts ...grpc.CallOption) (*transactionpb.DeleteAccountResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteAccount", varargs...)
+	ret0, _ := ret[0].(*transactionpb.DeleteAccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAccount indicates an expected call of DeleteAccount.
+func (mr *MockTransactionServiceClientMockRecorder) DeleteAccount(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAccount", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteAccount), varargs...)
+}
+
+// DeleteAccountCredentials mocks base method.
+func (m *MockTransactionServiceClient) DeleteAccountCredentials(ctx context.Context, in *transactionpb.DeleteAccountCredentialsRequest, opts ...grpc.CallOption) (*transactionpb.DeleteAccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteAccountCredentials", varargs...)
+	ret0, _ := ret[0].(*transactionpb.DeleteAccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAccountCredentials indicates an expected call of DeleteAccountCredentials.
+func (mr *MockTransactionServiceClientMockRecorder) DeleteAccountCredentials(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAccountCredentials", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteAccountCredentials), varargs...)
+}
+
 // DeleteAsset mocks base method.
 func (m *MockTransactionServiceClient) DeleteAsset(ctx context.Context, in *transactionpb.DeleteAssetRequest, opts ...grpc.CallOption) (*transactionpb.DeleteAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -100,6 +180,26 @@ func (mr *MockTransactionServiceClientMockRecorder) DeleteAsset(ctx, in any, opt
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAsset", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteAsset), varargs...)
+}
+
+// DeleteImport mocks base method.
+func (m *MockTransactionServiceClient) DeleteImport(ctx context.Context, in *transactionpb.DeleteImportRequest, opts ...grpc.CallOption) (*transactionpb.DeleteImportResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteImport", varargs...)
+	ret0, _ := ret[0].(*transactionpb.DeleteImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteImport indicates an expected call of DeleteImport.
+func (mr *MockTransactionServiceClientMockRecorder) DeleteImport(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteImport", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteImport), varargs...)
 }
 
 // DeleteTransaction mocks base method.
@@ -142,24 +242,44 @@ func (mr *MockTransactionServiceClientMockRecorder) DeleteTransactionByBroker(ct
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceClient)(nil).DeleteTransactionByBroker), varargs...)
 }
 
-// FindExistingExternalIds mocks base method.
-func (m *MockTransactionServiceClient) FindExistingExternalIds(ctx context.Context, in *transactionpb.FindExistingExternalIdsRequest, opts ...grpc.CallOption) (*transactionpb.FindExistingExternalIdsResponse, error) {
+// GetAccount mocks base method.
+func (m *MockTransactionServiceClient) GetAccount(ctx context.Context, in *transactionpb.GetAccountRequest, opts ...grpc.CallOption) (*transactionpb.AccountResponse, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx, in}
 	for _, a := range opts {
 		varargs = append(varargs, a)
 	}
-	ret := m.ctrl.Call(m, "FindExistingExternalIds", varargs...)
-	ret0, _ := ret[0].(*transactionpb.FindExistingExternalIdsResponse)
+	ret := m.ctrl.Call(m, "GetAccount", varargs...)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindExistingExternalIds indicates an expected call of FindExistingExternalIds.
-func (mr *MockTransactionServiceClientMockRecorder) FindExistingExternalIds(ctx, in any, opts ...any) *gomock.Call {
+// GetAccount indicates an expected call of GetAccount.
+func (mr *MockTransactionServiceClientMockRecorder) GetAccount(ctx, in any, opts ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindExistingExternalIds", reflect.TypeOf((*MockTransactionServiceClient)(nil).FindExistingExternalIds), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccount", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetAccount), varargs...)
+}
+
+// GetAccountCredentials mocks base method.
+func (m *MockTransactionServiceClient) GetAccountCredentials(ctx context.Context, in *transactionpb.GetAccountCredentialsRequest, opts ...grpc.CallOption) (*transactionpb.AccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAccountCredentials", varargs...)
+	ret0, _ := ret[0].(*transactionpb.AccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAccountCredentials indicates an expected call of GetAccountCredentials.
+func (mr *MockTransactionServiceClientMockRecorder) GetAccountCredentials(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccountCredentials", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetAccountCredentials), varargs...)
 }
 
 // GetAsset mocks base method.
@@ -222,6 +342,26 @@ func (mr *MockTransactionServiceClientMockRecorder) GetTransactionStats(ctx, in 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceClient)(nil).GetTransactionStats), varargs...)
 }
 
+// ListAccounts mocks base method.
+func (m *MockTransactionServiceClient) ListAccounts(ctx context.Context, in *transactionpb.ListAccountsRequest, opts ...grpc.CallOption) (*transactionpb.ListAccountsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListAccounts", varargs...)
+	ret0, _ := ret[0].(*transactionpb.ListAccountsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAccounts indicates an expected call of ListAccounts.
+func (mr *MockTransactionServiceClientMockRecorder) ListAccounts(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAccounts", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListAccounts), varargs...)
+}
+
 // ListAssets mocks base method.
 func (m *MockTransactionServiceClient) ListAssets(ctx context.Context, in *transactionpb.ListAssetsRequest, opts ...grpc.CallOption) (*transactionpb.ListAssetsResponse, error) {
 	m.ctrl.T.Helper()
@@ -242,6 +382,26 @@ func (mr *MockTransactionServiceClientMockRecorder) ListAssets(ctx, in any, opts
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssets", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListAssets), varargs...)
 }
 
+// ListImports mocks base method.
+func (m *MockTransactionServiceClient) ListImports(ctx context.Context, in *transactionpb.ListImportsRequest, opts ...grpc.CallOption) (*transactionpb.ListImportsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListImports", varargs...)
+	ret0, _ := ret[0].(*transactionpb.ListImportsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListImports indicates an expected call of ListImports.
+func (mr *MockTransactionServiceClientMockRecorder) ListImports(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListImports", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListImports), varargs...)
+}
+
 // ListTransactions mocks base method.
 func (m *MockTransactionServiceClient) ListTransactions(ctx context.Context, in *transactionpb.ListTransactionsRequest, opts ...grpc.CallOption) (*transactionpb.ListTransactionsResponse, error) {
 	m.ctrl.T.Helper()
@@ -260,6 +420,66 @@ func (mr *MockTransactionServiceClientMockRecorder) ListTransactions(ctx, in any
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTransactions", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListTransactions), varargs...)
+}
+
+// PreviewImport mocks base method.
+func (m *MockTransactionServiceClient) PreviewImport(ctx context.Context, in *transactionpb.PreviewImportRequest, opts ...grpc.CallOption) (*transactionpb.PreviewImportResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "PreviewImport", varargs...)
+	ret0, _ := ret[0].(*transactionpb.PreviewImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PreviewImport indicates an expected call of PreviewImport.
+func (mr *MockTransactionServiceClientMockRecorder) PreviewImport(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PreviewImport", reflect.TypeOf((*MockTransactionServiceClient)(nil).PreviewImport), varargs...)
+}
+
+// SetAccountCredentials mocks base method.
+func (m *MockTransactionServiceClient) SetAccountCredentials(ctx context.Context, in *transactionpb.SetAccountCredentialsRequest, opts ...grpc.CallOption) (*transactionpb.AccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetAccountCredentials", varargs...)
+	ret0, _ := ret[0].(*transactionpb.AccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAccountCredentials indicates an expected call of SetAccountCredentials.
+func (mr *MockTransactionServiceClientMockRecorder) SetAccountCredentials(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAccountCredentials", reflect.TypeOf((*MockTransactionServiceClient)(nil).SetAccountCredentials), varargs...)
+}
+
+// UpdateAccount mocks base method.
+func (m *MockTransactionServiceClient) UpdateAccount(ctx context.Context, in *transactionpb.UpdateAccountRequest, opts ...grpc.CallOption) (*transactionpb.AccountResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateAccount", varargs...)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAccount indicates an expected call of UpdateAccount.
+func (mr *MockTransactionServiceClientMockRecorder) UpdateAccount(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAccount", reflect.TypeOf((*MockTransactionServiceClient)(nil).UpdateAccount), varargs...)
 }
 
 // UpdateAsset mocks base method.
@@ -326,6 +546,36 @@ func (m *MockTransactionServiceServer) EXPECT() *MockTransactionServiceServerMoc
 	return m.recorder
 }
 
+// CommitImport mocks base method.
+func (m *MockTransactionServiceServer) CommitImport(arg0 context.Context, arg1 *transactionpb.CommitImportRequest) (*transactionpb.CommitImportResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CommitImport", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.CommitImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CommitImport indicates an expected call of CommitImport.
+func (mr *MockTransactionServiceServerMockRecorder) CommitImport(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommitImport", reflect.TypeOf((*MockTransactionServiceServer)(nil).CommitImport), arg0, arg1)
+}
+
+// CreateAccount mocks base method.
+func (m *MockTransactionServiceServer) CreateAccount(arg0 context.Context, arg1 *transactionpb.CreateAccountRequest) (*transactionpb.AccountResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateAccount", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateAccount indicates an expected call of CreateAccount.
+func (mr *MockTransactionServiceServerMockRecorder) CreateAccount(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAccount", reflect.TypeOf((*MockTransactionServiceServer)(nil).CreateAccount), arg0, arg1)
+}
+
 // CreateAsset mocks base method.
 func (m *MockTransactionServiceServer) CreateAsset(arg0 context.Context, arg1 *transactionpb.CreateAssetRequest) (*transactionpb.CreateAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -356,6 +606,36 @@ func (mr *MockTransactionServiceServerMockRecorder) CreateTransaction(arg0, arg1
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateTransaction", reflect.TypeOf((*MockTransactionServiceServer)(nil).CreateTransaction), arg0, arg1)
 }
 
+// DeleteAccount mocks base method.
+func (m *MockTransactionServiceServer) DeleteAccount(arg0 context.Context, arg1 *transactionpb.DeleteAccountRequest) (*transactionpb.DeleteAccountResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAccount", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.DeleteAccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAccount indicates an expected call of DeleteAccount.
+func (mr *MockTransactionServiceServerMockRecorder) DeleteAccount(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAccount", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteAccount), arg0, arg1)
+}
+
+// DeleteAccountCredentials mocks base method.
+func (m *MockTransactionServiceServer) DeleteAccountCredentials(arg0 context.Context, arg1 *transactionpb.DeleteAccountCredentialsRequest) (*transactionpb.DeleteAccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAccountCredentials", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.DeleteAccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteAccountCredentials indicates an expected call of DeleteAccountCredentials.
+func (mr *MockTransactionServiceServerMockRecorder) DeleteAccountCredentials(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAccountCredentials", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteAccountCredentials), arg0, arg1)
+}
+
 // DeleteAsset mocks base method.
 func (m *MockTransactionServiceServer) DeleteAsset(arg0 context.Context, arg1 *transactionpb.DeleteAssetRequest) (*transactionpb.DeleteAssetResponse, error) {
 	m.ctrl.T.Helper()
@@ -369,6 +649,21 @@ func (m *MockTransactionServiceServer) DeleteAsset(arg0 context.Context, arg1 *t
 func (mr *MockTransactionServiceServerMockRecorder) DeleteAsset(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAsset", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteAsset), arg0, arg1)
+}
+
+// DeleteImport mocks base method.
+func (m *MockTransactionServiceServer) DeleteImport(arg0 context.Context, arg1 *transactionpb.DeleteImportRequest) (*transactionpb.DeleteImportResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteImport", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.DeleteImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteImport indicates an expected call of DeleteImport.
+func (mr *MockTransactionServiceServerMockRecorder) DeleteImport(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteImport", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteImport), arg0, arg1)
 }
 
 // DeleteTransaction mocks base method.
@@ -401,19 +696,34 @@ func (mr *MockTransactionServiceServerMockRecorder) DeleteTransactionByBroker(ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTransactionByBroker", reflect.TypeOf((*MockTransactionServiceServer)(nil).DeleteTransactionByBroker), arg0, arg1)
 }
 
-// FindExistingExternalIds mocks base method.
-func (m *MockTransactionServiceServer) FindExistingExternalIds(arg0 context.Context, arg1 *transactionpb.FindExistingExternalIdsRequest) (*transactionpb.FindExistingExternalIdsResponse, error) {
+// GetAccount mocks base method.
+func (m *MockTransactionServiceServer) GetAccount(arg0 context.Context, arg1 *transactionpb.GetAccountRequest) (*transactionpb.AccountResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "FindExistingExternalIds", arg0, arg1)
-	ret0, _ := ret[0].(*transactionpb.FindExistingExternalIdsResponse)
+	ret := m.ctrl.Call(m, "GetAccount", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// FindExistingExternalIds indicates an expected call of FindExistingExternalIds.
-func (mr *MockTransactionServiceServerMockRecorder) FindExistingExternalIds(arg0, arg1 any) *gomock.Call {
+// GetAccount indicates an expected call of GetAccount.
+func (mr *MockTransactionServiceServerMockRecorder) GetAccount(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindExistingExternalIds", reflect.TypeOf((*MockTransactionServiceServer)(nil).FindExistingExternalIds), arg0, arg1)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccount", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetAccount), arg0, arg1)
+}
+
+// GetAccountCredentials mocks base method.
+func (m *MockTransactionServiceServer) GetAccountCredentials(arg0 context.Context, arg1 *transactionpb.GetAccountCredentialsRequest) (*transactionpb.AccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAccountCredentials", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.AccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAccountCredentials indicates an expected call of GetAccountCredentials.
+func (mr *MockTransactionServiceServerMockRecorder) GetAccountCredentials(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccountCredentials", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetAccountCredentials), arg0, arg1)
 }
 
 // GetAsset mocks base method.
@@ -461,6 +771,21 @@ func (mr *MockTransactionServiceServerMockRecorder) GetTransactionStats(arg0, ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTransactionStats", reflect.TypeOf((*MockTransactionServiceServer)(nil).GetTransactionStats), arg0, arg1)
 }
 
+// ListAccounts mocks base method.
+func (m *MockTransactionServiceServer) ListAccounts(arg0 context.Context, arg1 *transactionpb.ListAccountsRequest) (*transactionpb.ListAccountsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAccounts", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.ListAccountsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAccounts indicates an expected call of ListAccounts.
+func (mr *MockTransactionServiceServerMockRecorder) ListAccounts(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAccounts", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListAccounts), arg0, arg1)
+}
+
 // ListAssets mocks base method.
 func (m *MockTransactionServiceServer) ListAssets(arg0 context.Context, arg1 *transactionpb.ListAssetsRequest) (*transactionpb.ListAssetsResponse, error) {
 	m.ctrl.T.Helper()
@@ -476,6 +801,21 @@ func (mr *MockTransactionServiceServerMockRecorder) ListAssets(arg0, arg1 any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssets", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListAssets), arg0, arg1)
 }
 
+// ListImports mocks base method.
+func (m *MockTransactionServiceServer) ListImports(arg0 context.Context, arg1 *transactionpb.ListImportsRequest) (*transactionpb.ListImportsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListImports", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.ListImportsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListImports indicates an expected call of ListImports.
+func (mr *MockTransactionServiceServerMockRecorder) ListImports(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListImports", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListImports), arg0, arg1)
+}
+
 // ListTransactions mocks base method.
 func (m *MockTransactionServiceServer) ListTransactions(arg0 context.Context, arg1 *transactionpb.ListTransactionsRequest) (*transactionpb.ListTransactionsResponse, error) {
 	m.ctrl.T.Helper()
@@ -489,6 +829,51 @@ func (m *MockTransactionServiceServer) ListTransactions(arg0 context.Context, ar
 func (mr *MockTransactionServiceServerMockRecorder) ListTransactions(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTransactions", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListTransactions), arg0, arg1)
+}
+
+// PreviewImport mocks base method.
+func (m *MockTransactionServiceServer) PreviewImport(arg0 context.Context, arg1 *transactionpb.PreviewImportRequest) (*transactionpb.PreviewImportResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PreviewImport", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.PreviewImportResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PreviewImport indicates an expected call of PreviewImport.
+func (mr *MockTransactionServiceServerMockRecorder) PreviewImport(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PreviewImport", reflect.TypeOf((*MockTransactionServiceServer)(nil).PreviewImport), arg0, arg1)
+}
+
+// SetAccountCredentials mocks base method.
+func (m *MockTransactionServiceServer) SetAccountCredentials(arg0 context.Context, arg1 *transactionpb.SetAccountCredentialsRequest) (*transactionpb.AccountCredentialsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAccountCredentials", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.AccountCredentialsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAccountCredentials indicates an expected call of SetAccountCredentials.
+func (mr *MockTransactionServiceServerMockRecorder) SetAccountCredentials(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAccountCredentials", reflect.TypeOf((*MockTransactionServiceServer)(nil).SetAccountCredentials), arg0, arg1)
+}
+
+// UpdateAccount mocks base method.
+func (m *MockTransactionServiceServer) UpdateAccount(arg0 context.Context, arg1 *transactionpb.UpdateAccountRequest) (*transactionpb.AccountResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateAccount", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.AccountResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAccount indicates an expected call of UpdateAccount.
+func (mr *MockTransactionServiceServerMockRecorder) UpdateAccount(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAccount", reflect.TypeOf((*MockTransactionServiceServer)(nil).UpdateAccount), arg0, arg1)
 }
 
 // UpdateAsset mocks base method.

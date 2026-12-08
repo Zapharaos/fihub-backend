@@ -73,3 +73,16 @@ FX_BASE_URL = "https://api.frankfurter.dev/v1"
 # Timeout (seconds) of the requests to the exchange rates provider
 # Default value: "10"
 FX_REQUEST_TIMEOUT_SECONDS = "10"
+# Master key encrypting the account credentials (AES-256-GCM envelope encryption): 32 bytes, base64 encoded
+# (e.g. `openssl rand -base64 32`). REQUIRED in production (the service refuses to start without it):
+# provide it through the FIHUB_ENCRYPTION_KEY environment variable (.env), never commit it.
+# Outside production, a fixed development key is used when empty (with a warning).
+ENCRYPTION_KEY = ""
+
+# Version of ENCRYPTION_KEY, stored with every secret (increase it when rotating the key)
+# Default value: "1"
+ENCRYPTION_KEY_VERSION = "1"
+
+# Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
+# Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
+ENCRYPTION_PREVIOUS_KEYS = ""

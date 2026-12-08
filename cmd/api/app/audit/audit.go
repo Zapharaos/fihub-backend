@@ -107,7 +107,12 @@ var rules = []rule{
 	{"/broker/{id}/user", nil, models.AuditUserBrokerChange, "broker"},
 	{"/broker", nil, models.AuditBrokerChange, "broker"},
 
-	{"/transaction/import", []string{http.MethodPost}, models.AuditTransactionImp, "transaction"},
+	// Imports (file formats, accounts): the preview changes nothing, only the commit and the cancellation are recorded
+	{"/import/preview", nil, "", ""},
+	{"/import/{id}/commit", []string{http.MethodPost}, models.AuditTransactionImp, "import"},
+	{"/import/{id}", []string{http.MethodDelete}, models.AuditTransactionDel, "import"},
+	{"/account", nil, models.AuditAccountChange, "account"},
+
 	{"/transaction/export", []string{http.MethodGet}, models.AuditTransactionExp, "transaction"},
 	{"/transaction/{id}", []string{http.MethodPut}, models.AuditTransactionEdit, "transaction"},
 	{"/transaction/{id}", []string{http.MethodDelete}, models.AuditTransactionDel, "transaction"},

@@ -35,6 +35,11 @@ func (s *Service) CreateTransaction(ctx context.Context, req *transactionpb.Crea
 	}
 	transactionInput.UserID = userID
 
+	// The account must belong to the user; the broker is denormalized from the account
+	if err := fillAccount(&transactionInput); err != nil {
+		return &transactionpb.CreateTransactionResponse{}, err
+	}
+
 	// Create the transaction
 	transactionID, err := repositories.R().Create(transactionInput)
 	if err != nil {
@@ -72,16 +77,38 @@ func parseTransactionInput(in *transactionpb.TransactionInput) (models.Transacti
 	return transactionInput, nil
 }
 
+// fillAccount checks that the account of a transaction input belongs to its user and copies its broker.
+// It returns a gRPC status error.
+func fillAccount(input *models.TransactionInput) error {
+	account, ok, err := repositories.Accounts().Get(input.UserID, input.AccountID)
+	if err != nil {
+		zap.L().Error("Get account", zap.String("account_id", input.AccountID.String()), zap.Error(err))
+		return status.Error(codes.Internal, "Failed to get account")
+	}
+	if !ok {
+		return status.Error(codes.NotFound, models.ErrAccountNotFound.Error())
+	}
+	input.BrokerID = account.BrokerID
+	return nil
+}
+
 // writeErrorStatus converts a repository write error to a gRPC status error
 // (conflicts are returned with codes.Aborted, translated to HTTP 409 by the API gateway)
 func writeErrorStatus(err error, internalMessage string) error {
 	switch {
 	case errors.Is(err, models.ErrTransactionDup),
 		errors.Is(err, models.ErrAssetExists),
-		errors.Is(err, models.ErrAssetInUse):
+		errors.Is(err, models.ErrAssetInUse),
+		errors.Is(err, models.ErrAccountExists),
+		errors.Is(err, models.ErrAccountNotEmpty),
+		errors.Is(err, models.ErrImportAlreadyCommitted):
 		return status.Error(codes.Aborted, err.Error())
-	case errors.Is(err, models.ErrAssetInvalid):
+	case errors.Is(err, models.ErrAssetInvalid),
+		errors.Is(err, models.ErrBrokerInvalid):
 		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, models.ErrAccountNotFound),
+		errors.Is(err, models.ErrImportNotFound):
+		return status.Error(codes.NotFound, err.Error())
 	}
 	return status.Error(codes.Internal, internalMessage)
 }
@@ -168,6 +195,13 @@ func parseTransactionFilter(req *transactionpb.ListTransactionsRequest) (models.
 		return filter, models.ErrSortInvalid
 	}
 
+	for _, id := range req.GetAccountIds() {
+		accountID, err := uuid.Parse(id)
+		if err != nil {
+			return filter, models.ErrAccountInvalid
+		}
+		filter.AccountIDs = append(filter.AccountIDs, accountID)
+	}
 	for _, id := range req.GetBrokerIds() {
 		brokerID, err := uuid.Parse(id)
 		if err != nil {
@@ -243,6 +277,11 @@ func (s *Service) UpdateTransaction(ctx context.Context, req *transactionpb.Upda
 	}
 	transactionInput.ID = transactionID
 	transactionInput.UserID = userID
+
+	// The account must belong to the user; the broker is denormalized from the account
+	if err := fillAccount(&transactionInput); err != nil {
+		return &transactionpb.UpdateTransactionResponse{}, err
+	}
 
 	// Verify that the transaction belongs to the user
 	oldTransaction, ok, err := repositories.R().Get(transactionID)
@@ -369,29 +408,4 @@ func (s *Service) DeleteTransactionByBroker(ctx context.Context, req *transactio
 
 	// Return success response
 	return &transactionpb.DeleteTransactionByBrokerResponse{}, nil
-}
-
-// maxExternalIDsLookup is the maximum number of external ids of a FindExistingExternalIds request
-const maxExternalIDsLookup = 5000
-
-// FindExistingExternalIds implements the FindExistingExternalIds RPC method.
-func (s *Service) FindExistingExternalIds(ctx context.Context, req *transactionpb.FindExistingExternalIdsRequest) (*transactionpb.FindExistingExternalIdsResponse, error) {
-	userID, err := uuid.Parse(req.GetUserId())
-	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
-	}
-	brokerID, err := uuid.Parse(req.GetBrokerId())
-	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "broker-required")
-	}
-	if len(req.GetExternalIds()) > maxExternalIDsLookup {
-		return nil, status.Error(codes.InvalidArgument, "too many external ids")
-	}
-
-	existing, err := repositories.R().FindExistingExternalIDs(userID, brokerID, req.GetExternalIds())
-	if err != nil {
-		zap.L().Error("Cannot find the existing external ids", zap.Error(err))
-		return nil, status.Error(codes.Internal, "Failed to find the external ids")
-	}
-	return &transactionpb.FindExistingExternalIdsResponse{ExternalIds: existing}, nil
 }

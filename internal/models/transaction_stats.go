@@ -27,8 +27,9 @@ type TransactionStatsRow struct {
 // TransactionStatsFilter holds the parameters of the statistics
 // Rows are loaded up to To (the history before From is required by the average cost method).
 type TransactionStatsFilter struct {
-	UserID    uuid.UUID
-	BrokerIDs []uuid.UUID
+	UserID     uuid.UUID
+	AccountIDs []uuid.UUID
+	BrokerIDs  []uuid.UUID
 	From      *time.Time
 	To        *time.Time
 }

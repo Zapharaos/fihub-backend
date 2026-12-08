@@ -15,13 +15,27 @@ service TransactionService {
   rpc DeleteTransactionByBroker(DeleteTransactionByBrokerRequest) returns (DeleteTransactionByBrokerResponse);
   rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
   rpc GetTransactionStats(GetTransactionStatsRequest) returns (GetTransactionStatsResponse);
-  rpc FindExistingExternalIds(FindExistingExternalIdsRequest) returns (FindExistingExternalIdsResponse);
 
   rpc CreateAsset(CreateAssetRequest) returns (CreateAssetResponse);
   rpc GetAsset(GetAssetRequest) returns (GetAssetResponse);
   rpc UpdateAsset(UpdateAssetRequest) returns (UpdateAssetResponse);
   rpc DeleteAsset(DeleteAssetRequest) returns (DeleteAssetResponse);
   rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
+
+  rpc CreateAccount(CreateAccountRequest) returns (AccountResponse);
+  rpc GetAccount(GetAccountRequest) returns (AccountResponse);
+  rpc UpdateAccount(UpdateAccountRequest) returns (AccountResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+
+  rpc SetAccountCredentials(SetAccountCredentialsRequest) returns (AccountCredentialsResponse);
+  rpc GetAccountCredentials(GetAccountCredentialsRequest) returns (AccountCredentialsResponse);
+  rpc DeleteAccountCredentials(DeleteAccountCredentialsRequest) returns (DeleteAccountCredentialsResponse);
+
+  rpc PreviewImport(PreviewImportRequest) returns (PreviewImportResponse);
+  rpc CommitImport(CommitImportRequest) returns (CommitImportResponse);
+  rpc ListImports(ListImportsRequest) returns (ListImportsResponse);
+  rpc DeleteImport(DeleteImportRequest) returns (DeleteImportResponse);
 }
 
 // TransactionType enum
@@ -56,6 +70,7 @@ message TransactionInput {
   string source = 11; // optional: empty means "manual"
   optional string external_id = 12;
   optional string notes = 13;
+  string account_id = 14; // broker_id is filled from the account by the service
 }
 
 // Request message for creating a transaction
@@ -109,18 +124,6 @@ message DeleteTransactionByBrokerRequest {
 // Response message for deleting a transaction by broker
 message DeleteTransactionByBrokerResponse {}
 
-// Request message for finding which external ids already exist for a broker of the user (import duplicates)
-message FindExistingExternalIdsRequest {
-  string user_id = 1;
-  string broker_id = 2;
-  repeated string external_ids = 3;
-}
-
-// Response message: the subset of the external ids that already exist
-message FindExistingExternalIdsResponse {
-  repeated string external_ids = 1;
-}
-
 // Request message for listing transactions (paginated, filtered, sorted)
 message ListTransactionsRequest {
   string user_id = 1;
@@ -134,6 +137,7 @@ message ListTransactionsRequest {
   google.protobuf.Timestamp to = 9;
   string search = 10;
   string sort = 11;
+  repeated string account_ids = 12;
 }
 
 // Response message for listing transactions
@@ -151,6 +155,7 @@ message GetTransactionStatsRequest {
   string currency = 3;
   google.protobuf.Timestamp from = 4;
   google.protobuf.Timestamp to = 5;
+  repeated string account_ids = 6;
 }
 
 // Totals over the requested period (decimal amounts are strings)
@@ -235,6 +240,15 @@ message Transaction {
   optional string notes = 21;
   google.protobuf.Timestamp created_at = 22;
   google.protobuf.Timestamp updated_at = 23;
+  string account_id = 24;
+  AccountSummary account = 25;
+}
+
+// AccountSummary is the account embedded in a transaction
+message AccountSummary {
+  string id = 1;
+  string name = 2;
+  string type = 3;
 }
 
 // Asset message
@@ -299,4 +313,169 @@ message ListAssetsResponse {
   int64 total = 2;
   int32 page = 3;
   int32 page_size = 4;
+}
+
+// Broker embedded in an account
+message AccountBroker {
+  string id = 1;
+  string name = 2;
+  optional string image_id = 3;
+  bool disabled = 4;
+}
+
+// Account message
+message Account {
+  string id = 1;
+  string user_id = 2;
+  string broker_id = 3;
+  AccountBroker broker = 4;
+  string name = 5;
+  string type = 6;
+  string currency = 7;
+  optional string external_ref = 8;
+  bool archived = 9;
+  bool has_credentials = 10;
+  int64 transactions_count = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// AccountInput carries the writable fields of an account
+message AccountInput {
+  string broker_id = 1;
+  string name = 2;
+  string type = 3;
+  string currency = 4;
+  optional string external_ref = 5;
+  bool archived = 6;
+}
+
+message CreateAccountRequest {
+  string user_id = 1;
+  AccountInput input = 2;
+}
+
+message GetAccountRequest {
+  string user_id = 1;
+  string id = 2;
+}
+
+message UpdateAccountRequest {
+  string user_id = 1;
+  string id = 2;
+  AccountInput input = 3;
+}
+
+message AccountResponse {
+  Account account = 1;
+}
+
+message DeleteAccountRequest {
+  string user_id = 1;
+  string id = 2;
+  bool cascade = 3;
+}
+
+message DeleteAccountResponse {}
+
+message ListAccountsRequest {
+  string user_id = 1;
+  optional bool archived = 2;
+  string broker_id = 3;
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+}
+
+// Secrets travel only in this request; they are never returned nor logged
+message SetAccountCredentialsRequest {
+  string user_id = 1;
+  string account_id = 2;
+  string kind = 3;
+  string api_key = 4;
+  string api_secret = 5;
+  string passphrase = 6;
+}
+
+message GetAccountCredentialsRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message AccountCredentialsResponse {
+  bool has_credentials = 1;
+  string kind = 2;
+  string hint = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message DeleteAccountCredentialsRequest {
+  string user_id = 1;
+  string account_id = 2;
+}
+
+message DeleteAccountCredentialsResponse {}
+
+message PreviewImportRequest {
+  string user_id = 1;
+  string account_id = 2;
+  string preset = 3; // preset id or "auto"
+  string filename = 4;
+  bytes file = 5;
+  bytes mapping_json = 6; // models.ImportMapping (generic preset)
+}
+
+message PreviewImportResponse {
+  bytes preview_json = 1; // models.ImportPreview
+}
+
+message CommitImportRequest {
+  string user_id = 1;
+  string import_id = 2;
+  repeated int32 skip_lines = 3;
+}
+
+message CommitImportResponse {
+  string id = 1;
+  int32 imported = 2;
+  int32 skipped = 3;
+  int32 duplicates = 4;
+  int32 errors = 5;
+  int32 assets_created = 6;
+}
+
+message ImportRecord {
+  string id = 1;
+  string account_id = 2;
+  string account_name = 3;
+  string filename = 4;
+  string preset = 5;
+  int32 imported = 6;
+  int32 skipped = 7;
+  int32 duplicates = 8;
+  int32 errors = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message ListImportsRequest {
+  string user_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListImportsResponse {
+  repeated ImportRecord imports = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DeleteImportRequest {
+  string user_id = 1;
+  string import_id = 2;
+}
+
+message DeleteImportResponse {
+  int32 deleted = 1;
 }

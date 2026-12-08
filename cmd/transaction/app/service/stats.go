@@ -63,6 +63,13 @@ func parseTransactionStatsRequest(req *transactionpb.GetTransactionStatsRequest)
 	if filter.UserID, err = uuid.Parse(req.GetUserId()); err != nil {
 		return filter, "", errors.New("invalid user ID")
 	}
+	for _, id := range req.GetAccountIds() {
+		accountID, err := uuid.Parse(id)
+		if err != nil {
+			return filter, "", models.ErrAccountInvalid
+		}
+		filter.AccountIDs = append(filter.AccountIDs, accountID)
+	}
 	for _, id := range req.GetBrokerIds() {
 		brokerID, err := uuid.Parse(id)
 		if err != nil {

@@ -1,9 +1,11 @@
 package repositories
 
 import (
+	"sync"
+	"time"
+
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
-	"sync"
 )
 
 // Repository is a storage interface which can be implemented by multiple backend
@@ -17,7 +19,6 @@ type Repository interface {
 	DeleteByBroker(transaction models.Transaction) error
 	Exists(transactionID uuid.UUID, userID uuid.UUID) (bool, error)
 	List(filter models.TransactionFilter) ([]models.Transaction, int64, error)
-	FindExistingExternalIDs(userID, brokerID uuid.UUID, externalIDs []string) ([]string, error)
 	StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error)
 }
 
@@ -76,4 +77,69 @@ func ReplaceAssetGlobals(repository AssetRepository) func() {
 	prev := _globalAssetRepository
 	_globalAssetRepository = repository
 	return func() { ReplaceAssetGlobals(prev) }
+}
+
+// AccountRepository is a storage interface for accounts and their encrypted credentials.
+// Every account method is scoped by the owner user id.
+type AccountRepository interface {
+	Create(userID uuid.UUID, input models.AccountInput) (uuid.UUID, error)
+	Get(userID, accountID uuid.UUID) (models.Account, bool, error)
+	Update(userID, accountID uuid.UUID, input models.AccountInput) error
+	Delete(userID, accountID uuid.UUID, cascade bool) error
+	List(filter models.AccountFilter) ([]models.Account, error)
+	UpsertCredentials(c StoredCredentials) (time.Time, error)
+	GetCredentials(accountID uuid.UUID) (StoredCredentials, bool, error)
+	DeleteCredentials(accountID uuid.UUID) error
+}
+
+var (
+	_globalAccountRepositoryMu sync.RWMutex
+	_globalAccountRepository   AccountRepository
+)
+
+// Accounts is used to access the global account repository singleton
+func Accounts() AccountRepository {
+	_globalAccountRepositoryMu.RLock()
+	defer _globalAccountRepositoryMu.RUnlock()
+	return _globalAccountRepository
+}
+
+// ReplaceAccountGlobals affect a new repository to the global account repository singleton
+func ReplaceAccountGlobals(repository AccountRepository) func() {
+	_globalAccountRepositoryMu.Lock()
+	defer _globalAccountRepositoryMu.Unlock()
+	prev := _globalAccountRepository
+	_globalAccountRepository = repository
+	return func() { ReplaceAccountGlobals(prev) }
+}
+
+// ImportRepository is a storage interface for file imports. Every method taking a user id is scoped by it.
+type ImportRepository interface {
+	ResolveAsset(symbol string, isin *string) (uuid.UUID, bool, error)
+	ExistingExternalIDs(accountID uuid.UUID, externalIDs []string) (map[string]bool, error)
+	SavePreview(userID uuid.UUID, preview models.ImportPreview) error
+	Commit(userID, importID uuid.UUID, skip map[int]bool, assetTypeOf func(preset string) models.AssetType) (models.ImportResult, error)
+	List(userID uuid.UUID, page, pageSize int) ([]models.ImportRecord, int64, error)
+	Delete(userID, importID uuid.UUID) (int64, error)
+}
+
+var (
+	_globalImportRepositoryMu sync.RWMutex
+	_globalImportRepository   ImportRepository
+)
+
+// Imports is used to access the global import repository singleton
+func Imports() ImportRepository {
+	_globalImportRepositoryMu.RLock()
+	defer _globalImportRepositoryMu.RUnlock()
+	return _globalImportRepository
+}
+
+// ReplaceImportGlobals affect a new repository to the global import repository singleton
+func ReplaceImportGlobals(repository ImportRepository) func() {
+	_globalImportRepositoryMu.Lock()
+	defer _globalImportRepositoryMu.Unlock()
+	prev := _globalImportRepository
+	_globalImportRepository = repository
+	return func() { ReplaceImportGlobals(prev) }
 }

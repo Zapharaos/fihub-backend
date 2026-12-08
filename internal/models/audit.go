@@ -31,6 +31,7 @@ const (
 	AuditBrokerChange     = "broker_change"
 	AuditUserBrokerChange = "user_broker_change"
 	AuditAssetChange      = "asset_change"
+	AuditAccountChange    = "account_change"
 	AuditTransactionAdd   = "transaction_create"
 	AuditTransactionEdit  = "transaction_update"
 	AuditTransactionDel   = "transaction_delete"
@@ -45,7 +46,7 @@ var AuditEventTypes = []string{
 	AuditLoginSuccess, AuditLoginFailure, AuditLoginSuspicious, AuditLogout, AuditPasswordReset, AuditPasswordChange,
 	AuditUserRegister, AuditUserUpdate, AuditUserDelete, AuditUserPreferences, AuditAvatarUpdate, AuditAvatarDelete,
 	AuditSessionRevoke, AuditMCPTokenCreate, AuditMCPTokenRevoke,
-	AuditPermissionChange, AuditRoleChange, AuditBrokerChange, AuditUserBrokerChange, AuditAssetChange,
+	AuditPermissionChange, AuditRoleChange, AuditBrokerChange, AuditUserBrokerChange, AuditAssetChange, AuditAccountChange,
 	AuditTransactionAdd, AuditTransactionEdit, AuditTransactionDel, AuditTransactionImp, AuditTransactionExp,
 	AuditNotification, AuditOther,
 }

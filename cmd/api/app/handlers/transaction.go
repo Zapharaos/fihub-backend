@@ -15,6 +15,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/internal/mappers"
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"net/http"
@@ -34,7 +35,8 @@ var errDateInvalid = errors.New("date-invalid")
 // @Param 				transaction body 	models.TransactionInput true 	"transaction (json, decimal amounts as strings, date RFC3339 UTC)"
 // @Security 			Bearer
 // @Success 			200 {object} 		models.Transaction 		"transaction"
-// @Failure 			400 {object} 		render.ErrorResponse 			"Bad Request (asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
+// @Failure 			400 {object} 		render.ErrorResponse 			"Bad Request (account-required, asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
+// @Failure 			404 {object} 		render.ErrorResponse 			"Not Found (account-not-found)"
 // @Failure 			409 {object} 		render.ErrorResponse 			"Conflict (transaction-duplicate)"
 // @Failure 			401 {string} 		string 							"Permission denied"
 // @Failure 			500 {object} 		render.ErrorResponse 			"Internal Server Error"
@@ -57,14 +59,9 @@ func CreateTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Verify BrokerUser existence
-	_, err = clients.C().Broker().GetBrokerUser(r.Context(), &brokerpb.GetBrokerUserRequest{
-		UserId:   userID,
-		BrokerId: transactionInput.BrokerID.String(),
-	})
-	if err != nil {
-		zap.L().Error("Get BrokerUser", zap.Error(err))
-		render.ErrorCodesCodeToHttpCode(w, r, err)
+	// The account is required (broker_id alone is refused); its ownership is checked by the transaction service
+	if transactionInput.AccountID == uuid.Nil {
+		render.BadRequest(w, r, models.ErrAccountRequired)
 		return
 	}
 
@@ -182,10 +179,10 @@ func GetTransaction(w http.ResponseWriter, r *http.Request) {
 // @Param 			transaction body models.TransactionInput true "transaction (json, decimal amounts as strings, date RFC3339 UTC)"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.Transaction 	"transaction"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (account-required, asset-invalid, currency-invalid, quantity-invalid, price-invalid, fee-invalid, type-invalid, date-invalid, notes-invalid)"
 // @Failure 		409 {object} 	render.ErrorResponse 		"Conflict (transaction-duplicate)"
 // @Failure 		401 {string} 	string 						"Permission denied"
-// @Failure			404	{object}	render.ErrorResponse		"Not Found"
+// @Failure			404	{object}	render.ErrorResponse		"Not Found (account-not-found)"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
 // @Router /api/v1/transaction/{id} [put]
 func UpdateTransaction(w http.ResponseWriter, r *http.Request) {
@@ -212,14 +209,9 @@ func UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Verify BrokerUser existence
-	_, err = clients.C().Broker().GetBrokerUser(r.Context(), &brokerpb.GetBrokerUserRequest{
-		UserId:   userID,
-		BrokerId: transactionInput.BrokerID.String(),
-	})
-	if err != nil {
-		zap.L().Error("Get BrokerUser", zap.Error(err))
-		render.ErrorCodesCodeToHttpCode(w, r, err)
+	// The account is required (broker_id alone is refused); its ownership is checked by the transaction service
+	if transactionInput.AccountID == uuid.Nil {
+		render.BadRequest(w, r, models.ErrAccountRequired)
 		return
 	}
 
@@ -314,6 +306,7 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 // @Produce 		json
 // @Param 			page 		query 	int 		false 	"page (default 1)"
 // @Param 			page_size 	query 	int 		false 	"page size (default 25, max 200)"
+// @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
 // @Param 			asset_id 	query 	[]string 	false 	"asset ids (repeatable)" collectionFormat(multi)
 // @Param 			type 		query 	[]string 	false 	"transaction types (repeatable)" collectionFormat(multi)
@@ -324,7 +317,7 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 // @Param 			sort 		query 	string 		false 	"date | -date (default) | price | -price | quantity | -quantity | asset | -asset"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.TransactionPage 	"Page of transactions"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (page-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid)"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (page-invalid, sort-invalid, type-invalid, date-invalid, currency-invalid, account-invalid)"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
 // @Router /api/v1/transaction [get]
@@ -400,12 +393,13 @@ func withBrokers(w http.ResponseWriter, r *http.Request, protoTransactions []*tr
 func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.ListTransactionsRequest, error) {
 	query := r.URL.Query()
 	request := &transactionpb.ListTransactionsRequest{
-		UserId:    userID,
-		BrokerIds: query["broker_id"],
-		AssetIds:  query["asset_id"],
-		Currency:  query.Get("currency"),
-		Search:    query.Get("search"),
-		Sort:      query.Get("sort"),
+		UserId:     userID,
+		AccountIds: query["account_id"],
+		BrokerIds:  query["broker_id"],
+		AssetIds:   query["asset_id"],
+		Currency:   query.Get("currency"),
+		Search:     query.Get("search"),
+		Sort:       query.Get("sort"),
 	}
 
 	page, err := parseQueryInt(query.Get("page"))
@@ -473,12 +467,13 @@ func parseQueryInt(value string) (int, error) {
 // @Tags 			Transactions
 // @Produce 		json
 // @Param 			broker_id 	query 	[]string 	false 	"broker ids (repeatable)" collectionFormat(multi)
+// @Param 			account_id 	query 	[]string 	false 	"account ids (repeatable)" collectionFormat(multi)
 // @Param 			currency 	query 	string 		false 	"currency (default: the analysis currency of the user)"
 // @Param 			from 		query 	string 		false 	"period start (RFC3339, inclusive)"
 // @Param 			to 			query 	string 		false 	"period end (RFC3339, inclusive)"
 // @Security 		Bearer
 // @Success 		200 {object} 	models.TransactionStats 	"Statistics"
-// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (date-invalid, currency-invalid, broker-required)"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (date-invalid, currency-invalid, broker-required, account-invalid)"
 // @Failure 		401 {string} 	string 						"Permission denied"
 // @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
 // @Router /api/v1/transaction/stats [get]
@@ -505,11 +500,12 @@ func GetTransactionStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response, err := clients.C().Transaction().GetTransactionStats(r.Context(), &transactionpb.GetTransactionStatsRequest{
-		UserId:    userID,
-		BrokerIds: list.BrokerIds,
-		Currency:  currency,
-		From:      list.From,
-		To:        list.To,
+		UserId:     userID,
+		BrokerIds:  list.BrokerIds,
+		AccountIds: list.AccountIds,
+		Currency:   currency,
+		From:       list.From,
+		To:         list.To,
 	})
 	if err != nil {
 		zap.L().Error("Get transaction stats", zap.Error(err))

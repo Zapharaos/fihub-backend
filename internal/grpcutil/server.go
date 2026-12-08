@@ -15,6 +15,15 @@ import (
 )
 
 // SetupServer creates a new gRPC server listener for the specified service
+// MaxMessageSize is the maximum gRPC message size between the microservices (imports carry files up to
+// 10 MiB and previews of up to 50 000 rows)
+const MaxMessageSize = 64 << 20
+
+// MessageSizeServerOptions raises the gRPC server message size limits to MaxMessageSize
+func MessageSizeServerOptions() []grpc.ServerOption {
+	return []grpc.ServerOption{grpc.MaxRecvMsgSize(MaxMessageSize), grpc.MaxSendMsgSize(MaxMessageSize)}
+}
+
 func SetupServer(serviceName string) (net.Listener, error) {
 	port := viper.GetString(fmt.Sprintf("%s_MICROSERVICE_PORT", serviceName))
 	lis, err := net.Listen("tcp", ":"+port)

@@ -53,7 +53,6 @@ const (
 )
 
 var (
-	errBrokerRequired     = errors.New("broker-required")
 	errDateInvalid        = errors.New("date-invalid")
 	errTypeInvalid        = errors.New("type-invalid")
 	errQuantityInvalid    = errors.New("quantity-invalid")
@@ -77,7 +76,9 @@ const DefaultTransactionSort = "-date"
 type TransactionInput struct {
 	ID          uuid.UUID           `json:"-"`
 	UserID      uuid.UUID           `json:"-"`
-	BrokerID    uuid.UUID           `json:"broker_id"`
+	AccountID   uuid.UUID           `json:"account_id"`
+	BrokerID    uuid.UUID           `json:"-"` // filled by the backend from the account
+	ImportID    uuid.NullUUID       `json:"-"`
 	AssetID     uuid.UUID           `json:"asset_id"`
 	Date        time.Time           `json:"date"`
 	Type        TransactionType     `json:"transaction_type"`
@@ -98,6 +99,8 @@ type Transaction struct {
 	UserID      uuid.UUID         `json:"user_id" db:"user_id"`
 	BrokerID    uuid.UUID         `json:"broker_id" db:"broker_id"`
 	Broker      Broker            `json:"broker" db:"broker"`
+	AccountID   uuid.UUID         `json:"account_id" db:"account_id"`
+	Account     AccountSummary    `json:"account" db:"account"`
 	AssetID     uuid.UUID         `json:"asset_id" db:"asset_id"`
 	Asset       Asset             `json:"asset" db:"asset"`
 	Date        time.Time         `json:"date" db:"date"`
@@ -117,17 +120,18 @@ type Transaction struct {
 
 // TransactionFilter holds the list parameters for transactions
 type TransactionFilter struct {
-	UserID    uuid.UUID
-	BrokerIDs []uuid.UUID
-	AssetIDs  []uuid.UUID
-	Types     []TransactionType
-	Currency  string
-	From      *time.Time
-	To        *time.Time
-	Search    string
-	Sort      string
-	Page      int
-	PageSize  int
+	UserID     uuid.UUID
+	AccountIDs []uuid.UUID
+	BrokerIDs  []uuid.UUID
+	AssetIDs   []uuid.UUID
+	Types      []TransactionType
+	Currency   string
+	From       *time.Time
+	To         *time.Time
+	Search     string
+	Sort       string
+	Page       int
+	PageSize   int
 }
 
 // IsValid checks if a TransactionType is valid
@@ -209,15 +213,15 @@ func ComputePriceUnit(price, quantity decimal.Decimal) decimal.Decimal {
 }
 
 // IsValid checks if a TransactionInput is valid (call Normalize first)
-// * BrokerID and AssetID must not be empty
+// * AccountID and AssetID must not be empty (BrokerID is filled from the account)
 // * Date must not be empty nor in the future
 // * Type must be valid (see TransactionType)
 // * Quantity, Price, PriceUnit and Fee must be >= 0
 // * Currency and FeeCurrency must match ^[A-Z0-9]{2,10}$
 // * Source must be valid, ExternalID max 255 characters, Notes max 500 characters
 func (t *TransactionInput) IsValid() (bool, error) {
-	if t.BrokerID == uuid.Nil {
-		return false, errBrokerRequired
+	if t.AccountID == uuid.Nil {
+		return false, ErrAccountRequired
 	}
 	if t.AssetID == uuid.Nil {
 		return false, ErrAssetInvalid

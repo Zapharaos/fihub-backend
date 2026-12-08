@@ -196,8 +196,8 @@ func TestExportTransactions(t *testing.T) {
 			if strings.HasPrefix(tt.contentType, "text/csv") {
 				lines := strings.Split(strings.TrimSpace(string(body)), "\n")
 				assert.Len(t, lines, 3)
-				assert.Equal(t, "date,type,broker,asset_symbol,asset_name,asset_type,isin,quantity,price_unit,price,currency,fee,fee_currency,source,notes,external_id", strings.TrimSpace(lines[0]))
-				assert.Contains(t, lines[1], "BUY,Broker,AAPL,Apple,stock,US0378331005,0.00012345,39,19.5,USD,0,USD,manual")
+				assert.Equal(t, "date,type,broker,account,asset_symbol,asset_name,asset_type,isin,quantity,price_unit,price,currency,fee,fee_currency,source,notes,external_id", strings.TrimSpace(lines[0]))
+				assert.Contains(t, lines[1], "BUY,Broker,,AAPL,Apple,stock,US0378331005,0.00012345,39,19.5,USD,0,USD,manual")
 			} else {
 				assert.Equal(t, "PK", string(body[:2]))
 			}

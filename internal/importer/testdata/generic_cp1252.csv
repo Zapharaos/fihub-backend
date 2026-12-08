@@ -1,0 +1,5 @@
+Date;Opération;Valeur;ISIN;Quantité;Prix unitaire;Frais;Devise;Note
+15/01/2024;Achat;CW8;LU1681043599;3;450,25;1,50;EUR;Première ligne
+16/01/2024;Vente;CW8;LU1681043599;1;460;0;EUR;
+17/01/2024;Inconnu;CW8;;1;460;0;EUR;
+xx/01/2024;Achat;;;abc;460;0;EUR;

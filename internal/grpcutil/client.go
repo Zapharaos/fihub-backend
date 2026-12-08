@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// MaxMessageSize is the maximum size of the gRPC messages (profile pictures are up to 5 MB)
-const MaxMessageSize = 8 << 20
-
 // GetClientAddress retrieves the address of a gRPC service based on its name
 func GetClientAddress(serviceName string) string {
 	host := viper.GetString(fmt.Sprintf("%s_MICROSERVICE_HOST", serviceName))
