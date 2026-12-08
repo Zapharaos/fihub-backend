@@ -30,8 +30,8 @@ type TransactionStatsFilter struct {
 	UserID     uuid.UUID
 	AccountIDs []uuid.UUID
 	BrokerIDs  []uuid.UUID
-	From      *time.Time
-	To        *time.Time
+	From       *time.Time
+	To         *time.Time
 }
 
 // TransactionStatsTotals are the totals over the requested period

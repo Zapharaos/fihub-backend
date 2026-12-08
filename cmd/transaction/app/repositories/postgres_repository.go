@@ -263,4 +263,3 @@ WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY t.date ASC, t.created_a
 
 	return utils.ScanAllStruct[models.TransactionStatsRow](rows)
 }
-
