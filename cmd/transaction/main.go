@@ -1,19 +1,16 @@
 package main
 
 import (
-	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/repositories"
-	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/service"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/boot"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
-	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
-	"github.com/Zapharaos/fihub-backend/internal/fx"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/security"
-	"github.com/spf13/viper"
 	"go.uber.org/zap"
-	"time"
 )
 
 func main() {
@@ -51,22 +48,22 @@ func main() {
 
 	// Register gRPC service
 	s := grpcutil.NewServer(grpcutil.MessageSizeServerOptions()...)
-	transactionpb.RegisterTransactionServiceServer(s, &service.Service{})
+	boot.Register(s)
 
 	// Setup Database
 	if app.InitPostgres() {
-		setupPostgresRepositories()
+		boot.SetupPostgresRepositories()
 	}
 
 	// Start databases health monitoring
 	database.StartHealthMonitoring("Postgres", 30*time.Second, database.DB().Postgres(), func() {
 		if app.InitPostgres() {
-			setupPostgresRepositories()
+			boot.SetupPostgresRepositories()
 		}
 	})
 
 	// Register gRPC health service
-	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, serverHealthStatusIsHealthy)
+	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, boot.IsHealthy)
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
@@ -75,24 +72,4 @@ func main() {
 	// Shutdown
 	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))
 	s.GracefulStop() // Stop server cleanly
-}
-
-// setupPostgresRepositories initializes the Postgres repositories for the microservice.
-func setupPostgresRepositories() {
-	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
-	repositories.ReplaceAssetGlobals(repositories.NewPostgresAssetRepository(database.DB().Postgres().DB))
-
-	// Daily exchange rates (ECB through Frankfurter, free and keyless), cached in Postgres
-	fx.ReplaceGlobals(fx.NewService(
-		fx.NewPostgresRepository(database.DB().Postgres().DB),
-		fx.NewFrankfurterProvider(viper.GetString("FX_BASE_URL"), time.Duration(viper.GetInt("FX_REQUEST_TIMEOUT_SECONDS"))*time.Second),
-		fx.SourceFrankfurter,
-	))
-	repositories.ReplaceAccountGlobals(repositories.NewPostgresAccountRepository(database.DB().Postgres().DB))
-	repositories.ReplaceImportGlobals(repositories.NewPostgresImportRepository(database.DB().Postgres().DB))
-}
-
-// serverHealthStatusIsHealthy indicates whether the server is healthy.
-func serverHealthStatusIsHealthy() bool {
-	return database.DB().Postgres().IsHealthy()
 }

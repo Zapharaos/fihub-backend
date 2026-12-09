@@ -26,6 +26,20 @@ func GetClientAddress(serviceName string) string {
 // ConnectToClient creates a gRPC client connection based on service name and returns the connection
 func ConnectToClient(serviceName string) *grpc.ClientConn {
 	address := GetClientAddress(serviceName)
+	if inProcess := inProcessDialOptions(); IsMonolith() && inProcess != nil {
+		// Monolith: every service is served in this process, through the in-memory listener
+		address = "passthrough:///" + strings.ToLower(serviceName)
+		opts := append(append([]grpc.DialOption{
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxMessageSize), grpc.MaxCallSendMsgSize(MaxMessageSize)),
+		}, inProcess...), internalTokenDialOptions()...)
+		conn, err := grpc.NewClient(address, opts...)
+		if err != nil {
+			zap.L().Fatal("Failed to connect to gRPC service", zap.String("service", serviceName), zap.Error(err))
+		}
+		zap.L().Info("Connected to in-process gRPC service", zap.String("service", serviceName))
+		return conn
+	}
 	opts := append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxMessageSize), grpc.MaxCallSendMsgSize(MaxMessageSize)),

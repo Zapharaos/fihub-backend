@@ -37,3 +37,6 @@ tmp/
 
 # GeoIP database (MaxMind format, see README)
 data/geoip/*.mmdb
+
+# Monolith binary
+bin/

@@ -1,19 +1,16 @@
 package main
 
 import (
-	"github.com/Zapharaos/fihub-backend/cmd/user/app/repositories"
-	"github.com/Zapharaos/fihub-backend/cmd/user/app/service"
-	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/cmd/user/app/boot"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
-	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
-	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"time"
 )
 
 func main() {
@@ -45,23 +42,22 @@ func main() {
 	// Register gRPC service
 	// Larger messages: profile pictures (5 MB max) are sent through gRPC
 	s := grpcutil.NewServer(grpc.MaxRecvMsgSize(grpcutil.MaxMessageSize))
-	userpb.RegisterUserServiceServer(s, &service.Service{})
-	notificationpb.RegisterNotificationServiceServer(s, &service.NotificationService{})
+	boot.Register(s)
 
 	// Setup Database
 	if app.InitPostgres() {
-		setupPostgresRepositories()
+		boot.SetupPostgresRepositories()
 	}
 
 	// Start databases health monitoring
 	database.StartHealthMonitoring("Postgres", 30*time.Second, database.DB().Postgres(), func() {
 		if app.InitPostgres() {
-			setupPostgresRepositories()
+			boot.SetupPostgresRepositories()
 		}
 	})
 
 	// Register gRPC health service
-	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, serverHealthStatusIsHealthy)
+	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, boot.IsHealthy)
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
@@ -70,15 +66,4 @@ func main() {
 	// Shutdown
 	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))
 	s.GracefulStop() // Stop server cleanly
-}
-
-// setupPostgresRepositories initializes the Postgres repositories for the microservice.
-func setupPostgresRepositories() {
-	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
-	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
-}
-
-// serverHealthStatusIsHealthy indicates whether the server is healthy.
-func serverHealthStatusIsHealthy() bool {
-	return database.DB().Postgres().IsHealthy()
 }

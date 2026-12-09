@@ -12,7 +12,7 @@ import (
 
 // healthCheckedServices lists the gRPC services whose health is reported by /health
 // (the names registered by the health service, identical in monolith and microservices modes).
-var healthCheckedServices = []string{"USER", "AUTH", "SECURITY", "BROKER", "TRANSACTION"}
+var healthCheckedServices = []string{"USER", "AUTH", "SECURITY", "BROKER", "TRANSACTION", "SYNC", "PRICING", "PORTFOLIO"}
 
 // healthServingStatus is the status reported by a healthy service.
 const healthServingStatus = "SERVING"
