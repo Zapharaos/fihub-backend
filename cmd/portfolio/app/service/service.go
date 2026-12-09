@@ -632,13 +632,14 @@ func (s *Service) GetValueSeries(ctx context.Context, req *portfoliopb.GetValueS
 			if p.Quantity.IsZero() {
 				continue
 			}
-			if group == GroupAssetClass {
+			switch group {
+			case GroupAssetClass:
 				t := string(sc.asset(p.AssetID).Type)
 				acc.add(t, t, p.Date, p.MarketValueBase)
-			} else if group == GroupCountry {
+			case GroupCountry:
 				c := countryKey(sc.asset(p.AssetID))
 				acc.add(c, c, p.Date, p.MarketValueBase)
-			} else {
+			default:
 				acc.add(p.PriceCurrency, p.PriceCurrency, p.Date, p.MarketValueBase)
 			}
 		}
@@ -716,16 +717,17 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 		return response, internal(err, "Failed to get the account snapshots")
 	}
 	acc := newSeries()
-	if group == GroupAccount {
+	switch group {
+	case GroupAccount:
 		for _, a := range accounts {
 			acc.add(a.AccountID.String(), sc.accountName(a.AccountID), date, a.MarketValue)
 		}
-	} else if group == GroupBroker {
+	case GroupBroker:
 		for _, a := range accounts {
 			id, name := sc.accountBroker(a.AccountID)
 			acc.add(id, name, date, a.MarketValue)
 		}
-	} else {
+	default:
 		positions, err := repo.PositionSnapshots(ctx, sc.filter(date, date))
 		if err != nil {
 			return response, internal(err, "Failed to get the position snapshots")
@@ -1015,7 +1017,6 @@ func (s *Service) GetTopFlop(ctx context.Context, req *portfoliopb.GetTopFlopReq
 	}
 	type contribution struct {
 		asset                                    portfolio.Asset
-		start, end                               portfolio.PositionSnapshot
 		unrealized, realized, income, value, ref decimal.Decimal
 	}
 	byAsset := map[uuid.UUID]*contribution{}

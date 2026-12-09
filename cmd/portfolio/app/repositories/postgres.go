@@ -260,7 +260,7 @@ func (r *Postgres) SaveSnapshots(ctx context.Context, userID uuid.UUID, from tim
 	}
 
 	if len(result.Positions) > 0 {
-		stmt, err := tx.PrepareContext(ctx, pq.CopyIn("position_snapshots", positionColumns...))
+		stmt, err := tx.PrepareContext(ctx, copyQuery("position_snapshots", positionColumns))
 		if err != nil {
 			return err
 		}
@@ -284,7 +284,7 @@ func (r *Postgres) SaveSnapshots(ctx context.Context, userID uuid.UUID, from tim
 	}
 
 	if len(result.Accounts) > 0 {
-		stmt, err := tx.PrepareContext(ctx, pq.CopyIn("account_snapshots", accountColumns...))
+		stmt, err := tx.PrepareContext(ctx, copyQuery("account_snapshots", accountColumns))
 		if err != nil {
 			return err
 		}
@@ -463,4 +463,13 @@ func (r *Postgres) LatestPositions(ctx context.Context, filter SnapshotFilter) (
 		return nil, err
 	}
 	return positionSnapshots(rows), nil
+}
+
+// copyQuery builds the COPY ... FROM STDIN statement used with lib/pq bulk inserts
+func copyQuery(table string, columns []string) string {
+	quoted := make([]string, len(columns))
+	for i, c := range columns {
+		quoted[i] = pq.QuoteIdentifier(c)
+	}
+	return "COPY " + pq.QuoteIdentifier(table) + " (" + strings.Join(quoted, ", ") + ") FROM STDIN"
 }

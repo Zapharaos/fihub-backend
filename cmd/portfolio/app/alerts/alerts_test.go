@@ -13,13 +13,12 @@ import (
 
 // fakeRepository is an in-memory Repository
 type fakeRepository struct {
-	prefs   []Preferences
-	days    []PortfolioDay
-	moves   []PriceMove
-	syncs   []BrokenSync
-	prices  []MissingPrice
-	sent    map[string]bool
-	failure bool
+	prefs  []Preferences
+	days   []PortfolioDay
+	moves  []PriceMove
+	syncs  []BrokenSync
+	prices []MissingPrice
+	sent   map[string]bool
 	// arguments of the last calls
 	failures int
 	before   time.Time
