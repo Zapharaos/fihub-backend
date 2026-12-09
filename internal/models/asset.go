@@ -192,6 +192,10 @@ func (a *AssetInput) Normalize() {
 		currency := NormalizeCurrency(*a.QuoteCurrency)
 		a.QuoteCurrency = &currency
 	}
+	// an asset priced by CoinGecko is a crypto-asset (CoinGecko only lists those)
+	if a.PriceSource == PriceSourceCoinGecko && (a.Type == "" || a.Type == AssetOther) {
+		a.Type = AssetCrypto
+	}
 	if a.QuoteCurrency == nil && a.PriceSource == PriceSourceCoinGecko {
 		usd := "USD"
 		a.QuoteCurrency = &usd
