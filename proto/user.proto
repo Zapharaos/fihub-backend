@@ -32,6 +32,11 @@ message User {
 	bool hide_amounts = 8;
 	bool has_avatar = 9;
 	google.protobuf.Timestamp avatar_updated_at = 10;
+	double alert_move_threshold = 11;
+	bool alert_strong_move = 12;
+	bool alert_sync_broken = 13;
+	bool alert_missing_price = 14;
+	bool alert_consent_expiring = 15;
 }
 
 message CreateUserRequest {
@@ -39,6 +44,8 @@ message CreateUserRequest {
 	string password = 2;
 	string confirmation = 3;
 	bool checkbox = 4;
+	string first_name = 5;
+	string last_name = 6;
 }
 
 message CreateUserResponse {
@@ -110,6 +117,11 @@ message UpdateUserPreferencesRequest {
 	string id = 1;
 	optional string analysis_currency = 2;
 	optional bool hide_amounts = 3;
+	optional double alert_move_threshold = 4;
+	optional bool alert_strong_move = 5;
+	optional bool alert_sync_broken = 6;
+	optional bool alert_missing_price = 7;
+	optional bool alert_consent_expiring = 8;
 }
 
 message UpdateUserPreferencesResponse {

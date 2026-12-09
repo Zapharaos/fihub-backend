@@ -10,6 +10,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/test"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	sqlxmock "github.com/zhashkevych/go-sqlxmock"
 )
@@ -98,6 +99,18 @@ func TestPostgresRepository_List(t *testing.T) {
 		Page:      2,
 		PageSize:  10,
 	}
+	minAmount, maxAmount := decimal.NewFromInt(10), decimal.NewFromInt(1000)
+	originFilter := models.TransactionFilter{
+		UserID:     uuid.New(),
+		Currencies: []string{"EUR", "USD"},
+		Sources:    []models.TransactionSource{models.SourceCSV, models.SourceAPI},
+		MinAmount:  &minAmount,
+		MaxAmount:  &maxAmount,
+		SyncRunID:  uuid.New(),
+		ImportID:   uuid.New(),
+		Page:       1,
+		PageSize:   10,
+	}
 
 	tests := []struct {
 		name        string
@@ -141,7 +154,7 @@ func TestPostgresRepository_List(t *testing.T) {
 			name:   "full filter",
 			filter: fullFilter,
 			mockSetup: func(m sqlxmock.Sqlmock) {
-				where := `WHERE t.user_id = \$1 AND t.broker_id = ANY\(\$2::uuid\[\]\) AND t.asset_id = ANY\(\$3::uuid\[\]\) AND t.transaction_type = ANY\(\$4::text\[\]\) AND t.currency = \$5 AND t.date >= \$6 AND t.date <= \$7 AND \(a.symbol ILIKE \$8 OR a.name ILIKE \$8 OR t.notes ILIKE \$8\)`
+				where := `WHERE t.user_id = \$1 AND t.broker_id = ANY\(\$2::uuid\[\]\) AND t.asset_id = ANY\(\$3::uuid\[\]\) AND t.transaction_type = ANY\(\$4::text\[\]\) AND t.currency = \$5 AND t.date >= \$6 AND t.date <= \$7 AND \(a.symbol ILIKE \$8 OR a.name ILIKE \$8 OR a.isin ILIKE \$8 OR t.notes ILIKE \$8 OR t.external_id ILIKE \$8\)`
 				m.ExpectQuery("SELECT COUNT.*"+where).
 					WithArgs(fullFilter.UserID, sqlxmock.AnyArg(), sqlxmock.AnyArg(), sqlxmock.AnyArg(), "EUR", sqlxmock.AnyArg(), sqlxmock.AnyArg(), `%50\%\_off%`).
 					WillReturnRows(sqlxmock.NewRows([]string{"count"}).AddRow(12))
@@ -150,6 +163,21 @@ func TestPostgresRepository_List(t *testing.T) {
 			},
 			expectCount: 2,
 			expectTotal: 12,
+		},
+		{
+			name:   "multi-value, amount and origin filters",
+			filter: originFilter,
+			mockSetup: func(m sqlxmock.Sqlmock) {
+				where := `WHERE t.user_id = \$1 AND t.currency = ANY\(\$2::text\[\]\) AND t.source = ANY\(\$3::text\[\]\) AND t.price >= \$4 AND t.price <= \$5 AND t.sync_run_id = \$6 AND t.import_id = \$7`
+				m.ExpectQuery("SELECT COUNT.*"+where).
+					WithArgs(originFilter.UserID, sqlxmock.AnyArg(), sqlxmock.AnyArg(), sqlxmock.AnyArg(), sqlxmock.AnyArg(),
+						originFilter.SyncRunID, originFilter.ImportID).
+					WillReturnRows(sqlxmock.NewRows([]string{"count"}).AddRow(1))
+				m.ExpectQuery(`LEFT JOIN imports AS i ON t.import_id = i.id ` + where).
+					WillReturnRows(transactionRows(1))
+			},
+			expectCount: 1,
+			expectTotal: 1,
 		},
 	}
 
@@ -172,12 +200,14 @@ func TestPostgresRepository_List(t *testing.T) {
 	}
 }
 
-var assetColumns = []string{"id", "symbol", "name", "type", "isin", "created_at", "updated_at"}
+var assetColumns = []string{"id", "symbol", "name", "type", "isin", "quote_currency", "exchange", "price_source",
+	"price_source_id", "last_price_date", "created_at", "updated_at"}
 
 func assetRows(n int) *sqlxmock.Rows {
 	rows := sqlxmock.NewRows(assetColumns)
 	for i := 0; i < n; i++ {
-		rows.AddRow(uuid.New(), "AAPL", "Apple", "stock", "US0378331005", time.Now(), time.Now())
+		rows.AddRow(uuid.New(), "AAPL", "Apple", "stock", "US0378331005", "USD", "NMS", "yahoo", "AAPL", time.Now(),
+			time.Now(), time.Now())
 	}
 	return rows
 }
@@ -217,6 +247,19 @@ func TestPostgresAssetRepository(t *testing.T) {
 	assert.Equal(t, models.ErrAssetExists, repositories.A().Update(uuid.New(), input))
 	m.ExpectExec("UPDATE assets").WillReturnError(errors.New("error"))
 	assert.Error(t, repositories.A().Update(uuid.New(), input))
+
+	// SetPriceMapping (only an asset without mapping)
+	m.ExpectExec("UPDATE assets SET quote_currency .* price_source = 'none'").WillReturnResult(sqlxmock.NewResult(0, 1))
+	updated, err := repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.NoError(t, err)
+	assert.True(t, updated)
+	m.ExpectExec("UPDATE assets SET quote_currency").WillReturnResult(sqlxmock.NewResult(0, 0))
+	updated, err = repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.NoError(t, err)
+	assert.False(t, updated)
+	m.ExpectExec("UPDATE assets SET quote_currency").WillReturnError(errors.New("error"))
+	_, err = repositories.A().SetPriceMapping(uuid.New(), input)
+	assert.Error(t, err)
 
 	// Delete
 	m.ExpectExec("DELETE FROM assets").WillReturnResult(sqlxmock.NewResult(0, 1))

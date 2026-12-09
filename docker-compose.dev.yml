@@ -27,3 +27,11 @@ services:
   sync:
     build:
       target: development
+
+  pricing:
+    build:
+      target: development
+
+  portfolio:
+    build:
+      target: development

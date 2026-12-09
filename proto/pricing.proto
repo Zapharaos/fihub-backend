@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package pricing;
+
+option go_package = "./pricingpb";
+
+// PricingService definition: daily closes of the assets (Yahoo Finance, CoinGecko, manual prices),
+// asset search across the local assets and the providers, history backfill.
+service PricingService {
+  rpc SearchAssets(SearchAssetsRequest) returns (SearchAssetsResponse);
+  rpc GetAssetPrices(GetAssetPricesRequest) returns (GetAssetPricesResponse);
+  rpc RefreshPrices(RefreshPricesRequest) returns (RefreshPricesResponse);
+  rpc UpsertManualPrice(UpsertManualPriceRequest) returns (AssetPriceResponse);
+  rpc DeleteManualPrice(DeleteManualPriceRequest) returns (DeleteManualPriceResponse);
+}
+
+// Asset known locally
+message Asset {
+  string id = 1;
+  string symbol = 2;
+  string name = 3;
+  string type = 4;
+  optional string isin = 5;
+  optional string quote_currency = 6;
+  optional string exchange = 7;
+  string price_source = 8;
+  optional string price_source_id = 9;
+  optional string last_price_date = 10;
+  optional string logo_url = 11;
+}
+
+// Asset proposed by a price provider
+message AssetCandidate {
+  string symbol = 1;
+  string name = 2;
+  optional string isin = 3;
+  optional string exchange = 4;
+  optional string quote_currency = 5;
+  string type = 6;
+  string source = 7;
+  string source_id = 8;
+  optional string logo_url = 9;
+}
+
+message SearchAssetsRequest {
+  string query = 1;
+}
+
+message SearchAssetsResponse {
+  repeated Asset assets = 1;
+  repeated AssetCandidate candidates = 2;
+}
+
+// Daily close of an asset (day YYYY-MM-DD, decimal close)
+message AssetPrice {
+  string date = 1;
+  string close = 2;
+  string currency = 3;
+  string source = 4;
+}
+
+message GetAssetPricesRequest {
+  string asset_id = 1;
+  // YYYY-MM-DD, inclusive
+  string start = 2;
+  string end = 3;
+}
+
+message GetAssetPricesResponse {
+  repeated AssetPrice prices = 1;
+}
+
+message RefreshPricesRequest {
+  // Empty: every held asset
+  string asset_id = 1;
+}
+
+message RefreshPricesResponse {
+  bool queued = 1;
+}
+
+message UpsertManualPriceRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string date = 3;
+  string close = 4;
+}
+
+message AssetPriceResponse {
+  AssetPrice price = 1;
+}
+
+message DeleteManualPriceRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string date = 3;
+}
+
+message DeleteManualPriceResponse {}

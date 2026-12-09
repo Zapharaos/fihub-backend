@@ -78,6 +78,9 @@ func TestPostgresIntegration(t *testing.T) {
 	var source string
 	require.NoError(t, db.Get(&source, `SELECT source FROM transactions WHERE account_id = $1 AND external_id = 'btc:1'`, accountID))
 	assert.Equal(t, "api", source)
+	var syncRunID uuid.UUID
+	require.NoError(t, db.Get(&syncRunID, `SELECT sync_run_id FROM transactions WHERE account_id = $1 AND external_id = 'btc:1'`, accountID))
+	assert.Equal(t, run.ID, syncRunID, "the synchronized transactions keep their run")
 
 	_, _, err = repo.Complete(completion)
 	assert.ErrorIs(t, err, errRunNotRunning, "a finished run cannot complete twice")
@@ -138,6 +141,30 @@ func TestPostgresIntegration(t *testing.T) {
 	last, err := repo.LastRun(accountID)
 	require.NoError(t, err)
 	assert.Equal(t, models.SyncRunError, last.Status)
+
+	// history: filtered search with the account context, detail scoped by user, statistics
+	searched, total, err := repo.SearchRuns(models.SyncRunFilter{UserID: userID, Statuses: []models.SyncRunStatus{models.SyncRunError},
+		Triggers: []models.SyncTrigger{models.SyncTriggerManual}, Providers: []string{"bitcoin"}, Page: 1, PageSize: 10})
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, total)
+	require.Len(t, searched, 1)
+	assert.Equal(t, "Wallet", searched[0].AccountName)
+	assert.NotNil(t, searched[0].DurationMs)
+	searched, _, err = repo.SearchRuns(models.SyncRunFilter{WithEmail: true, Search: userID.String()[:8], Page: 1, PageSize: 10})
+	require.NoError(t, err)
+	require.Len(t, searched, 3)
+	assert.Equal(t, userID.String()+"@test", *searched[0].UserEmail)
+	detail, found, err := repo.GetRun(userID, run3.ID)
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, "detail", *detail.ErrorDetail)
+	_, found, err = repo.GetRun(uuid.New(), run3.ID)
+	require.NoError(t, err)
+	assert.False(t, found, "scoped by user")
+	stats, err := repo.Stats(time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, stats.Total, int64(3))
+	assert.NotEmpty(t, stats.ByErrorCode)
 
 	// stale running run: requeued
 	_, err = repo.Enqueue(accountID, models.SyncTriggerManual)

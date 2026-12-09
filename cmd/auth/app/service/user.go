@@ -98,6 +98,8 @@ func (s *AuthService) CreateUser(ctx context.Context, req *authpb.CreateUserRequ
 		Password:     req.GetPassword(),
 		Confirmation: req.GetConfirmation(),
 		Checkbox:     req.GetCheckbox(),
+		FirstName:    req.GetFirstName(),
+		LastName:     req.GetLastName(),
 	})
 	if err != nil {
 		zap.L().Error("failed to create user", zap.Error(err))

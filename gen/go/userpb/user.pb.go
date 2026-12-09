@@ -23,19 +23,24 @@ const (
 )
 
 type User struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Email            string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt        *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	FirstName        string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName         string                 `protobuf:"bytes,6,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	AnalysisCurrency string                 `protobuf:"bytes,7,opt,name=analysis_currency,json=analysisCurrency,proto3" json:"analysis_currency,omitempty"`
-	HideAmounts      bool                   `protobuf:"varint,8,opt,name=hide_amounts,json=hideAmounts,proto3" json:"hide_amounts,omitempty"`
-	HasAvatar        bool                   `protobuf:"varint,9,opt,name=has_avatar,json=hasAvatar,proto3" json:"has_avatar,omitempty"`
-	AvatarUpdatedAt  *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=avatar_updated_at,json=avatarUpdatedAt,proto3" json:"avatar_updated_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Email                string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	CreatedAt            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	FirstName            string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName             string                 `protobuf:"bytes,6,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	AnalysisCurrency     string                 `protobuf:"bytes,7,opt,name=analysis_currency,json=analysisCurrency,proto3" json:"analysis_currency,omitempty"`
+	HideAmounts          bool                   `protobuf:"varint,8,opt,name=hide_amounts,json=hideAmounts,proto3" json:"hide_amounts,omitempty"`
+	HasAvatar            bool                   `protobuf:"varint,9,opt,name=has_avatar,json=hasAvatar,proto3" json:"has_avatar,omitempty"`
+	AvatarUpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=avatar_updated_at,json=avatarUpdatedAt,proto3" json:"avatar_updated_at,omitempty"`
+	AlertMoveThreshold   float64                `protobuf:"fixed64,11,opt,name=alert_move_threshold,json=alertMoveThreshold,proto3" json:"alert_move_threshold,omitempty"`
+	AlertStrongMove      bool                   `protobuf:"varint,12,opt,name=alert_strong_move,json=alertStrongMove,proto3" json:"alert_strong_move,omitempty"`
+	AlertSyncBroken      bool                   `protobuf:"varint,13,opt,name=alert_sync_broken,json=alertSyncBroken,proto3" json:"alert_sync_broken,omitempty"`
+	AlertMissingPrice    bool                   `protobuf:"varint,14,opt,name=alert_missing_price,json=alertMissingPrice,proto3" json:"alert_missing_price,omitempty"`
+	AlertConsentExpiring bool                   `protobuf:"varint,15,opt,name=alert_consent_expiring,json=alertConsentExpiring,proto3" json:"alert_consent_expiring,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *User) Reset() {
@@ -138,12 +143,49 @@ func (x *User) GetAvatarUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *User) GetAlertMoveThreshold() float64 {
+	if x != nil {
+		return x.AlertMoveThreshold
+	}
+	return 0
+}
+
+func (x *User) GetAlertStrongMove() bool {
+	if x != nil {
+		return x.AlertStrongMove
+	}
+	return false
+}
+
+func (x *User) GetAlertSyncBroken() bool {
+	if x != nil {
+		return x.AlertSyncBroken
+	}
+	return false
+}
+
+func (x *User) GetAlertMissingPrice() bool {
+	if x != nil {
+		return x.AlertMissingPrice
+	}
+	return false
+}
+
+func (x *User) GetAlertConsentExpiring() bool {
+	if x != nil {
+		return x.AlertConsentExpiring
+	}
+	return false
+}
+
 type CreateUserRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
 	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	Confirmation  string                 `protobuf:"bytes,3,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	Checkbox      bool                   `protobuf:"varint,4,opt,name=checkbox,proto3" json:"checkbox,omitempty"`
+	FirstName     string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName      string                 `protobuf:"bytes,6,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -204,6 +246,20 @@ func (x *CreateUserRequest) GetCheckbox() bool {
 		return x.Checkbox
 	}
 	return false
+}
+
+func (x *CreateUserRequest) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
 }
 
 type CreateUserResponse struct {
@@ -907,12 +963,17 @@ func (x *AuthenticateUserResponse) GetUser() *User {
 }
 
 type UpdateUserPreferencesRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	AnalysisCurrency *string                `protobuf:"bytes,2,opt,name=analysis_currency,json=analysisCurrency,proto3,oneof" json:"analysis_currency,omitempty"`
-	HideAmounts      *bool                  `protobuf:"varint,3,opt,name=hide_amounts,json=hideAmounts,proto3,oneof" json:"hide_amounts,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	AnalysisCurrency     *string                `protobuf:"bytes,2,opt,name=analysis_currency,json=analysisCurrency,proto3,oneof" json:"analysis_currency,omitempty"`
+	HideAmounts          *bool                  `protobuf:"varint,3,opt,name=hide_amounts,json=hideAmounts,proto3,oneof" json:"hide_amounts,omitempty"`
+	AlertMoveThreshold   *float64               `protobuf:"fixed64,4,opt,name=alert_move_threshold,json=alertMoveThreshold,proto3,oneof" json:"alert_move_threshold,omitempty"`
+	AlertStrongMove      *bool                  `protobuf:"varint,5,opt,name=alert_strong_move,json=alertStrongMove,proto3,oneof" json:"alert_strong_move,omitempty"`
+	AlertSyncBroken      *bool                  `protobuf:"varint,6,opt,name=alert_sync_broken,json=alertSyncBroken,proto3,oneof" json:"alert_sync_broken,omitempty"`
+	AlertMissingPrice    *bool                  `protobuf:"varint,7,opt,name=alert_missing_price,json=alertMissingPrice,proto3,oneof" json:"alert_missing_price,omitempty"`
+	AlertConsentExpiring *bool                  `protobuf:"varint,8,opt,name=alert_consent_expiring,json=alertConsentExpiring,proto3,oneof" json:"alert_consent_expiring,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *UpdateUserPreferencesRequest) Reset() {
@@ -962,6 +1023,41 @@ func (x *UpdateUserPreferencesRequest) GetAnalysisCurrency() string {
 func (x *UpdateUserPreferencesRequest) GetHideAmounts() bool {
 	if x != nil && x.HideAmounts != nil {
 		return *x.HideAmounts
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetAlertMoveThreshold() float64 {
+	if x != nil && x.AlertMoveThreshold != nil {
+		return *x.AlertMoveThreshold
+	}
+	return 0
+}
+
+func (x *UpdateUserPreferencesRequest) GetAlertStrongMove() bool {
+	if x != nil && x.AlertStrongMove != nil {
+		return *x.AlertStrongMove
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetAlertSyncBroken() bool {
+	if x != nil && x.AlertSyncBroken != nil {
+		return *x.AlertSyncBroken
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetAlertMissingPrice() bool {
+	if x != nil && x.AlertMissingPrice != nil {
+		return *x.AlertMissingPrice
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetAlertConsentExpiring() bool {
+	if x != nil && x.AlertConsentExpiring != nil {
+		return *x.AlertConsentExpiring
 	}
 	return false
 }
@@ -1311,7 +1407,7 @@ var File_user_proto protoreflect.FileDescriptor
 const file_user_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"user.proto\x12\x04user\x1a\x1fgoogle/protobuf/timestamp.proto\"\x95\x03\n" +
+	"user.proto\x12\x04user\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x05\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x129\n" +
@@ -1327,12 +1423,20 @@ const file_user_proto_rawDesc = "" +
 	"\n" +
 	"has_avatar\x18\t \x01(\bR\thasAvatar\x12F\n" +
 	"\x11avatar_updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\x0favatarUpdatedAt\"\x85\x01\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\x0favatarUpdatedAt\x120\n" +
+	"\x14alert_move_threshold\x18\v \x01(\x01R\x12alertMoveThreshold\x12*\n" +
+	"\x11alert_strong_move\x18\f \x01(\bR\x0falertStrongMove\x12*\n" +
+	"\x11alert_sync_broken\x18\r \x01(\bR\x0falertSyncBroken\x12.\n" +
+	"\x13alert_missing_price\x18\x0e \x01(\bR\x11alertMissingPrice\x124\n" +
+	"\x16alert_consent_expiring\x18\x0f \x01(\bR\x14alertConsentExpiring\"\xc1\x01\n" +
 	"\x11CreateUserRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\"\n" +
 	"\fconfirmation\x18\x03 \x01(\tR\fconfirmation\x12\x1a\n" +
-	"\bcheckbox\x18\x04 \x01(\bR\bcheckbox\"4\n" +
+	"\bcheckbox\x18\x04 \x01(\bR\bcheckbox\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x05 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x06 \x01(\tR\blastName\"4\n" +
 	"\x12CreateUserResponse\x12\x1e\n" +
 	"\x04user\x18\x01 \x01(\v2\n" +
 	".user.UserR\x04user\" \n" +
@@ -1374,13 +1478,23 @@ const file_user_proto_rawDesc = "" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\":\n" +
 	"\x18AuthenticateUserResponse\x12\x1e\n" +
 	"\x04user\x18\x02 \x01(\v2\n" +
-	".user.UserR\x04user\"\xaf\x01\n" +
+	".user.UserR\x04user\"\xb0\x04\n" +
 	"\x1cUpdateUserPreferencesRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
 	"\x11analysis_currency\x18\x02 \x01(\tH\x00R\x10analysisCurrency\x88\x01\x01\x12&\n" +
-	"\fhide_amounts\x18\x03 \x01(\bH\x01R\vhideAmounts\x88\x01\x01B\x14\n" +
+	"\fhide_amounts\x18\x03 \x01(\bH\x01R\vhideAmounts\x88\x01\x01\x125\n" +
+	"\x14alert_move_threshold\x18\x04 \x01(\x01H\x02R\x12alertMoveThreshold\x88\x01\x01\x12/\n" +
+	"\x11alert_strong_move\x18\x05 \x01(\bH\x03R\x0falertStrongMove\x88\x01\x01\x12/\n" +
+	"\x11alert_sync_broken\x18\x06 \x01(\bH\x04R\x0falertSyncBroken\x88\x01\x01\x123\n" +
+	"\x13alert_missing_price\x18\a \x01(\bH\x05R\x11alertMissingPrice\x88\x01\x01\x129\n" +
+	"\x16alert_consent_expiring\x18\b \x01(\bH\x06R\x14alertConsentExpiring\x88\x01\x01B\x14\n" +
 	"\x12_analysis_currencyB\x0f\n" +
-	"\r_hide_amounts\"?\n" +
+	"\r_hide_amountsB\x17\n" +
+	"\x15_alert_move_thresholdB\x14\n" +
+	"\x12_alert_strong_moveB\x14\n" +
+	"\x12_alert_sync_brokenB\x16\n" +
+	"\x14_alert_missing_priceB\x19\n" +
+	"\x17_alert_consent_expiring\"?\n" +
 	"\x1dUpdateUserPreferencesResponse\x12\x1e\n" +
 	"\x04user\x18\x01 \x01(\v2\n" +
 	".user.UserR\x04user\"W\n" +

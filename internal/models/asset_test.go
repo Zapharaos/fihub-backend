@@ -70,3 +70,56 @@ func TestPagination(t *testing.T) {
 	p := NewPage[int](nil, 0, 1, 25)
 	assert.NotNil(t, p.Items)
 }
+
+// TestAssetLogoURL tests the validation of the logo of an asset
+func TestAssetLogoURL(t *testing.T) {
+	assert.True(t, IsValidLogoURL("https://example.com/logo.png"))
+	assert.False(t, IsValidLogoURL("http://example.com/logo.png"))
+	assert.False(t, IsValidLogoURL("https://user:pw@example.com/logo.png"))
+	assert.False(t, IsValidLogoURL("javascript:alert(1)"))
+	assert.False(t, IsValidLogoURL("https://example.com/"+strings.Repeat("a", AssetLogoURLMaxLength)))
+	assert.True(t, IsCoinGeckoLogoURL("https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"))
+	assert.False(t, IsCoinGeckoLogoURL("https://evilcoingecko.com/x.png"))
+
+	logo := "  https://example.com/logo.png "
+	input := AssetInput{Symbol: "AAPL", Name: "Apple", Type: AssetStock, LogoURL: &logo}
+	input.Normalize()
+	assert.Equal(t, "https://example.com/logo.png", *input.LogoURL)
+	ok, err := input.IsValid()
+	assert.True(t, ok)
+	assert.NoError(t, err)
+
+	empty := ""
+	input.LogoURL = &empty
+	ok, _ = input.IsValid()
+	assert.True(t, ok, "an empty logo clears it")
+
+	bad := "ftp://example.com/logo.png"
+	input.LogoURL = &bad
+	_, err = input.IsValid()
+	assert.ErrorIs(t, err, ErrAssetLogoInvalid)
+}
+
+func TestCountryFromISIN(t *testing.T) {
+	assert.Equal(t, strPtr("FR"), CountryFromISIN(AssetStock, strPtr("FR0000120271")))
+	assert.Equal(t, strPtr("US"), CountryFromISIN(AssetStock, strPtr("US0378331005")))
+	assert.Nil(t, CountryFromISIN(AssetETF, strPtr("IE00B4L5Y983")))
+	assert.Nil(t, CountryFromISIN(AssetStock, strPtr("XS1234567890")))
+	assert.Nil(t, CountryFromISIN(AssetStock, nil))
+	assert.Nil(t, CountryFromISIN(AssetStock, strPtr("nope")))
+}
+
+func TestAssetInputCountry(t *testing.T) {
+	a := AssetInput{Symbol: "AI", Name: "Air Liquide", Type: AssetStock, Country: strPtr(" fr ")}
+	a.Normalize()
+	assert.Equal(t, "FR", *a.Country)
+	ok, err := a.IsValid()
+	assert.True(t, ok)
+	assert.NoError(t, err)
+	a.Country = strPtr("FRA")
+	_, err = a.IsValid()
+	assert.ErrorIs(t, err, ErrAssetCountryInvalid)
+	a.Country = strPtr("")
+	_, err = a.IsValid()
+	assert.NoError(t, err)
+}

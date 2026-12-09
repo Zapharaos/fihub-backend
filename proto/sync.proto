@@ -17,6 +17,14 @@ service SyncService {
   rpc TestSync(TestSyncRequest) returns (TestSyncResponse);
   rpc ListSyncRuns(ListSyncRunsRequest) returns (ListSyncRunsResponse);
   rpc ListBalances(ListBalancesRequest) returns (ListBalancesResponse);
+  // Runs of every account of the user, filtered and paginated
+  rpc ListUserSyncRuns(ListUserSyncRunsRequest) returns (ListSyncRunsResponse);
+  // A run of an account of the user (error detail included)
+  rpc GetSyncRun(GetSyncRunRequest) returns (SyncRunResponse);
+  // Admin : runs of every user (permission admin.sync.read)
+  rpc AdminListSyncRuns(AdminListSyncRunsRequest) returns (ListSyncRunsResponse);
+  // Admin : statistics of the runs over a period (permission admin.sync.read)
+  rpc AdminSyncStats(AdminSyncStatsRequest) returns (AdminSyncStatsResponse);
 }
 
 message ProviderConfig {
@@ -55,6 +63,15 @@ message SyncRun {
   optional string error_code = 9;
   int32 attempt = 10;
   google.protobuf.Timestamp created_at = 11;
+  string account_name = 12;
+  // Provider currently configured on the account (runs do not store it)
+  optional string provider = 13;
+  // Only filled by GetSyncRun and the admin list
+  optional string error_detail = 14;
+  string user_id = 15;
+  // Admin list only
+  optional string user_email = 16;
+  string broker_id = 17;
 }
 
 message SyncSettingsResponse {
@@ -109,6 +126,68 @@ message ListSyncRunsRequest {
   string account_id = 2;
   int32 page = 3;
   int32 page_size = 4;
+  SyncRunFilter filter = 5;
+}
+
+// Common filters of the run lists (empty: no filter); from / to bound created_at (inclusive)
+message SyncRunFilter {
+  repeated string statuses = 1;
+  repeated string triggers = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  repeated string account_ids = 5;
+  repeated string providers = 6;
+  repeated string error_codes = 7;
+}
+
+message ListUserSyncRunsRequest {
+  string user_id = 1;
+  SyncRunFilter filter = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message GetSyncRunRequest {
+  string user_id = 1;
+  string run_id = 2;
+}
+
+message AdminListSyncRunsRequest {
+  SyncRunFilter filter = 1;
+  repeated string user_ids = 2;
+  // Search on the user email and the account name
+  string search = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message AdminSyncStatsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+message SyncStatsCount {
+  string key = 1;
+  int64 total = 2;
+  int64 success = 3;
+  int64 error = 4;
+}
+
+message AdminSyncStatsResponse {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  int64 total = 3;
+  int64 success = 4;
+  int64 error = 5;
+  int64 active = 6;
+  // success / (success + error), 0 when none finished
+  double success_rate = 7;
+  int64 average_duration_ms = 8;
+  int64 imported = 9;
+  repeated SyncStatsCount by_provider = 10;
+  // errors per error code (total = error count)
+  repeated SyncStatsCount by_error_code = 11;
+  repeated SyncStatsCount by_day = 12;
 }
 
 message ListSyncRunsResponse {

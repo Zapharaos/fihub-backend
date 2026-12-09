@@ -19,14 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SyncService_ListProviders_FullMethodName   = "/sync.SyncService/ListProviders"
-	SyncService_GetSyncSettings_FullMethodName = "/sync.SyncService/GetSyncSettings"
-	SyncService_SetSyncSettings_FullMethodName = "/sync.SyncService/SetSyncSettings"
-	SyncService_DisableSync_FullMethodName     = "/sync.SyncService/DisableSync"
-	SyncService_TriggerSync_FullMethodName     = "/sync.SyncService/TriggerSync"
-	SyncService_TestSync_FullMethodName        = "/sync.SyncService/TestSync"
-	SyncService_ListSyncRuns_FullMethodName    = "/sync.SyncService/ListSyncRuns"
-	SyncService_ListBalances_FullMethodName    = "/sync.SyncService/ListBalances"
+	SyncService_ListProviders_FullMethodName     = "/sync.SyncService/ListProviders"
+	SyncService_GetSyncSettings_FullMethodName   = "/sync.SyncService/GetSyncSettings"
+	SyncService_SetSyncSettings_FullMethodName   = "/sync.SyncService/SetSyncSettings"
+	SyncService_DisableSync_FullMethodName       = "/sync.SyncService/DisableSync"
+	SyncService_TriggerSync_FullMethodName       = "/sync.SyncService/TriggerSync"
+	SyncService_TestSync_FullMethodName          = "/sync.SyncService/TestSync"
+	SyncService_ListSyncRuns_FullMethodName      = "/sync.SyncService/ListSyncRuns"
+	SyncService_ListBalances_FullMethodName      = "/sync.SyncService/ListBalances"
+	SyncService_ListUserSyncRuns_FullMethodName  = "/sync.SyncService/ListUserSyncRuns"
+	SyncService_GetSyncRun_FullMethodName        = "/sync.SyncService/GetSyncRun"
+	SyncService_AdminListSyncRuns_FullMethodName = "/sync.SyncService/AdminListSyncRuns"
+	SyncService_AdminSyncStats_FullMethodName    = "/sync.SyncService/AdminSyncStats"
 )
 
 // SyncServiceClient is the client API for SyncService service.
@@ -44,6 +48,14 @@ type SyncServiceClient interface {
 	TestSync(ctx context.Context, in *TestSyncRequest, opts ...grpc.CallOption) (*TestSyncResponse, error)
 	ListSyncRuns(ctx context.Context, in *ListSyncRunsRequest, opts ...grpc.CallOption) (*ListSyncRunsResponse, error)
 	ListBalances(ctx context.Context, in *ListBalancesRequest, opts ...grpc.CallOption) (*ListBalancesResponse, error)
+	// Runs of every account of the user, filtered and paginated
+	ListUserSyncRuns(ctx context.Context, in *ListUserSyncRunsRequest, opts ...grpc.CallOption) (*ListSyncRunsResponse, error)
+	// A run of an account of the user (error detail included)
+	GetSyncRun(ctx context.Context, in *GetSyncRunRequest, opts ...grpc.CallOption) (*SyncRunResponse, error)
+	// Admin : runs of every user (permission admin.sync.read)
+	AdminListSyncRuns(ctx context.Context, in *AdminListSyncRunsRequest, opts ...grpc.CallOption) (*ListSyncRunsResponse, error)
+	// Admin : statistics of the runs over a period (permission admin.sync.read)
+	AdminSyncStats(ctx context.Context, in *AdminSyncStatsRequest, opts ...grpc.CallOption) (*AdminSyncStatsResponse, error)
 }
 
 type syncServiceClient struct {
@@ -134,6 +146,46 @@ func (c *syncServiceClient) ListBalances(ctx context.Context, in *ListBalancesRe
 	return out, nil
 }
 
+func (c *syncServiceClient) ListUserSyncRuns(ctx context.Context, in *ListUserSyncRunsRequest, opts ...grpc.CallOption) (*ListSyncRunsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSyncRunsResponse)
+	err := c.cc.Invoke(ctx, SyncService_ListUserSyncRuns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *syncServiceClient) GetSyncRun(ctx context.Context, in *GetSyncRunRequest, opts ...grpc.CallOption) (*SyncRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncRunResponse)
+	err := c.cc.Invoke(ctx, SyncService_GetSyncRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *syncServiceClient) AdminListSyncRuns(ctx context.Context, in *AdminListSyncRunsRequest, opts ...grpc.CallOption) (*ListSyncRunsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSyncRunsResponse)
+	err := c.cc.Invoke(ctx, SyncService_AdminListSyncRuns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *syncServiceClient) AdminSyncStats(ctx context.Context, in *AdminSyncStatsRequest, opts ...grpc.CallOption) (*AdminSyncStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminSyncStatsResponse)
+	err := c.cc.Invoke(ctx, SyncService_AdminSyncStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SyncServiceServer is the server API for SyncService service.
 // All implementations must embed UnimplementedSyncServiceServer
 // for forward compatibility.
@@ -149,6 +201,14 @@ type SyncServiceServer interface {
 	TestSync(context.Context, *TestSyncRequest) (*TestSyncResponse, error)
 	ListSyncRuns(context.Context, *ListSyncRunsRequest) (*ListSyncRunsResponse, error)
 	ListBalances(context.Context, *ListBalancesRequest) (*ListBalancesResponse, error)
+	// Runs of every account of the user, filtered and paginated
+	ListUserSyncRuns(context.Context, *ListUserSyncRunsRequest) (*ListSyncRunsResponse, error)
+	// A run of an account of the user (error detail included)
+	GetSyncRun(context.Context, *GetSyncRunRequest) (*SyncRunResponse, error)
+	// Admin : runs of every user (permission admin.sync.read)
+	AdminListSyncRuns(context.Context, *AdminListSyncRunsRequest) (*ListSyncRunsResponse, error)
+	// Admin : statistics of the runs over a period (permission admin.sync.read)
+	AdminSyncStats(context.Context, *AdminSyncStatsRequest) (*AdminSyncStatsResponse, error)
 	mustEmbedUnimplementedSyncServiceServer()
 }
 
@@ -182,6 +242,18 @@ func (UnimplementedSyncServiceServer) ListSyncRuns(context.Context, *ListSyncRun
 }
 func (UnimplementedSyncServiceServer) ListBalances(context.Context, *ListBalancesRequest) (*ListBalancesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListBalances not implemented")
+}
+func (UnimplementedSyncServiceServer) ListUserSyncRuns(context.Context, *ListUserSyncRunsRequest) (*ListSyncRunsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListUserSyncRuns not implemented")
+}
+func (UnimplementedSyncServiceServer) GetSyncRun(context.Context, *GetSyncRunRequest) (*SyncRunResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSyncRun not implemented")
+}
+func (UnimplementedSyncServiceServer) AdminListSyncRuns(context.Context, *AdminListSyncRunsRequest) (*ListSyncRunsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListSyncRuns not implemented")
+}
+func (UnimplementedSyncServiceServer) AdminSyncStats(context.Context, *AdminSyncStatsRequest) (*AdminSyncStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminSyncStats not implemented")
 }
 func (UnimplementedSyncServiceServer) mustEmbedUnimplementedSyncServiceServer() {}
 func (UnimplementedSyncServiceServer) testEmbeddedByValue()                     {}
@@ -348,6 +420,78 @@ func _SyncService_ListBalances_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SyncService_ListUserSyncRuns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserSyncRunsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SyncServiceServer).ListUserSyncRuns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SyncService_ListUserSyncRuns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SyncServiceServer).ListUserSyncRuns(ctx, req.(*ListUserSyncRunsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SyncService_GetSyncRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSyncRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SyncServiceServer).GetSyncRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SyncService_GetSyncRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SyncServiceServer).GetSyncRun(ctx, req.(*GetSyncRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SyncService_AdminListSyncRuns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListSyncRunsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SyncServiceServer).AdminListSyncRuns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SyncService_AdminListSyncRuns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SyncServiceServer).AdminListSyncRuns(ctx, req.(*AdminListSyncRunsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SyncService_AdminSyncStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminSyncStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SyncServiceServer).AdminSyncStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SyncService_AdminSyncStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SyncServiceServer).AdminSyncStats(ctx, req.(*AdminSyncStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SyncService_ServiceDesc is the grpc.ServiceDesc for SyncService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -386,6 +530,22 @@ var SyncService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBalances",
 			Handler:    _SyncService_ListBalances_Handler,
+		},
+		{
+			MethodName: "ListUserSyncRuns",
+			Handler:    _SyncService_ListUserSyncRuns_Handler,
+		},
+		{
+			MethodName: "GetSyncRun",
+			Handler:    _SyncService_GetSyncRun_Handler,
+		},
+		{
+			MethodName: "AdminListSyncRuns",
+			Handler:    _SyncService_AdminListSyncRuns_Handler,
+		},
+		{
+			MethodName: "AdminSyncStats",
+			Handler:    _SyncService_AdminSyncStats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

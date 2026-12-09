@@ -1,6 +1,10 @@
 // Package ledger holds the SQL insertion path shared by the file imports (transaction service) and the
 // automatic synchronization (sync service): asset resolution / creation and transaction insertion with
 // deduplication on (account_id, external_id).
+//
+// Every write to the transactions table (this path, the manual transactions, the deletions) marks the accounts
+// concerned in portfolio_dirty through database triggers (migration 20261211100000_portfolio), so that the
+// portfolio service recomputes their snapshots from the earliest day changed.
 package ledger
 
 import (
@@ -58,8 +62,12 @@ func FindOrCreateAsset(tx *sqlx.Tx, symbol string, isin, name *string, assetType
 	if isin != nil && len(*isin) == 12 {
 		validISIN = isin
 	}
-	err = tx.Get(&id, `INSERT INTO assets (symbol, name, type, isin) VALUES ($1, $2, $3, $4)
-		ON CONFLICT DO NOTHING RETURNING id`, symbol, Truncate(assetName, AssetMaxNameLength), assetType, validISIN)
+	var country *string
+	if validISIN != nil {
+		country = models.CountryFromISIN(assetType, validISIN)
+	}
+	err = tx.Get(&id, `INSERT INTO assets (symbol, name, type, isin, country) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT DO NOTHING RETURNING id`, symbol, Truncate(assetName, AssetMaxNameLength), assetType, validISIN, country)
 	if errors.Is(err, sql.ErrNoRows) {
 		// created concurrently: resolve again
 		id, found, err = ResolveAsset(tx, symbol, validISIN)
@@ -92,17 +100,20 @@ type Entry struct {
 	ExternalID  string
 	Notes       *string
 	ImportID    *uuid.UUID
+	// SyncRunID is the synchronization run inserting the transaction (nil for the imports)
+	SyncRunID *uuid.UUID
 }
 
 // InsertTransaction inserts a transaction, ignoring it when its external id already exists in the account.
 // It returns whether the transaction was inserted (false: duplicate).
 func InsertTransaction(tx *sqlx.Tx, e Entry) (bool, error) {
 	inserted, err := tx.Exec(`INSERT INTO transactions (id, user_id, broker_id, account_id, asset_id, date,
-			transaction_type, quantity, price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+			transaction_type, quantity, price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id,
+			sync_run_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 		ON CONFLICT (account_id, external_id) WHERE external_id IS NOT NULL DO NOTHING`,
 		uuid.New(), e.UserID, e.BrokerID, e.AccountID, e.AssetID, e.Date.UTC(), e.Type, e.Quantity, e.Price,
-		e.PriceUnit, e.Currency, e.Fee, e.FeeCurrency, e.Source, e.ExternalID, e.Notes, e.ImportID)
+		e.PriceUnit, e.Currency, e.Fee, e.FeeCurrency, e.Source, e.ExternalID, e.Notes, e.ImportID, e.SyncRunID)
 	if err != nil {
 		return false, err
 	}

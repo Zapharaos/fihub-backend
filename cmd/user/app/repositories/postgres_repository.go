@@ -12,6 +12,7 @@ import (
 
 // userColumns are the columns selected to build a models.User
 const userColumns = `u.id, u.email, u.created_at, u.updated_at, u.first_name, u.last_name, u.analysis_currency, u.hide_amounts,
+			  u.alert_move_threshold, u.alert_strong_move, u.alert_sync_broken, u.alert_missing_price, u.alert_consent_expiring,
 			  EXISTS (SELECT 1 FROM user_avatars a WHERE a.user_id = u.id) AS has_avatar,
 			  (SELECT a.updated_at FROM user_avatars a WHERE a.user_id = u.id) AS avatar_updated_at`
 
@@ -46,12 +47,14 @@ func (r *PostgresRepository) Create(user models.UserWithPassword) (uuid.UUID, er
 	updateTS := creationTS
 
 	// Prepare query
-	query := `INSERT INTO Users (ID, email, password, created_at, updated_at)
-				VALUES (:ID, :email, :password, :created_at, :updated_at)`
+	query := `INSERT INTO Users (ID, email, password, first_name, last_name, created_at, updated_at)
+				VALUES (:ID, :email, :password, :first_name, :last_name, :created_at, :updated_at)`
 	params := map[string]interface{}{
 		"ID":         userID,
 		"email":      user.Email,
 		"password":   hashedPassword,
+		"first_name": user.FirstName,
+		"last_name":  user.LastName,
 		"created_at": creationTS,
 		"updated_at": updateTS,
 	}
@@ -253,13 +256,23 @@ func (r *PostgresRepository) UpdatePreferences(userID uuid.UUID, prefs models.Us
 	query := `UPDATE Users as u
 			  SET analysis_currency = COALESCE(CAST(:analysis_currency AS varchar), u.analysis_currency),
 			      hide_amounts = COALESCE(CAST(:hide_amounts AS boolean), u.hide_amounts),
+			      alert_move_threshold = COALESCE(CAST(:alert_move_threshold AS numeric), u.alert_move_threshold),
+			      alert_strong_move = COALESCE(CAST(:alert_strong_move AS boolean), u.alert_strong_move),
+			      alert_sync_broken = COALESCE(CAST(:alert_sync_broken AS boolean), u.alert_sync_broken),
+			      alert_missing_price = COALESCE(CAST(:alert_missing_price AS boolean), u.alert_missing_price),
+			      alert_consent_expiring = COALESCE(CAST(:alert_consent_expiring AS boolean), u.alert_consent_expiring),
 			      updated_at = :updated_at
 			  WHERE u.ID = :ID`
 	params := map[string]interface{}{
-		"ID":                userID,
-		"analysis_currency": prefs.AnalysisCurrency,
-		"hide_amounts":      prefs.HideAmounts,
-		"updated_at":        time.Now().Truncate(1 * time.Millisecond).UTC(),
+		"ID":                     userID,
+		"analysis_currency":      prefs.AnalysisCurrency,
+		"hide_amounts":           prefs.HideAmounts,
+		"alert_move_threshold":   prefs.AlertMoveThreshold,
+		"alert_strong_move":      prefs.AlertStrongMove,
+		"alert_sync_broken":      prefs.AlertSyncBroken,
+		"alert_missing_price":    prefs.AlertMissingPrice,
+		"alert_consent_expiring": prefs.AlertConsentExpiring,
+		"updated_at":             time.Now().Truncate(1 * time.Millisecond).UTC(),
 	}
 
 	result, err := r.conn.NamedExec(query, params)

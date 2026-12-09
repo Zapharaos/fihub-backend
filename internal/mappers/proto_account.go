@@ -1,6 +1,8 @@
 package mappers
 
 import (
+	"time"
+
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
@@ -35,6 +37,8 @@ func AccountToProto(a models.Account) *transactionpb.Account {
 		SyncProvider:      a.SyncProvider,
 		AutoSync:          a.AutoSync,
 		LastSyncStatus:    a.LastSyncStatus,
+		OpenedAt:          DateToProto(a.OpenedAt),
+		TrackCash:         a.TrackCash,
 	}
 	if a.LastSyncAt != nil {
 		result.LastSyncAt = timestamppb.New(*a.LastSyncAt)
@@ -60,6 +64,8 @@ func AccountFromProto(a *transactionpb.Account) models.Account {
 		SyncProvider:      a.SyncProvider,
 		AutoSync:          a.GetAutoSync(),
 		LastSyncStatus:    a.LastSyncStatus,
+		OpenedAt:          DateFromProto(a.OpenedAt),
+		TrackCash:         a.GetTrackCash(),
 	}
 	if a.GetLastSyncAt() != nil {
 		lastSyncAt := a.GetLastSyncAt().AsTime().UTC()
@@ -103,6 +109,8 @@ func AccountInputToProto(a models.AccountInput) *transactionpb.AccountInput {
 		Currency:    a.Currency,
 		ExternalRef: a.ExternalRef,
 		Archived:    a.Archived,
+		OpenedAt:    a.OpenedAt,
+		TrackCash:   a.TrackCash,
 	}
 }
 
@@ -115,6 +123,8 @@ func AccountInputFromProto(a *transactionpb.AccountInput) models.AccountInput {
 		Currency:    a.GetCurrency(),
 		ExternalRef: a.ExternalRef,
 		Archived:    a.GetArchived(),
+		OpenedAt:    a.OpenedAt,
+		TrackCash:   a.GetTrackCash(),
 	}
 }
 
@@ -191,4 +201,25 @@ func CredentialsStatusFromProto(c *transactionpb.AccountCredentialsResponse) mod
 		status.UpdatedAt = &t
 	}
 	return status
+}
+
+// DateToProto formats an optional day as YYYY-MM-DD
+func DateToProto(d *time.Time) *string {
+	if d == nil {
+		return nil
+	}
+	day := d.UTC().Format(time.DateOnly)
+	return &day
+}
+
+// DateFromProto parses an optional YYYY-MM-DD day (nil when absent or invalid)
+func DateFromProto(s *string) *time.Time {
+	if s == nil {
+		return nil
+	}
+	d, err := time.Parse(time.DateOnly, *s)
+	if err != nil {
+		return nil
+	}
+	return &d
 }

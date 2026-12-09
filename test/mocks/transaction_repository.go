@@ -263,6 +263,21 @@ func (mr *AssetsRepositoryMockRecorder) List(filter any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*AssetsRepository)(nil).List), filter)
 }
 
+// SetPriceMapping mocks base method.
+func (m *AssetsRepository) SetPriceMapping(assetID uuid.UUID, input models.AssetInput) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetPriceMapping", assetID, input)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetPriceMapping indicates an expected call of SetPriceMapping.
+func (mr *AssetsRepositoryMockRecorder) SetPriceMapping(assetID, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetPriceMapping", reflect.TypeOf((*AssetsRepository)(nil).SetPriceMapping), assetID, input)
+}
+
 // Update mocks base method.
 func (m *AssetsRepository) Update(assetID uuid.UUID, input models.AssetInput) error {
 	m.ctrl.T.Helper()

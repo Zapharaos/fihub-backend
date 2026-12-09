@@ -1,0 +1,419 @@
+syntax = "proto3";
+
+package portfolio;
+
+option go_package = "./portfoliopb";
+
+// PortfolioService definition: positions, value series, allocation, performance (TWR, XIRR, benchmark),
+// top / flop positions, income and French tax helpers. Every chart reads the daily snapshots computed by the
+// portfolio worker; amounts are decimal strings in the base (analysis) currency of the user unless stated otherwise,
+// days are YYYY-MM-DD.
+service PortfolioService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  rpc GetPositions(GetPositionsRequest) returns (GetPositionsResponse);
+  rpc GetAssetPosition(GetAssetPositionRequest) returns (GetAssetPositionResponse);
+  rpc GetValueSeries(GetValueSeriesRequest) returns (GetValueSeriesResponse);
+  rpc GetAllocation(GetAllocationRequest) returns (GetAllocationResponse);
+  rpc GetPerformance(GetPerformanceRequest) returns (GetPerformanceResponse);
+  rpc GetTopFlop(GetTopFlopRequest) returns (GetTopFlopResponse);
+  rpc GetIncome(GetIncomeRequest) returns (GetIncomeResponse);
+  rpc GetTaxReport(GetTaxReportRequest) returns (GetTaxReportResponse);
+  // Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
+  rpc GetAccountSummaries(GetAccountSummariesRequest) returns (GetAccountSummariesResponse);
+}
+
+message GetStatusRequest {
+  string user_id = 1;
+}
+
+message GetStatusResponse {
+  string base_currency = 1;
+  // Last day of the snapshots (empty: none yet)
+  string as_of = 2;
+  // A recomputation is pending
+  bool pending = 3;
+}
+
+message RefreshRequest {
+  string user_id = 1;
+}
+
+message RefreshResponse {
+  bool queued = 1;
+}
+
+message PositionAccount {
+  string account_id = 1;
+  string account_name = 2;
+  string quantity = 3;
+  string average_cost = 4;
+  string cost_basis = 5;
+  string market_value = 6;
+}
+
+message Position {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  string asset_type = 4;
+  string quantity = 5;
+  // Cost currency (quote currency of the asset) and PRU / cost in it
+  string currency = 6;
+  string average_cost = 7;
+  string cost_basis_native = 8;
+  // Base currency
+  string average_cost_base = 9;
+  string cost_basis = 10;
+  string price = 11;
+  string price_currency = 12;
+  bool priced = 13;
+  string market_value = 14;
+  string unrealized_pnl = 15;
+  string unrealized_pnl_percent = 16;
+  string realized_pnl = 17;
+  string income = 18;
+  string fees = 19;
+  string weight = 20;
+  repeated PositionAccount accounts = 21;
+}
+
+message PositionTotals {
+  string market_value = 1;
+  string cash = 2;
+  string cost_basis = 3;
+  string unrealized_pnl = 4;
+  string realized_pnl = 5;
+  string income = 6;
+  string fees = 7;
+}
+
+message GetPositionsRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  // Default: the last snapshot day
+  string date = 3;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 4;
+}
+
+message GetPositionsResponse {
+  string date = 1;
+  string base_currency = 2;
+  repeated Position positions = 3;
+  PositionTotals totals = 4;
+}
+
+message CostPoint {
+  string date = 1;
+  string quantity = 2;
+  string average_cost = 3;
+  string average_cost_base = 4;
+  string cost_basis = 5;
+  string price = 6;
+  string market_value = 7;
+}
+
+message GetAssetPositionRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  repeated string account_ids = 3;
+}
+
+message GetAssetPositionResponse {
+  string base_currency = 1;
+  Position position = 2;
+  // History of the PRU: one point per change of quantity or PRU, plus the last day
+  repeated CostPoint history = 3;
+}
+
+message SeriesPoint {
+  string date = 1;
+  string value = 2;
+  // Total series only: cost basis of the positions and cumulative net external flows
+  string cost_basis = 3;
+  string net_invested = 4;
+}
+
+message Series {
+  string key = 1;
+  string label = 2;
+  repeated SeriesPoint points = 3;
+}
+
+message GetValueSeriesRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  string from = 3;
+  string to = 4;
+  // total | account | asset_class | currency
+  string group_by = 5;
+  // day | week | month
+  string granularity = 6;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 7;
+}
+
+message GetValueSeriesResponse {
+  string base_currency = 1;
+  string group_by = 2;
+  string granularity = 3;
+  string from = 4;
+  string to = 5;
+  repeated Series series = 6;
+}
+
+message AllocationItem {
+  string key = 1;
+  string label = 2;
+  string value = 3;
+  string weight = 4;
+}
+
+message GetAllocationRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  string date = 3;
+  // asset | account | asset_class | currency
+  string group_by = 4;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 5;
+}
+
+message GetAllocationResponse {
+  string date = 1;
+  string base_currency = 2;
+  string group_by = 3;
+  string total = 4;
+  repeated AllocationItem items = 5;
+}
+
+message PerformancePoint {
+  string date = 1;
+  string value = 2;
+  string net_invested = 3;
+  string twr = 4;
+  string benchmark_value = 5;
+  string benchmark_twr = 6;
+}
+
+message Benchmark {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  string end_value = 4;
+  string twr = 5;
+  optional string xirr = 6;
+  string gain = 7;
+}
+
+message GetPerformanceRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  // 1M | 3M | YTD | 1Y | 3Y | ALL | CUSTOM
+  string period = 3;
+  string from = 4;
+  string to = 5;
+  string benchmark_asset_id = 6;
+  // day | week | month (points)
+  string granularity = 7;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 8;
+}
+
+message GetPerformanceResponse {
+  string period = 1;
+  string from = 2;
+  string to = 3;
+  string base_currency = 4;
+  string start_value = 5;
+  string end_value = 6;
+  string net_flows = 7;
+  string gain = 8;
+  string income = 9;
+  string fees = 10;
+  string twr = 11;
+  optional string xirr = 12;
+  Benchmark benchmark = 13;
+  repeated PerformancePoint points = 14;
+}
+
+message Contribution {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  string asset_type = 4;
+  string gain = 5;
+  string unrealized_change = 6;
+  string realized_pnl = 7;
+  string income = 8;
+  string market_value = 9;
+  string gain_percent = 10;
+}
+
+message GetTopFlopRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  string period = 3;
+  string from = 4;
+  string to = 5;
+  int32 limit = 6;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 7;
+}
+
+message GetTopFlopResponse {
+  string period = 1;
+  string from = 2;
+  string to = 3;
+  string base_currency = 4;
+  repeated Contribution top = 5;
+  repeated Contribution flop = 6;
+}
+
+message IncomeMonth {
+  string month = 1;
+  string dividends = 2;
+  string interest = 3;
+  string staking = 4;
+  string total = 5;
+}
+
+message GetIncomeRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  string from = 3;
+  string to = 4;
+  // Accounts of these brokers (combined with account_ids: intersection)
+  repeated string broker_ids = 5;
+}
+
+message GetIncomeResponse {
+  string from = 1;
+  string to = 2;
+  string base_currency = 3;
+  repeated IncomeMonth months = 4;
+  IncomeMonth totals = 5;
+}
+
+message CryptoDisposal {
+  string date = 1;
+  string account_id = 2;
+  string account_name = 3;
+  string asset_id = 4;
+  string symbol = 5;
+  string quantity = 6;
+  string proceeds = 7;
+  string fees = 8;
+  string portfolio_value = 9;
+  bool value_adjusted = 10;
+  string acquisition_total = 11;
+  string imputed_before = 12;
+  string net_acquisition = 13;
+  string fraction = 14;
+  string gain = 15;
+}
+
+message CryptoTax {
+  string total_proceeds = 1;
+  string total_fees = 2;
+  string total_gain = 3;
+  int32 crypto_exchanges = 4;
+  bool exempt = 5;
+  string threshold = 6;
+  repeated CryptoDisposal disposals = 7;
+}
+
+message SecuritiesDisposal {
+  string date = 1;
+  string account_id = 2;
+  string account_name = 3;
+  string asset_id = 4;
+  string symbol = 5;
+  string name = 6;
+  string quantity = 7;
+  string proceeds = 8;
+  string fees = 9;
+  string average_cost = 10;
+  string cost_basis = 11;
+  string gain = 12;
+}
+
+message SecuritiesTax {
+  string proceeds = 1;
+  string gains = 2;
+  string losses = 3;
+  string net = 4;
+  string dividends = 5;
+  string interest = 6;
+  repeated SecuritiesDisposal disposals = 7;
+}
+
+message Wrapper {
+  string account_id = 1;
+  string name = 2;
+  string type = 3;
+  optional string opened_at = 4;
+  int32 milestone_years = 5;
+  optional string milestone_date = 6;
+  bool milestone_reached = 7;
+  string deposits = 8;
+  string withdrawals = 9;
+  optional string ceiling = 10;
+  optional string remaining = 11;
+}
+
+message GetTaxReportRequest {
+  string user_id = 1;
+  int32 year = 2;
+}
+
+message GetTaxReportResponse {
+  int32 year = 1;
+  // Always EUR
+  string currency = 2;
+  CryptoTax crypto = 3;
+  SecuritiesTax securities = 4;
+  repeated Wrapper wrappers = 5;
+  // Data quality issues (missing rates or prices, oversold positions)
+  repeated string warnings = 6;
+}
+
+message GetAccountSummariesRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  repeated string broker_ids = 3;
+  // account (default) | broker
+  string group_by = 4;
+}
+
+message AccountSummary {
+  // Account id or broker id
+  string id = 1;
+  string name = 2;
+  // Group by account: the account type and its broker
+  string account_type = 3;
+  string broker_id = 4;
+  string broker_name = 5;
+  repeated string account_ids = 6;
+  string market_value = 7;
+  string cash = 8;
+  string cost_basis = 9;
+  string unrealized_pnl = 10;
+  string realized_pnl = 11;
+  string income = 12;
+  string fees = 13;
+  string net_invested = 14;
+  string twr = 15;
+  optional string xirr = 16;
+  int32 position_count = 17;
+  // First and last snapshot days (empty: none)
+  string first_date = 18;
+  string last_date = 19;
+}
+
+message GetAccountSummariesResponse {
+  string base_currency = 1;
+  string group_by = 2;
+  repeated AccountSummary summaries = 3;
+}

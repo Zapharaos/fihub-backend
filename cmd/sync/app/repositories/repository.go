@@ -68,6 +68,12 @@ type Repository interface {
 	LastRun(accountID uuid.UUID) (*models.SyncRun, error)
 	ActiveRun(accountID uuid.UUID) (*models.SyncRun, error)
 	ListRuns(accountID uuid.UUID, page, pageSize int) ([]models.SyncRun, int64, error)
+	// SearchRuns returns a page of runs with their account context, latest first (scoped by filter.UserID when set)
+	SearchRuns(filter models.SyncRunFilter) ([]models.SyncRun, int64, error)
+	// GetRun returns a run with its account context (scoped by userID when not uuid.Nil)
+	GetRun(userID, runID uuid.UUID) (models.SyncRun, bool, error)
+	// Stats returns the statistics of the runs created between from and to (inclusive)
+	Stats(from, to time.Time) (models.SyncStats, error)
 	ListBalances(accountID uuid.UUID) ([]models.AccountBalance, error)
 
 	// Enqueue creates a queued run (models.ErrSyncAlreadyRunning when the account has an active run)

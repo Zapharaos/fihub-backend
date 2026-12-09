@@ -6,6 +6,8 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/brokerpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/healthpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
+	"github.com/Zapharaos/fihub-backend/gen/go/portfoliopb"
+	"github.com/Zapharaos/fihub-backend/gen/go/pricingpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/transactionpb"
@@ -22,6 +24,8 @@ type Clients struct {
 	notification notificationpb.NotificationServiceClient
 	sync         syncpb.SyncServiceClient
 	audit        auditpb.AuditServiceClient
+	pricing      pricingpb.PricingServiceClient
+	portfolio    portfoliopb.PortfolioServiceClient
 }
 
 type ClientOption func(*Clients)
@@ -118,4 +122,20 @@ func WithAuditClient(audit auditpb.AuditServiceClient) ClientOption {
 
 func (c Clients) Audit() auditpb.AuditServiceClient {
 	return c.audit
+}
+
+func WithPricingClient(pricing pricingpb.PricingServiceClient) ClientOption {
+	return func(c *Clients) { c.pricing = pricing }
+}
+
+func (c Clients) Pricing() pricingpb.PricingServiceClient {
+	return c.pricing
+}
+
+func WithPortfolioClient(portfolio portfoliopb.PortfolioServiceClient) ClientOption {
+	return func(c *Clients) { c.portfolio = portfolio }
+}
+
+func (c Clients) Portfolio() portfoliopb.PortfolioServiceClient {
+	return c.portfolio
 }

@@ -34,6 +34,7 @@ var png = append([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}, make([]byt
 func TestUpdateUserPreferences(t *testing.T) {
 	userID := uuid.New()
 	usd, hide := "USD", true
+	zero, threshold, off := 0.0, 7.5, false
 
 	tests := []struct {
 		name    string
@@ -45,6 +46,16 @@ func TestUpdateUserPreferences(t *testing.T) {
 		{"invalid id", true, &userpb.UpdateUserPreferencesRequest{Id: "x"}, func(r *mocks.UserRepository) {}, codes.InvalidArgument},
 		{"permission denied", false, &userpb.UpdateUserPreferencesRequest{Id: userID.String()}, func(r *mocks.UserRepository) {}, codes.PermissionDenied},
 		{"invalid currency", true, &userpb.UpdateUserPreferencesRequest{Id: userID.String(), AnalysisCurrency: func() *string { s := "€€"; return &s }()}, func(r *mocks.UserRepository) {}, codes.InvalidArgument},
+		{"invalid alert threshold", true, &userpb.UpdateUserPreferencesRequest{Id: userID.String(), AlertMoveThreshold: &zero}, func(r *mocks.UserRepository) {}, codes.InvalidArgument},
+		{"updates alerts", true, &userpb.UpdateUserPreferencesRequest{Id: userID.String(), AlertMoveThreshold: &threshold, AlertSyncBroken: &off}, func(r *mocks.UserRepository) {
+			r.EXPECT().UpdatePreferences(userID, gomock.Any()).DoAndReturn(func(_ uuid.UUID, p models.UserPreferences) error {
+				assert.Equal(t, 7.5, *p.AlertMoveThreshold)
+				assert.False(t, *p.AlertSyncBroken)
+				assert.Nil(t, p.AlertStrongMove)
+				return nil
+			})
+			r.EXPECT().Get(userID).Return(models.User{ID: userID, AlertMoveThreshold: 7.5}, true, nil)
+		}, codes.OK},
 		{"repository error", true, &userpb.UpdateUserPreferencesRequest{Id: userID.String(), HideAmounts: &hide}, func(r *mocks.UserRepository) {
 			r.EXPECT().UpdatePreferences(userID, gomock.Any()).Return(errors.New("boom"))
 		}, codes.Internal},

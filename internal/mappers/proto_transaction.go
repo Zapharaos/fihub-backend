@@ -194,32 +194,59 @@ func TransactionToProto(t models.Transaction) *transactionpb.Transaction {
 			Name: t.Account.Name,
 			Type: string(t.Account.Type),
 		},
+		ImportId:       uuidPtrToString(t.ImportID),
+		ImportFilename: t.ImportFilename,
+		SyncRunId:      uuidPtrToString(t.SyncRunID),
 	}
+}
+
+// uuidPtrToString converts an optional uuid to an optional string
+func uuidPtrToString(id *uuid.UUID) *string {
+	if id == nil {
+		return nil
+	}
+	s := id.String()
+	return &s
+}
+
+// uuidPtrFromString converts an optional string to an optional uuid (nil when invalid)
+func uuidPtrFromString(s *string) *uuid.UUID {
+	if s == nil {
+		return nil
+	}
+	id, err := uuid.Parse(*s)
+	if err != nil {
+		return nil
+	}
+	return &id
 }
 
 // TransactionFromProto converts a transactionpb.Transaction to a models.Transaction
 func TransactionFromProto(t *transactionpb.Transaction) models.Transaction {
 	brokerID := parseUUIDOrNil(t.GetBrokerId())
 	result := models.Transaction{
-		ID:          parseUUIDOrNil(t.GetId()),
-		UserID:      parseUUIDOrNil(t.GetUserId()),
-		BrokerID:    brokerID,
-		Broker:      models.Broker{ID: brokerID},
-		AssetID:     parseUUIDOrNil(t.GetAssetId()),
-		Date:        timeFromProto(t.GetDate()),
-		Type:        TransactionTypeFromProto(t.GetTransactionType()),
-		Quantity:    decimalOrZero(t.GetQuantity()),
-		Price:       decimalOrZero(t.GetPrice()),
-		PriceUnit:   decimalOrZero(t.GetPriceUnit()),
-		Currency:    t.GetCurrency(),
-		Fee:         decimalOrZero(t.GetFee()),
-		FeeCurrency: t.GetFeeCurrency(),
-		Source:      models.TransactionSource(t.GetSource()),
-		ExternalID:  t.ExternalId,
-		Notes:       t.Notes,
-		CreatedAt:   timeFromProto(t.GetCreatedAt()),
-		UpdatedAt:   timeFromProto(t.GetUpdatedAt()),
-		AccountID:   parseUUIDOrNil(t.GetAccountId()),
+		ID:             parseUUIDOrNil(t.GetId()),
+		UserID:         parseUUIDOrNil(t.GetUserId()),
+		BrokerID:       brokerID,
+		Broker:         models.Broker{ID: brokerID},
+		AssetID:        parseUUIDOrNil(t.GetAssetId()),
+		Date:           timeFromProto(t.GetDate()),
+		Type:           TransactionTypeFromProto(t.GetTransactionType()),
+		Quantity:       decimalOrZero(t.GetQuantity()),
+		Price:          decimalOrZero(t.GetPrice()),
+		PriceUnit:      decimalOrZero(t.GetPriceUnit()),
+		Currency:       t.GetCurrency(),
+		Fee:            decimalOrZero(t.GetFee()),
+		FeeCurrency:    t.GetFeeCurrency(),
+		Source:         models.TransactionSource(t.GetSource()),
+		ExternalID:     t.ExternalId,
+		Notes:          t.Notes,
+		CreatedAt:      timeFromProto(t.GetCreatedAt()),
+		UpdatedAt:      timeFromProto(t.GetUpdatedAt()),
+		AccountID:      parseUUIDOrNil(t.GetAccountId()),
+		ImportID:       uuidPtrFromString(t.ImportId),
+		ImportFilename: t.ImportFilename,
+		SyncRunID:      uuidPtrFromString(t.SyncRunId),
 	}
 	if a := t.GetAccount(); a != nil {
 		result.Account = models.AccountSummary{ID: parseUUIDOrNil(a.GetId()), Name: a.GetName(), Type: models.AccountType(a.GetType())}
@@ -251,26 +278,40 @@ func TransactionsFromProto(transactions []*transactionpb.Transaction) []models.T
 // AssetToProto converts a models.Asset to a transactionpb.Asset
 func AssetToProto(a models.Asset) *transactionpb.Asset {
 	return &transactionpb.Asset{
-		Id:        a.ID.String(),
-		Symbol:    a.Symbol,
-		Name:      a.Name,
-		Type:      string(a.Type),
-		Isin:      a.ISIN,
-		CreatedAt: timestamppb.New(a.CreatedAt),
-		UpdatedAt: timestamppb.New(a.UpdatedAt),
+		Id:            a.ID.String(),
+		Symbol:        a.Symbol,
+		Name:          a.Name,
+		Type:          string(a.Type),
+		Isin:          a.ISIN,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   string(a.PriceSource),
+		PriceSourceId: a.PriceSourceID,
+		LastPriceDate: DateToProto(a.LastPriceDate),
+		LogoUrl:       a.LogoURL,
+		Country:       a.Country,
+		CreatedAt:     timestamppb.New(a.CreatedAt),
+		UpdatedAt:     timestamppb.New(a.UpdatedAt),
 	}
 }
 
 // AssetFromProto converts a transactionpb.Asset to a models.Asset
 func AssetFromProto(a *transactionpb.Asset) models.Asset {
 	return models.Asset{
-		ID:        parseUUIDOrNil(a.GetId()),
-		Symbol:    a.GetSymbol(),
-		Name:      a.GetName(),
-		Type:      models.AssetType(a.GetType()),
-		ISIN:      a.Isin,
-		CreatedAt: timeFromProto(a.GetCreatedAt()),
-		UpdatedAt: timeFromProto(a.GetUpdatedAt()),
+		ID:            parseUUIDOrNil(a.GetId()),
+		Symbol:        a.GetSymbol(),
+		Name:          a.GetName(),
+		Type:          models.AssetType(a.GetType()),
+		ISIN:          a.Isin,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   models.PriceSource(a.GetPriceSource()),
+		PriceSourceID: a.PriceSourceId,
+		LastPriceDate: DateFromProto(a.LastPriceDate),
+		LogoURL:       a.LogoUrl,
+		Country:       a.Country,
+		CreatedAt:     timeFromProto(a.GetCreatedAt()),
+		UpdatedAt:     timeFromProto(a.GetUpdatedAt()),
 	}
 }
 
@@ -295,19 +336,31 @@ func AssetsFromProto(assets []*transactionpb.Asset) []models.Asset {
 // AssetInputToProto converts a models.AssetInput
 func AssetInputToProto(a models.AssetInput) *transactionpb.AssetInput {
 	return &transactionpb.AssetInput{
-		Symbol: a.Symbol,
-		Name:   a.Name,
-		Type:   string(a.Type),
-		Isin:   a.ISIN,
+		Symbol:        a.Symbol,
+		Name:          a.Name,
+		Type:          string(a.Type),
+		Isin:          a.ISIN,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   string(a.PriceSource),
+		PriceSourceId: a.PriceSourceID,
+		LogoUrl:       a.LogoURL,
+		Country:       a.Country,
 	}
 }
 
 // AssetInputFromProto converts a transactionpb.AssetInput
 func AssetInputFromProto(a *transactionpb.AssetInput) models.AssetInput {
 	return models.AssetInput{
-		Symbol: a.GetSymbol(),
-		Name:   a.GetName(),
-		Type:   models.AssetType(a.GetType()),
-		ISIN:   a.Isin,
+		Symbol:        a.GetSymbol(),
+		Name:          a.GetName(),
+		Type:          models.AssetType(a.GetType()),
+		ISIN:          a.Isin,
+		QuoteCurrency: a.QuoteCurrency,
+		Exchange:      a.Exchange,
+		PriceSource:   models.PriceSource(a.GetPriceSource()),
+		PriceSourceID: a.PriceSourceId,
+		LogoURL:       a.LogoUrl,
+		Country:       a.Country,
 	}
 }

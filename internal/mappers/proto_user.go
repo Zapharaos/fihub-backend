@@ -22,6 +22,12 @@ func UserToProto(user models.User) *userpb.User {
 		HideAmounts:      user.HideAmounts,
 		HasAvatar:        user.HasAvatar,
 		AvatarUpdatedAt:  optionalTimestamp(user.AvatarUpdatedAt),
+
+		AlertMoveThreshold:   user.AlertMoveThreshold,
+		AlertStrongMove:      user.AlertStrongMove,
+		AlertSyncBroken:      user.AlertSyncBroken,
+		AlertMissingPrice:    user.AlertMissingPrice,
+		AlertConsentExpiring: user.AlertConsentExpiring,
 	}
 }
 
@@ -54,6 +60,12 @@ func UserFromProto(user *userpb.User) models.User {
 		HideAmounts:      user.GetHideAmounts(),
 		HasAvatar:        user.GetHasAvatar(),
 		AvatarUpdatedAt:  optionalTime(user.GetAvatarUpdatedAt()),
+
+		AlertMoveThreshold:   user.GetAlertMoveThreshold(),
+		AlertStrongMove:      user.GetAlertStrongMove(),
+		AlertSyncBroken:      user.GetAlertSyncBroken(),
+		AlertMissingPrice:    user.GetAlertMissingPrice(),
+		AlertConsentExpiring: user.GetAlertConsentExpiring(),
 	}
 }
 

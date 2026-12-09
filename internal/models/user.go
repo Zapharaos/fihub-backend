@@ -61,12 +61,38 @@ type User struct {
 	HideAmounts      bool       `json:"hide_amounts" db:"hide_amounts"`
 	HasAvatar        bool       `json:"has_avatar" db:"has_avatar"`
 	AvatarUpdatedAt  *time.Time `json:"avatar_updated_at" db:"avatar_updated_at"`
+
+	// Alert preferences (see UserPreferences)
+	AlertMoveThreshold   float64 `json:"alert_move_threshold" db:"alert_move_threshold" example:"5"`
+	AlertStrongMove      bool    `json:"alert_strong_move" db:"alert_strong_move"`
+	AlertSyncBroken      bool    `json:"alert_sync_broken" db:"alert_sync_broken"`
+	AlertMissingPrice    bool    `json:"alert_missing_price" db:"alert_missing_price"`
+	AlertConsentExpiring bool    `json:"alert_consent_expiring" db:"alert_consent_expiring"`
 }
 
 // UserPreferences are the display and analysis preferences of a user (nil fields are left unchanged)
 type UserPreferences struct {
 	AnalysisCurrency *string `json:"analysis_currency"`
 	HideAmounts      *bool   `json:"hide_amounts"`
+
+	// AlertMoveThreshold is the daily move (percent, ]0, 100]) of a position or of the portfolio raising an alert
+	AlertMoveThreshold *float64 `json:"alert_move_threshold" example:"5"`
+	// Toggles of the alert kinds
+	AlertStrongMove      *bool `json:"alert_strong_move"`
+	AlertSyncBroken      *bool `json:"alert_sync_broken"`
+	AlertMissingPrice    *bool `json:"alert_missing_price"`
+	AlertConsentExpiring *bool `json:"alert_consent_expiring"`
+}
+
+// DefaultAlertMoveThreshold is the default daily move (percent) raising a strong move alert
+const DefaultAlertMoveThreshold = 5.0
+
+// ErrAlertThresholdInvalid is returned when the alert move threshold is not in ]0, 100]
+var ErrAlertThresholdInvalid = errors.New("alert-threshold-invalid")
+
+// IsValidAlertMoveThreshold indicates whether a move threshold (percent) is in ]0, 100]
+func IsValidAlertMoveThreshold(threshold float64) bool {
+	return threshold > 0 && threshold <= 100
 }
 
 // UserAvatar is the profile picture of a user

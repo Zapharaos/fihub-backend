@@ -20,14 +20,16 @@ import (
 //	@Id				UpdateUserPreferences
 //
 //	@Summary		Update the preferences of the authenticated user
-//	@Description	Updates the analysis currency and/or the amounts privacy. Omitted fields are left unchanged.
+//	@Description	Updates the analysis currency, the amounts privacy and/or the alert preferences (daily move
+//	@Description	threshold in percent, ]0, 100], default 5; toggles of the strong move, broken sync, missing price
+//	@Description	and expiring consent alerts). Omitted fields are left unchanged.
 //	@Tags			User
 //	@Accept			json
 //	@Produce		json
 //	@Param			preferences	body	models.UserPreferences	true	"preferences (json)"
 //	@Security		Bearer
 //	@Success		200	{object}	models.User				"user"
-//	@Failure		400	{object}	render.ErrorResponse	"Bad Request (currency-invalid)"
+//	@Failure		400	{object}	render.ErrorResponse	"Bad Request (currency-invalid, alert-threshold-invalid)"
 //	@Failure		401	{string}	string					"Permission denied"
 //	@Failure		500	{object}	render.ErrorResponse	"Internal Server Error"
 //	@Router			/api/v1/user/me/preferences [put]
@@ -49,6 +51,12 @@ func UpdateUserPreferences(w http.ResponseWriter, r *http.Request) {
 		Id:               userID,
 		AnalysisCurrency: prefs.AnalysisCurrency,
 		HideAmounts:      prefs.HideAmounts,
+
+		AlertMoveThreshold:   prefs.AlertMoveThreshold,
+		AlertStrongMove:      prefs.AlertStrongMove,
+		AlertSyncBroken:      prefs.AlertSyncBroken,
+		AlertMissingPrice:    prefs.AlertMissingPrice,
+		AlertConsentExpiring: prefs.AlertConsentExpiring,
 	})
 	if err != nil {
 		zap.L().Error("Update preferences", zap.Error(err))
