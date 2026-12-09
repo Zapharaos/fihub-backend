@@ -67,6 +67,25 @@ PRICING_REFRESH_HOUR = "22"
 # Default value: "5m"
 PRICING_SCHEDULER_PERIOD = "5m"
 
+# Period of the poll of the assets marked for a prompt backfill (table pricing_pending, filled by database triggers
+# on the first or backdated transaction of a provider priced asset and on the creation or remapping of an asset),
+# Golang duration
+# Default value: "30s"
+PRICING_PENDING_PERIOD = "30s"
+
+# Number of marked assets claimed per poll
+# Default value: "20"
+PRICING_PENDING_BATCH = "20"
+
+# Delay after which a marked asset whose backfill failed is retried, Golang duration
+# Default value: "15m"
+PRICING_PENDING_LEASE = "15m"
+
+# Delay after the start before the catch-up of a missed daily refresh (last run persisted in pricing_runs older than
+# the last scheduled slot, or unknown) and the first poll of the marked assets, Golang duration
+# Default value: "10s"
+PRICING_STARTUP_DELAY = "10s"
+
 # Maximum duration of a refresh (every held asset and the exchange rates), Golang duration
 # Default value: "2h"
 PRICING_RUN_TIMEOUT = "2h"

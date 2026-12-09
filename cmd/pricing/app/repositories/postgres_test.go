@@ -119,3 +119,55 @@ func TestGlobals(t *testing.T) {
 	defer restore()
 	assert.Equal(t, memory, R())
 }
+
+func TestPostgres_Pending(t *testing.T) {
+	repo, mock := newMock(t)
+	ctx := context.Background()
+	id := uuid.New()
+
+	mock.ExpectQuery("UPDATE pricing_pending SET claimed_at.*SKIP LOCKED").WithArgs(20, float64(900)).
+		WillReturnRows(sqlmock.NewRows([]string{"asset_id", "version"}).AddRow(id, 3))
+	pending, err := repo.ClaimPending(ctx, 20, 15*time.Minute)
+	require.NoError(t, err)
+	assert.Equal(t, []PendingAsset{{AssetID: id, Version: 3}}, pending)
+
+	mock.ExpectQuery("UPDATE pricing_pending").WillReturnError(errors.New("boom"))
+	_, err = repo.ClaimPending(ctx, 20, time.Minute)
+	assert.Error(t, err)
+
+	mock.ExpectExec("DELETE FROM pricing_pending").WithArgs(id, int64(3)).WillReturnResult(sqlmock.NewResult(0, 1))
+	require.NoError(t, repo.DonePending(ctx, pending[0]))
+
+	// Marked again meanwhile: released
+	mock.ExpectExec("DELETE FROM pricing_pending").WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectExec("UPDATE pricing_pending SET claimed_at = NULL").WithArgs(id).WillReturnResult(sqlmock.NewResult(0, 1))
+	require.NoError(t, repo.DonePending(ctx, pending[0]))
+
+	mock.ExpectExec("DELETE FROM pricing_pending").WillReturnError(errors.New("boom"))
+	assert.Error(t, repo.DonePending(ctx, pending[0]))
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestPostgres_Runs(t *testing.T) {
+	repo, mock := newMock(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	mock.ExpectQuery("SELECT last_run_at FROM pricing_runs").WithArgs("daily_refresh").WillReturnError(sql.ErrNoRows)
+	last, err := repo.LastRun(ctx, "daily_refresh")
+	require.NoError(t, err)
+	assert.Nil(t, last)
+
+	mock.ExpectQuery("SELECT last_run_at").WillReturnRows(sqlmock.NewRows([]string{"last_run_at"}).AddRow(now))
+	last, err = repo.LastRun(ctx, "daily_refresh")
+	require.NoError(t, err)
+	assert.Equal(t, now, *last)
+
+	mock.ExpectQuery("SELECT last_run_at").WillReturnError(errors.New("boom"))
+	_, err = repo.LastRun(ctx, "daily_refresh")
+	assert.Error(t, err)
+
+	mock.ExpectExec("INSERT INTO pricing_runs.*GREATEST").WithArgs("daily_refresh", now).WillReturnResult(sqlmock.NewResult(0, 1))
+	assert.NoError(t, repo.SetLastRun(ctx, "daily_refresh", now))
+	assert.NoError(t, mock.ExpectationsWereMet())
+}

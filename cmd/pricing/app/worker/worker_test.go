@@ -117,14 +117,104 @@ func TestRefreshAsset(t *testing.T) {
 	assert.Error(t, engine.RefreshAsset(context.Background(), id))
 }
 
-// TestDailyDue tests the daily schedule
+// TestDailyDue tests the daily schedule against the persisted last run
 func TestDailyDue(t *testing.T) {
+	memory := repositories.NewMemory()
+	t.Cleanup(repositories.ReplaceGlobals(memory))
 	engine := worker.New(worker.Config{RefreshHour: 22})
+	assert.Equal(t, day("2025-01-09").Add(22*time.Hour), engine.LastSlot(day("2025-01-10").Add(21*time.Hour)))
+	assert.Equal(t, day("2025-01-10").Add(22*time.Hour), engine.LastSlot(day("2025-01-10").Add(22*time.Hour)))
+
+	assert.True(t, engine.DailyDue(day("2025-01-10").Add(21*time.Hour)), "unknown last run: catch-up")
+	memory.Runs[worker.DailyJob] = day("2025-01-09").Add(22*time.Hour + time.Minute)
 	assert.False(t, engine.DailyDue(day("2025-01-10").Add(21*time.Hour)), "before the refresh hour")
 	assert.True(t, engine.DailyDue(day("2025-01-10").Add(22*time.Hour)))
+	assert.True(t, engine.DailyDue(day("2025-01-12").Add(8*time.Hour)), "missed while stopped")
 
-	defaults := worker.New(worker.Config{RefreshHour: 30})
+	defaults := worker.New(worker.Config{RefreshHour: 30, StartupDelay: -1})
 	assert.Equal(t, worker.DefaultConfig(), defaults.Config)
+}
+
+// TestStart_CatchUp tests that a missed daily refresh runs at startup and is persisted, and that an up to date one
+// is not repeated after a restart
+func TestStart_CatchUp(t *testing.T) {
+	engine, memory, prices, _, _ := setup(t)
+	memory.Runs[worker.DailyJob] = day("2025-01-08").Add(22 * time.Hour)
+	ctx, cancel := context.WithCancel(context.Background())
+	wait := engine.Start(ctx)
+	assert.Eventually(t, func() bool { return prices.count() == 1 }, time.Second, 10*time.Millisecond)
+	assert.Eventually(t, func() bool { return !engine.DailyDue(engine.Now()) }, time.Second, 10*time.Millisecond)
+	cancel()
+	wait()
+	last, err := memory.LastRun(context.Background(), worker.DailyJob)
+	require.NoError(t, err)
+	assert.Equal(t, engine.Now(), *last, "the run is persisted")
+
+	// Restart: up to date, no full refresh
+	prices2 := &fakePrices{calls: map[uuid.UUID]time.Time{}}
+	restarted := worker.New(worker.Config{RefreshHour: 22})
+	restarted.Prices = func() pricing.Service { return prices2 }
+	restarted.FX = nil
+	restarted.Now = engine.Now
+	ctx, cancel = context.WithCancel(context.Background())
+	wait = restarted.Start(ctx)
+	time.Sleep(100 * time.Millisecond)
+	assert.Zero(t, prices2.count())
+	cancel()
+	wait()
+}
+
+// TestProcessPending tests the prompt backfill of the marked assets
+func TestProcessPending(t *testing.T) {
+	engine, memory, prices, _, id := setup(t)
+	engine.Config.PendingBatch = 1
+	mapped, sourceID := uuid.New(), "ethereum"
+	memory.Assets[mapped] = models.Asset{ID: mapped, PriceSource: models.PriceSourceCoinGecko, PriceSourceID: &sourceID}
+	memory.MarkPending(id)
+	memory.MarkPending(mapped)
+
+	assert.Equal(t, 2, engine.ProcessPending(context.Background()))
+	assert.Equal(t, day("2025-01-01"), prices.calls[id], "history from the first transaction")
+	assert.Equal(t, day("2025-01-10").AddDate(0, 0, -365), prices.calls[mapped], "new mapped asset without transaction")
+	assert.Zero(t, memory.PendingCount(), "marks cleared")
+	assert.Zero(t, engine.ProcessPending(context.Background()), "nothing pending: no fetch")
+
+	// A failed backfill keeps its mark (retried after the lease)
+	prices.err = errors.New("down")
+	memory.MarkPending(id)
+	assert.Zero(t, engine.ProcessPending(context.Background()))
+	assert.Equal(t, 1, memory.PendingCount())
+	assert.Zero(t, engine.ProcessPending(context.Background()), "leased: not fetched again")
+
+	// A mark bumped during the backfill is kept
+	prices.err = nil
+	memory.Claimed = map[uuid.UUID]time.Time{}
+	pending, err := memory.ClaimPending(context.Background(), 10, time.Minute)
+	require.NoError(t, err)
+	memory.MarkPending(id)
+	require.NoError(t, memory.DonePending(context.Background(), pending[0]))
+	assert.Equal(t, 1, memory.PendingCount())
+
+	memory.Err = errors.New("db down")
+	assert.Zero(t, engine.ProcessPending(context.Background()))
+}
+
+// TestStart_Pending tests that the scheduler polls the marked assets
+func TestStart_Pending(t *testing.T) {
+	engine, memory, prices, _, _ := setup(t)
+	engine.Config.PendingEvery = 20 * time.Millisecond
+	memory.Runs[worker.DailyJob] = engine.Now()
+	ctx, cancel := context.WithCancel(context.Background())
+	wait := engine.Start(ctx)
+	time.Sleep(50 * time.Millisecond)
+	assert.Zero(t, prices.count(), "daily refresh up to date")
+
+	mapped, sourceID := uuid.New(), "solana"
+	memory.Assets[mapped] = models.Asset{ID: mapped, PriceSource: models.PriceSourceCoinGecko, PriceSourceID: &sourceID}
+	memory.MarkPending(mapped)
+	assert.Eventually(t, func() bool { return prices.count() == 1 && memory.PendingCount() == 0 }, time.Second, 10*time.Millisecond)
+	cancel()
+	wait()
 }
 
 // TestTrigger tests the queue of the on demand refreshes
@@ -144,7 +234,7 @@ func TestStart(t *testing.T) {
 
 	assert.Eventually(t, func() bool { return prices.count() == 1 }, time.Second, 10*time.Millisecond)
 	assert.Eventually(t, func() bool { return !engine.DailyDue(engine.Now()) }, time.Second, 10*time.Millisecond,
-		"the initial backfill counts as the daily refresh")
+		"the catch-up at startup counts as the daily refresh")
 
 	prices.mu.Lock()
 	delete(prices.calls, id)

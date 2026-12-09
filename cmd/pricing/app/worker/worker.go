@@ -1,6 +1,16 @@
 // Package worker keeps the price history up to date: it backfills the missing closes of every held asset from its
 // first transaction, refreshes them daily at a configurable hour or on demand, and backfills the exchange rates
 // of the currencies used by the users towards their base currency.
+//
+// Prompt backfill: database triggers (migration 20261215100000_pricing_pending) mark in pricing_pending the
+// provider priced assets which get a transaction not covered by their closes (first or backdated transaction, from
+// any write path: manual entry, import, synchronization) and the assets created or remapped to a provider. The
+// worker polls these marks every PendingEvery, in the same goroutine as the other refreshes (one fetch at a time,
+// providers rate limits respected), and clears a mark only when it was not bumped meanwhile. The new closes then
+// mark the portfolios dirty through the asset_prices triggers.
+//
+// Catch-up: the time of the last daily refresh is persisted (pricing_runs); when it is older than the last
+// scheduled slot (or unknown), the daily refresh runs StartupDelay after the start.
 package worker
 
 import (
@@ -26,11 +36,23 @@ type Config struct {
 	RunTimeout time.Duration
 	// OnDemandHistoryDays is the history refreshed for an asset without transactions (on demand)
 	OnDemandHistoryDays int
+	// PendingEvery is the period of the poll of the assets marked for a prompt backfill
+	PendingEvery time.Duration
+	// PendingBatch is the number of marked assets claimed per poll
+	PendingBatch int
+	// PendingLease is the delay after which a claimed but not cleared asset (failed backfill) is retried
+	PendingLease time.Duration
+	// StartupDelay is the delay before the catch-up of a missed daily refresh and the first poll
+	StartupDelay time.Duration
 }
+
+// DailyJob is the name of the daily refresh in pricing_runs
+const DailyJob = "daily_refresh"
 
 // DefaultConfig returns the default configuration (refresh after 22:00 UTC, once the markets are closed)
 func DefaultConfig() Config {
-	return Config{RefreshHour: 22, CheckEvery: 5 * time.Minute, RunTimeout: 2 * time.Hour, OnDemandHistoryDays: 365}
+	return Config{RefreshHour: 22, CheckEvery: 5 * time.Minute, RunTimeout: 2 * time.Hour, OnDemandHistoryDays: 365,
+		PendingEvery: 30 * time.Second, PendingBatch: 20, PendingLease: 15 * time.Minute, StartupDelay: 10 * time.Second}
 }
 
 // Engine runs the refreshes (one at a time)
@@ -47,7 +69,7 @@ type Engine struct {
 
 	trigger   chan uuid.UUID
 	mu        sync.Mutex
-	lastDaily string
+	lastDaily time.Time
 }
 
 // New returns an engine
@@ -64,6 +86,18 @@ func New(cfg Config) *Engine {
 	}
 	if cfg.OnDemandHistoryDays <= 0 {
 		cfg.OnDemandHistoryDays = def.OnDemandHistoryDays
+	}
+	if cfg.PendingEvery <= 0 {
+		cfg.PendingEvery = def.PendingEvery
+	}
+	if cfg.PendingBatch <= 0 {
+		cfg.PendingBatch = def.PendingBatch
+	}
+	if cfg.PendingLease <= 0 {
+		cfg.PendingLease = def.PendingLease
+	}
+	if cfg.StartupDelay < 0 {
+		cfg.StartupDelay = def.StartupDelay
 	}
 	return &Engine{
 		Config:  cfg,
@@ -85,18 +119,101 @@ func (e *Engine) Trigger(assetID uuid.UUID) bool {
 	}
 }
 
-// DailyDue indicates whether the daily refresh is due at now (after the refresh hour, not done yet today)
-func (e *Engine) DailyDue(now time.Time) bool {
+// LastSlot returns the last scheduled time of the daily refresh at or before now (RefreshHour UTC)
+func (e *Engine) LastSlot(now time.Time) time.Time {
 	now = now.UTC()
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return now.Hour() >= e.Config.RefreshHour && e.lastDaily != now.Format(pricing.DateLayout)
+	slot := time.Date(now.Year(), now.Month(), now.Day(), e.Config.RefreshHour, 0, 0, 0, time.UTC)
+	if now.Before(slot) {
+		slot = slot.AddDate(0, 0, -1)
+	}
+	return slot
 }
 
-func (e *Engine) markDaily(now time.Time) {
+// lastDailyRun returns the last daily refresh: persisted, else known by this process (zero when unknown)
+func (e *Engine) lastDailyRun(ctx context.Context) time.Time {
 	e.mu.Lock()
-	e.lastDaily = now.UTC().Format(pricing.DateLayout)
+	last := e.lastDaily
 	e.mu.Unlock()
+	if repo := repositories.R(); repo != nil {
+		persisted, err := repo.LastRun(ctx, DailyJob)
+		if err != nil {
+			zap.L().Warn("pricing: read the last daily refresh", zap.Error(err))
+		} else if persisted != nil && persisted.After(last) {
+			last = *persisted
+		}
+	}
+	return last
+}
+
+// DailyDue indicates whether the daily refresh is due at now: the last one is older than the last scheduled slot
+// (or unknown, e.g. never run or missed while stopped)
+func (e *Engine) DailyDue(now time.Time) bool {
+	return e.lastDailyRun(context.Background()).Before(e.LastSlot(now))
+}
+
+func (e *Engine) markDaily(ctx context.Context, now time.Time) {
+	e.mu.Lock()
+	if now.After(e.lastDaily) {
+		e.lastDaily = now
+	}
+	e.mu.Unlock()
+	if repo := repositories.R(); repo != nil {
+		if err := repo.SetLastRun(ctx, DailyJob, now); err != nil {
+			zap.L().Warn("pricing: record the daily refresh", zap.Error(err))
+		}
+	}
+}
+
+// runDailyIfDue runs the daily refresh when due and records it
+func (e *Engine) runDailyIfDue(ctx context.Context) bool {
+	now := e.Now()
+	if !e.DailyDue(now) {
+		return false
+	}
+	e.RefreshAll(ctx)
+	if ctx.Err() == nil {
+		e.markDaily(ctx, now)
+	}
+	return true
+}
+
+// ProcessPending backfills the assets marked for a prompt backfill (pricing_pending), batch after batch. A mark is
+// cleared only after a successful backfill and when it was not bumped meanwhile; a failed one is retried once its
+// lease expires. It returns the number of assets backfilled.
+func (e *Engine) ProcessPending(ctx context.Context) int {
+	repo := repositories.R()
+	if repo == nil {
+		return 0
+	}
+	done := 0
+	for ctx.Err() == nil {
+		batch, err := repo.ClaimPending(ctx, e.Config.PendingBatch, e.Config.PendingLease)
+		if err != nil {
+			zap.L().Warn("pricing: claim the pending assets", zap.Error(err))
+			return done
+		}
+		for _, pending := range batch {
+			if ctx.Err() != nil {
+				return done
+			}
+			if err := e.RefreshAsset(ctx, pending.AssetID); err != nil {
+				zap.L().Warn("pricing: prompt backfill", zap.String("asset_id", pending.AssetID.String()), zap.Error(err))
+				continue
+			}
+			if err := repo.DonePending(ctx, pending); err != nil {
+				zap.L().Warn("pricing: clear the pending asset", zap.String("asset_id", pending.AssetID.String()), zap.Error(err))
+				continue
+			}
+			done++
+		}
+		if len(batch) < e.Config.PendingBatch {
+			break
+		}
+	}
+	if done > 0 {
+		zap.L().Info("pricing: prompt backfill done", zap.Int("assets", done))
+	}
+	return done
 }
 
 // RefreshAll backfills and refreshes the closes of every held asset, then the exchange rates.
@@ -215,35 +332,37 @@ func (e *Engine) RefreshRates(ctx context.Context) {
 	}
 }
 
-// Start runs the initial backfill, then the daily refreshes and the on demand ones until ctx is done.
+// Start runs, StartupDelay after the start, the catch-up of a missed daily refresh and the pending backfills,
+// then the daily refreshes, the pending backfills and the on demand refreshes until ctx is done.
 // It returns a function waiting for the end of the worker.
 func (e *Engine) Start(ctx context.Context) func() {
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		// Initial backfill (new assets, missed days while stopped)
-		e.RefreshAll(ctx)
-		if e.DailyDue(e.Now()) {
-			e.markDaily(e.Now())
-		}
+		startup := time.NewTimer(e.Config.StartupDelay)
+		defer startup.Stop()
 		ticker := time.NewTicker(e.Config.CheckEvery)
 		defer ticker.Stop()
+		pending := time.NewTicker(e.Config.PendingEvery)
+		defer pending.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-startup.C:
+				e.runDailyIfDue(ctx)
+				e.ProcessPending(ctx)
 			case assetID := <-e.trigger:
 				if assetID == uuid.Nil {
 					e.RefreshAll(ctx)
 				} else if err := e.RefreshAsset(ctx, assetID); err != nil {
 					zap.L().Warn("pricing: refresh asset on demand", zap.String("asset_id", assetID.String()), zap.Error(err))
 				}
+			case <-pending.C:
+				e.ProcessPending(ctx)
 			case <-ticker.C:
-				if now := e.Now(); e.DailyDue(now) {
-					e.markDaily(now)
-					e.RefreshAll(ctx)
-				}
+				e.runDailyIfDue(ctx)
 			}
 		}
 	}()

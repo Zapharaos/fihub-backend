@@ -25,6 +25,12 @@ type CurrencyPair struct {
 	FirstDate time.Time `db:"first_date"`
 }
 
+// PendingAsset is an asset marked for a prompt backfill (table pricing_pending), with the version of its mark
+type PendingAsset struct {
+	AssetID uuid.UUID `db:"asset_id"`
+	Version int64     `db:"version"`
+}
+
 // Repository is the storage of the pricing service
 type Repository interface {
 	// GetAsset returns an asset
@@ -43,6 +49,14 @@ type Repository interface {
 	AssetsWithoutLogo(ctx context.Context, source models.PriceSource, limit int) ([]models.Asset, error)
 	// SetLogo sets the logo of an asset which has none (an administrator may have set one meanwhile)
 	SetLogo(ctx context.Context, assetID uuid.UUID, logoURL string) error
+	// ClaimPending leases up to limit assets marked for a prompt backfill (unclaimed or whose lease expired)
+	ClaimPending(ctx context.Context, limit int, lease time.Duration) ([]PendingAsset, error)
+	// DonePending clears the mark of an asset unless it was marked again since its claim (version changed)
+	DonePending(ctx context.Context, pending PendingAsset) error
+	// LastRun returns the time of the last successful run of a job (nil when unknown)
+	LastRun(ctx context.Context, name string) (*time.Time, error)
+	// SetLastRun records the time of the last successful run of a job
+	SetLastRun(ctx context.Context, name string, at time.Time) error
 }
 
 var (

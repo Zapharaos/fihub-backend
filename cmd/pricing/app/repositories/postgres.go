@@ -131,3 +131,50 @@ func (r *Postgres) SetLogo(ctx context.Context, assetID uuid.UUID, logoURL strin
 		assetID, logoURL)
 	return err
 }
+
+// ClaimPending implements Repository
+func (r *Postgres) ClaimPending(ctx context.Context, limit int, lease time.Duration) ([]PendingAsset, error) {
+	pending := []PendingAsset{}
+	err := r.conn.SelectContext(ctx, &pending, `UPDATE pricing_pending SET claimed_at = NOW()
+		WHERE asset_id IN (SELECT asset_id FROM pricing_pending
+		                   WHERE claimed_at IS NULL OR claimed_at < NOW() - make_interval(secs => $2)
+		                   ORDER BY updated_at LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING asset_id, version`, limit, lease.Seconds())
+	if err != nil {
+		return nil, err
+	}
+	return pending, nil
+}
+
+// DonePending implements Repository (a mark bumped meanwhile is released for the next poll)
+func (r *Postgres) DonePending(ctx context.Context, pending PendingAsset) error {
+	res, err := r.conn.ExecContext(ctx, `DELETE FROM pricing_pending WHERE asset_id = $1 AND version = $2`,
+		pending.AssetID, pending.Version)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_, err = r.conn.ExecContext(ctx, `UPDATE pricing_pending SET claimed_at = NULL WHERE asset_id = $1`, pending.AssetID)
+	}
+	return err
+}
+
+// LastRun implements Repository
+func (r *Postgres) LastRun(ctx context.Context, name string) (*time.Time, error) {
+	var at time.Time
+	err := r.conn.GetContext(ctx, &at, `SELECT last_run_at FROM pricing_runs WHERE name = $1`, name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &at, nil
+}
+
+// SetLastRun implements Repository
+func (r *Postgres) SetLastRun(ctx context.Context, name string, at time.Time) error {
+	_, err := r.conn.ExecContext(ctx, `INSERT INTO pricing_runs (name, last_run_at) VALUES ($1, $2)
+		ON CONFLICT (name) DO UPDATE SET last_run_at = GREATEST(pricing_runs.last_run_at, EXCLUDED.last_run_at)`, name, at)
+	return err
+}

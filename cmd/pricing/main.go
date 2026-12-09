@@ -124,6 +124,10 @@ func workerConfig() worker.Config {
 		CheckEvery:          viper.GetDuration("PRICING_SCHEDULER_PERIOD"),
 		RunTimeout:          viper.GetDuration("PRICING_RUN_TIMEOUT"),
 		OnDemandHistoryDays: viper.GetInt("PRICING_ON_DEMAND_HISTORY_DAYS"),
+		PendingEvery:        viper.GetDuration("PRICING_PENDING_PERIOD"),
+		PendingBatch:        viper.GetInt("PRICING_PENDING_BATCH"),
+		PendingLease:        viper.GetDuration("PRICING_PENDING_LEASE"),
+		StartupDelay:        startupDelay(),
 	}
 }
 
@@ -144,4 +148,12 @@ func setupPostgresRepositories() {
 // serverHealthStatusIsHealthy indicates whether the server is healthy.
 func serverHealthStatusIsHealthy() bool {
 	return database.DB().Postgres().IsHealthy()
+}
+
+// startupDelay returns PRICING_STARTUP_DELAY (-1: default when unset)
+func startupDelay() time.Duration {
+	if viper.IsSet("PRICING_STARTUP_DELAY") {
+		return viper.GetDuration("PRICING_STARTUP_DELAY")
+	}
+	return -1
 }
