@@ -33,7 +33,7 @@ func TestNewRouter(t *testing.T) {
 	hc := mocks.NewMockHealthServiceClient(ctrl)
 	hc.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(&healthpb.HealthStatus{
 		Status: "SERVING",
-	}, nil)
+	}, nil).AnyTimes()
 	clients.ReplaceGlobals(clients.NewClients(
 		clients.WithHealthClient(hc),
 	))

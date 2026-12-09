@@ -7,6 +7,8 @@ import (
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -24,7 +26,7 @@ func TestHealthCheckHandler(t *testing.T) {
 	hc := mocks.NewMockHealthServiceClient(ctrl)
 	hc.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(&healthpb.HealthStatus{
 		Status: "SERVING",
-	}, nil)
+	}, nil).Times(len(healthCheckedServices))
 	clients.ReplaceGlobals(clients.NewClients(
 		clients.WithHealthClient(hc),
 	))
@@ -35,4 +37,27 @@ func TestHealthCheckHandler(t *testing.T) {
 	defer response.Body.Close()
 
 	assert.Equal(t, http.StatusOK, response.StatusCode)
+}
+
+// TestHealthCheckHandlerUnhealthy tests that a failing or not serving service makes /health unavailable
+func TestHealthCheckHandlerUnhealthy(t *testing.T) {
+	for name, setup := range map[string]func(hc *mocks.MockHealthServiceClient){
+		"not serving": func(hc *mocks.MockHealthServiceClient) {
+			hc.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(&healthpb.HealthStatus{Status: "NOT_SERVING"}, nil)
+		},
+		"error": func(hc *mocks.MockHealthServiceClient) {
+			hc.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(nil, status.Error(codes.Unavailable, "down"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			hc := mocks.NewMockHealthServiceClient(ctrl)
+			setup(hc)
+			clients.ReplaceGlobals(clients.NewClients(clients.WithHealthClient(hc)))
+
+			w := httptest.NewRecorder()
+			HealthCheckHandler(w, httptest.NewRequest("GET", "/health", nil))
+			assert.Equal(t, http.StatusServiceUnavailable, w.Result().StatusCode)
+		})
+	}
 }
