@@ -1,10 +1,9 @@
 package main
 
 import (
-	"github.com/Zapharaos/fihub-backend/cmd/security/app/repositories"
-	"github.com/Zapharaos/fihub-backend/cmd/security/app/service"
-	"github.com/Zapharaos/fihub-backend/gen/go/auditpb"
-	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/cmd/security/app/boot"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/audit"
 	"github.com/Zapharaos/fihub-backend/internal/database"
@@ -13,7 +12,6 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
-	"time"
 )
 
 func main() {
@@ -42,21 +40,18 @@ func main() {
 
 	// Register gRPC services
 	s := grpcutil.NewServer()
-	publicService := &service.PublicService{}
-	securitypb.RegisterPublicSecurityServiceServer(s, publicService)
-	securitypb.RegisterSecurityServiceServer(s, &service.Service{})
-	auditpb.RegisterAuditServiceServer(s, &service.AuditService{})
+	publicService := boot.Register(s)
 	security.ReplaceGlobals(security.NewPublicSecurityFacade(publicService))
 
 	// Setup Database
 	if app.InitPostgres() {
-		setupPostgresRepositories()
+		boot.SetupPostgresRepositories()
 	}
 
 	// Start databases health monitoring
 	database.StartHealthMonitoring("Postgres", 30*time.Second, database.DB().Postgres(), func() {
 		if app.InitPostgres() {
-			setupPostgresRepositories()
+			boot.SetupPostgresRepositories()
 		}
 	})
 
@@ -64,7 +59,7 @@ func main() {
 	defer audit.StartRetention(viper.GetInt("AUDIT_RETENTION_DAYS"), 24*time.Hour)()
 
 	// Register gRPC health service
-	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, serverHealthStatusIsHealthy)
+	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, boot.IsHealthy)
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
@@ -73,17 +68,4 @@ func main() {
 	// Shutdown
 	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))
 	s.GracefulStop() // Stop server cleanly
-}
-
-// setupPostgresRepositories initializes the Postgres repositories for the microservice.
-func setupPostgresRepositories() {
-	roleRepository := repositories.NewRolePostgresRepository(database.DB().Postgres().DB)
-	permissionRepository := repositories.NewPermissionPostgresRepository(database.DB().Postgres().DB)
-	repositories.ReplaceGlobals(repositories.NewRepository(roleRepository, permissionRepository))
-	audit.ReplaceGlobals(audit.NewPostgresRepository(database.DB().Postgres().DB))
-}
-
-// serverHealthStatusIsHealthy indicates whether the server is healthy.
-func serverHealthStatusIsHealthy() bool {
-	return database.DB().Postgres().IsHealthy()
 }

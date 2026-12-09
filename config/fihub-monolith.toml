@@ -1,0 +1,518 @@
+### DO NOT COMMIT ANY ENVIRONMENT CHANGE ON THIS FILE
+### If you need to use another environment, edit this file localy, and do not propagate the changes.
+
+# Specify the application environment
+# Possible values: "production", "development"
+# Default value: "production"
+APP_ENV = "production"
+
+# Specify the logging level
+# Possible values: "debug", "info", "warn", "error"
+# Default value: "debug"
+LOGGER_LEVEL = "debug"
+
+# Specify the default language for the application
+# Used for localization and internationalization
+# Default value: "en"
+DEFAULT_LANGUAGE = "en"
+
+# Deployment mode: "monolith" runs the API and every gRPC service in this single process (cmd/fihub),
+# "microservices" runs one process per service (cmd/<service>, one fihub-<service>.toml each)
+# The *_MICROSERVICE_HOST/PORT keys are ignored in monolith mode (services are connected in memory)
+# Default value: "monolith"
+DEPLOYMENT_MODE = "monolith"
+
+# Specify the default api path
+# This is the base path for all API endpoints
+# Default value: "/api/v1"
+API_BASE_PATH = "/api/v1"
+
+# Specify the server running port. API (including swagger) will be reachable through this port
+# Default value: "8080"
+HTTP_SERVER_PORT = "8080"
+
+# Enable or disable TLS and HTTPS server security (false = HTTPS / true = HTTP)
+# If HTTP_SERVER_ENABLE_TLS = true, HTTP_SERVER_SSL_FILE_CRT and HTTP_SERVER_SSL_FILE_KEY must be specified
+# Default value: "false"
+HTTP_SERVER_ENABLE_TLS = "false"
+
+# TLS certificate file path
+# Default value: "certs/server.rsa.crt"
+HTTP_SERVER_TLS_FILE_CRT = "certs/server.rsa.crt"
+
+# TLS private key file path
+# Default value: "certs/server.rsa.key"
+HTTP_SERVER_TLS_FILE_KEY = "certs/server.rsa.key"
+
+# Enable or disable CORS policy on the API
+# See https://enable-cors.org/
+# Default value: "false"
+HTTP_SERVER_API_ENABLE_CORS = "true"
+
+# Enable or disable API security
+# If unsecured = false, a valid JWT (JSON Web Token) is required to access the API
+# This JWT is delivered using the /auth/token endpoint (which requires a login and a password)
+# If HTTP_SERVER_API_ENABLE_SECURITY = false, no JWT is required and all endpoints can be called freely
+# Default value: "true"
+HTTP_SERVER_API_ENABLE_SECURITY = "true"
+
+# Enable or disable API Gateway mode
+# If HTTP_SERVER_API_ENABLE_GATEWAY_MODE = true, the API will still required a JWT but no validation will be done on this JWT
+# Be aware that in gateway mode, every JWT MUST have been validated by another layer of security (in this case, an API Gateway using the auth-api)
+# The auth-api will be responsible to deliver the tokens (/auth/token) and to validate the tokens using middleware on API protected routes
+# Default value: "false"
+HTTP_SERVER_API_ENABLE_GATEWAY_MODE = "false"
+
+# Specify the allowed origin for CORS (Cross-Origin Resource Sharing)
+# This is used to control which domains can access the API
+# Items must be separated by commas and can include wildcards
+# Default value: "http://localhost:4200" (set your real UI origin(s) in production)
+CORS_ALLOWED_ORIGIN = "http://localhost:4200"
+
+# Number of trusted reverse proxies in front of the API, used to resolve the client IP from X-Forwarded-For
+# (rate limiting). 0 = use the TCP remote address. Never set it higher than the real number of proxies.
+# Default value: "0"
+HTTP_SERVER_API_TRUSTED_PROXIES = "0"
+
+# Authentication cookie (HttpOnly) settings, used by browser clients
+# AUTH_COOKIE_SECURE: send the cookie over HTTPS only. Default: "true" in production, "false" otherwise
+# AUTH_COOKIE_SAMESITE: "strict", "lax" or "none" (none requires Secure). Default: "strict"
+# AUTH_COOKIE_DOMAIN: cookie domain, e.g. ".fihub.com" to share it between app. and api. subdomains. Default: "" (API host)
+AUTH_COOKIE_SECURE = ""
+AUTH_COOKIE_SAMESITE = "strict"
+AUTH_COOKIE_DOMAIN = ""
+
+# Rate limiting on the login endpoint (/auth/token), per client IP
+# Default values: "10" requests per "1m"
+LOGIN_RATE_LIMIT = "10"
+LOGIN_RATE_WINDOW = "1m"
+
+# Specify the port for the Health microservice
+# This port is used to run the gRPC HealthService
+# Default value: "50001"
+HEALTH_MICROSERVICE_PORT = "50001"
+
+# Specify the host for the Health microservice
+# Use "health" when running through Docker, "localhost" otherwise
+# Default value: "health"
+HEALTH_MICROSERVICE_HOST = "health"
+
+# Specify the port for the User microservice
+# This port is used to run the gRPC UserService
+# Default value: "50002"
+USER_MICROSERVICE_PORT = "50002"
+
+# Specify the host for the User microservice
+# Use "user" when running through Docker, "localhost" otherwise
+# Default value: "user"
+USER_MICROSERVICE_HOST = "user"
+
+# Specify the port for the Auth microservice
+# This port is used to run the gRPC AuthService
+# Default value: "50003"
+AUTH_MICROSERVICE_PORT = "50003"
+
+# Specify the host for the Auth microservice
+# Use "server" when running through Docker, "localhost" otherwise
+# Default value: "auth"
+AUTH_MICROSERVICE_HOST = "auth"
+
+# Specify the port for the Security microservice
+# This port is used to run the gRPC SecurityService
+# Default value: "50004"
+SECURITY_MICROSERVICE_PORT = "50004"
+
+# Specify the host for the Security microservice
+# Use "security" when running through Docker, "localhost" otherwise
+# Default value: "security"
+SECURITY_MICROSERVICE_HOST = "security"
+
+# Specify the port for the Broker microservice
+# This port is used to run the gRPC BrokerService
+# Default value: "50005"
+BROKER_MICROSERVICE_PORT = "50005"
+
+# Specify the host for the Broker microservice
+# Use "broker" when running through Docker, "localhost" otherwise
+# Default value: "broker"
+BROKER_MICROSERVICE_HOST = "broker"
+
+# Specify the port for the Transaction microservice
+# This port is used to run the gRPC TransactionService
+# Default value: "50006"
+TRANSACTION_MICROSERVICE_PORT = "50006"
+
+# Specify the host for the Transaction microservice
+# Use "transaction" when running through Docker, "localhost" otherwise
+# Default value: "transaction"
+TRANSACTION_MICROSERVICE_HOST = "transaction"
+
+# Specify the port for the Sync microservice
+# This port is used to communicate with the gRPC SyncService
+# Default value: "50007"
+SYNC_MICROSERVICE_PORT = "50007"
+
+# Specify the host for the Sync microservice
+# Use "sync" when running through Docker, "localhost" otherwise
+# Default value: "sync"
+SYNC_MICROSERVICE_HOST = "sync"
+
+# Specify the port for the Pricing microservice
+# This port is used to communicate with the gRPC PricingService
+# Default value: "50008"
+PRICING_MICROSERVICE_PORT = "50008"
+
+# Specify the host for the Pricing microservice
+# Use "pricing" when running through Docker, "localhost" otherwise
+# Default value: "pricing"
+PRICING_MICROSERVICE_HOST = "pricing"
+
+# Specify the port for the Portfolio microservice
+# This port is used to communicate with the gRPC PortfolioService
+# Default value: "50009"
+PORTFOLIO_MICROSERVICE_PORT = "50009"
+
+# Specify the host for the Portfolio microservice
+# Use "portfolio" when running through Docker, "localhost" otherwise
+# Default value: "portfolio"
+PORTFOLIO_MICROSERVICE_HOST = "portfolio"
+
+# Rate limit of the portfolio recomputations (POST /portfolio/refresh), per user
+# Default value: "6" requests per "1m"
+PORTFOLIO_RATE_LIMIT = "6"
+PORTFOLIO_RATE_WINDOW = "1m"
+
+# Rate limit of the price refreshes and asset searches (POST /asset/prices/refresh, GET /assets/search), per user
+# Default value: "30" requests per "1m"
+PRICING_RATE_LIMIT = "30"
+PRICING_RATE_WINDOW = "1m"
+
+# Rate limit of the synchronization runs and tests (POST /account/{id}/sync/run and /sync/test), per user
+# Default value: "6" requests per "1m"
+SYNC_RATE_LIMIT = "6"
+SYNC_RATE_WINDOW = "1m"
+
+# Specify the PostgreSQL username
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_USER = "postgres"
+
+# Specify the PostgreSQL password
+# Used to authenticate with the PostgreSQL database
+# Default value: "postgres"
+POSTGRES_PASSWORD = "postgres"
+
+# Specify the PostgreSQL host
+# Use "postgres" when running through Docker, "localhost" otherwise
+# Default value: "postgres"
+POSTGRES_HOST = "postgres"
+
+# Specify the PostgreSQL database name
+# The name of the database to connect to
+# Default value: "fihub"
+POSTGRES_DB = "fihub"
+
+# Specify the PostgreSQL port
+# The port on which the PostgreSQL server is running
+# Default value: "5432"
+POSTGRES_PORT = "5432"
+
+# Specify the maximum number of open connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_OPEN_CONNS = "30"
+
+# Specify the maximum number of idle connections in the PostgreSQL connection pool
+# Default value: "30"
+POSTGRES_MAX_IDLE_CONNS = "30"
+
+# Specify the maximum idle time for connections in the PostgreSQL connection pool
+# Expressed as a Golang duration
+# Default value: "15m"
+POSTGRES_MAX_IDLE_TIME = "15m"
+
+# Specify the maximum number of OTP requests allowed per client
+# Default value: "3"
+OTP_REQUEST_RATE_LIMIT = "3"
+
+# Specify the time window for OTP request limits
+# Expressed as a Golang duration
+# Default value: "24h"
+OTP_REQUEST_RATE_WINDOW = "24h"
+
+# Specify the maximum number of OTP input attempts allowed
+# Default value: "5"
+OTP_INPUT_ATTEMPT_LIMIT = "5"
+
+# Specify the time window for OTP input attempts
+# This value should be the same as OTP_DURATION to ensure proper validation
+# Expressed as a Golang duration
+# Default value: "30m"
+OTP_INPUT_ATTEMPT_WINDOW = "30m"
+
+# Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
+# REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
+# Default value: "" (internal authentication disabled outside production)
+INTERNAL_SERVICE_TOKEN = ""
+
+### From fihub-auth.toml
+
+# Secret used to sign JWT tokens (HS256), at least 32 bytes
+# REQUIRED in production: provide it through the FIHUB_JWT_SIGNING_KEY environment variable (.env), never commit it
+# Generate one with: openssl rand -base64 48
+# Default value: "" (a development key is used outside production)
+JWT_SIGNING_KEY = ""
+
+# Specify the Redis host
+# Use "redis" when running through Docker, "localhost" otherwise
+# Default value: "redis"
+REDIS_HOST = "redis"
+
+# Specify the Redis port
+# The port on which the Redis server is running
+# Default value: "6379"
+REDIS_PORT = "6379"
+
+# Specify the Redis password
+# Used to authenticate with the Redis database
+# REQUIRED in production: provide it through the FIHUB_REDIS_PASSWORD environment variable (.env).
+# The docker-compose Redis service uses the same variable for --requirepass.
+# Default value: ""
+REDIS_PASSWORD = ""
+
+# Specify the Redis database number
+# Used to select the database in Redis
+# Default value: "0"
+REDIS_DB = "0"
+
+# Specify the maximum number of connections in the Redis connection pool
+# Default value: "10"
+REDIS_POOL_SIZE = "10"
+
+# Specify the length of the OTP (One-Time Password)
+# Default value: "6"
+OTP_LENGTH = "6"
+
+# Specify the duration for which the OTP is valid
+# Expressed as a Golang duration
+# Default value: "30m"
+OTP_DURATION = "30m"
+
+# Specify the duration for which the final request of OTP is valid
+# Expressed as a Golang duration
+# Default value: "15m"
+OTP_FINAL_REQUEST_DURATION = "15m"
+
+# Specify the SendGrid API key
+# Used for sending emails through the SendGrid service (via github.com/Zapharaos/go-at)
+# Default value: "YOUR_SENDGRID_API_KEY"
+SENDGRID_API_KEY = "YOUR_SENDGRID_API_KEY"
+
+# Specify the sender name for emails sent via SendGrid
+# Default value: "Fihub"
+SENDGRID_SENDER_NAME = "Fihub"
+
+# Specify the sender email address for emails sent via SendGrid
+# Default value: "contact@fihub.com"
+SENDGRID_SENDER_EMAIL = "contact@fihub.com"
+
+# Path of the GeoIP database (MaxMind format, country level) used to locate the sessions
+# Default value: "data/geoip/ip-to-country.mmdb"
+GEOIP_DB_PATH = "data/geoip/ip-to-country.mmdb"
+
+# Country assigned to loopback and private addresses (local development only, e.g. "FR")
+# Default value: "" (no country)
+GEOIP_DEV_COUNTRY = ""
+
+# Specify the email provider used by go-at
+# Possible values: "sendgrid", "brevo"
+# Default value: "sendgrid"
+EMAIL_PROVIDER = "sendgrid"
+
+# Specify the Brevo API key (EMAIL_PROVIDER = "brevo")
+# Default value: ""
+BREVO_API_KEY = ""
+
+# Specify the sender name for emails sent via Brevo
+# Default value: "Fihub"
+BREVO_SENDER_NAME = "Fihub"
+
+# Specify the sender email address for emails sent via Brevo
+# Default value: "contact@fihub.com"
+BREVO_SENDER_EMAIL = "contact@fihub.com"
+
+### From fihub-security.toml
+
+# Number of days the audit events are kept (older ones are purged daily)
+# Default value: "365"
+AUDIT_RETENTION_DAYS = "365"
+
+### From fihub-transaction.toml
+
+# Base URL of the Frankfurter API (free ECB daily exchange rates, no API key)
+# Used to convert the statistics into the analysis currency of the user
+# Default value: "https://api.frankfurter.dev/v1"
+FX_BASE_URL = "https://api.frankfurter.dev/v1"
+
+# Timeout (seconds) of the requests to the exchange rates provider
+# Default value: "10"
+FX_REQUEST_TIMEOUT_SECONDS = "10"
+# Master key encrypting the account credentials (AES-256-GCM envelope encryption): 32 bytes, base64 encoded
+# (e.g. `openssl rand -base64 32`). REQUIRED in production (the service refuses to start without it):
+# provide it through the FIHUB_ENCRYPTION_KEY environment variable (.env), never commit it.
+# Outside production, a fixed development key is used when empty (with a warning).
+ENCRYPTION_KEY = ""
+
+# Version of ENCRYPTION_KEY, stored with every secret (increase it when rotating the key)
+# Default value: "1"
+ENCRYPTION_KEY_VERSION = "1"
+
+# Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
+# Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
+ENCRYPTION_PREVIOUS_KEYS = ""
+
+### From fihub-sync.toml
+
+# Number of synchronization runs executed concurrently
+# Default value: "2"
+SYNC_WORKERS = "2"
+
+# Delay after a successful synchronization before an automatic one (accounts with auto_sync), Golang duration
+# Default value: "6h"
+SYNC_INTERVAL = "6h"
+
+# Period of the scheduler enqueuing the automatic synchronizations, Golang duration
+# Default value: "1m"
+SYNC_SCHEDULER_PERIOD = "1m"
+
+# Delay between two polls of the job queue when it is empty, Golang duration
+# Default value: "5s"
+SYNC_POLL_INTERVAL = "5s"
+
+# Maximum duration of a synchronization run, Golang duration
+# Default value: "1h"
+SYNC_RUN_TIMEOUT = "1h"
+
+# Overlap subtracted from the last success date when fetching (late provider records, deduplicated), Golang duration
+# Default value: "24h"
+SYNC_OVERLAP = "24h"
+
+# Binance API base URL
+# Default value: "https://api.binance.com"
+BINANCE_BASE_URL = "https://api.binance.com"
+
+# Start of the Binance history read by the first synchronization of an account (YYYY-MM-DD)
+# Default value: "2017-07-01"
+BINANCE_HISTORY_START = "2017-07-01"
+
+# Esplora API base URL (bitcoin wallets), e.g. "https://blockstream.info/api"
+# Default value: "https://mempool.space/api"
+ESPLORA_BASE_URL = "https://mempool.space/api"
+
+# Etherscan API v2 base URL (EVM wallets)
+# Default value: "https://api.etherscan.io/v2/api"
+ETHERSCAN_BASE_URL = "https://api.etherscan.io/v2/api"
+
+# Etherscan API key (one key for every chain). The ethereum provider is unavailable when empty.
+# Provide it through the FIHUB_ETHERSCAN_API_KEY environment variable (.env), never commit it
+ETHERSCAN_API_KEY = ""
+
+### From fihub-pricing.toml
+
+# Hour (UTC, 0-23) after which the daily refresh of the closes and exchange rates runs
+# Default value: "22"
+PRICING_REFRESH_HOUR = "22"
+
+# Period of the scheduler checking whether the daily refresh is due, Golang duration
+# Default value: "5m"
+PRICING_SCHEDULER_PERIOD = "5m"
+
+# Period of the poll of the assets marked for a prompt backfill (table pricing_pending, filled by database triggers
+# on the first or backdated transaction of a provider priced asset and on the creation or remapping of an asset),
+# Golang duration
+# Default value: "30s"
+PRICING_PENDING_PERIOD = "30s"
+
+# Number of marked assets claimed per poll
+# Default value: "20"
+PRICING_PENDING_BATCH = "20"
+
+# Delay after which a marked asset whose backfill failed is retried, Golang duration
+# Default value: "15m"
+PRICING_PENDING_LEASE = "15m"
+
+# Delay after the start before the catch-up of a missed daily refresh (last run persisted in pricing_runs older than
+# the last scheduled slot, or unknown) and the first poll of the marked assets, Golang duration
+# Default value: "10s"
+PRICING_STARTUP_DELAY = "10s"
+
+# Maximum duration of a refresh (every held asset and the exchange rates), Golang duration
+# Default value: "2h"
+PRICING_RUN_TIMEOUT = "2h"
+
+# History (days) refreshed on demand for an asset which has no transaction
+# Default value: "365"
+PRICING_ON_DEMAND_HISTORY_DAYS = "365"
+
+# Timeout of a request to a price provider, Golang duration
+# Default value: "30s"
+PRICING_REQUEST_TIMEOUT = "30s"
+
+# Yahoo Finance API base URL (chart and search endpoints, no key)
+# Default value: "https://query1.finance.yahoo.com"
+PRICING_YAHOO_BASE_URL = "https://query1.finance.yahoo.com"
+
+# Minimum delay between two Yahoo Finance requests, Golang duration
+# Default value: "500ms"
+PRICING_YAHOO_MIN_INTERVAL = "500ms"
+
+# CoinGecko API base URL
+# Default value: "https://api.coingecko.com/api/v3"
+PRICING_COINGECKO_BASE_URL = "https://api.coingecko.com/api/v3"
+
+# CoinGecko demo API key (optional, raises the rate limit)
+# Provide it through the FIHUB_PRICING_COINGECKO_API_KEY environment variable (.env), never commit it
+PRICING_COINGECKO_API_KEY = ""
+
+# Minimum delay between two CoinGecko requests, Golang duration (30 calls/min with a demo key)
+# Default value: "" (2.5s with a key, 6s without)
+PRICING_COINGECKO_MIN_INTERVAL = ""
+
+# Depth (days) of the CoinGecko history served by the plan (365 for the public and demo plans, -1: unbounded)
+# Default value: "365"
+PRICING_COINGECKO_HISTORY_DAYS = "365"
+
+### From fihub-portfolio.toml
+
+# Period of the polling of the accounts to recompute (portfolio_dirty), Golang duration
+# Default value: "10s"
+PORTFOLIO_POLL_PERIOD = "10s"
+
+# Maximum number of users recomputed per poll
+# Default value: "20"
+PORTFOLIO_BATCH_SIZE = "20"
+
+# Duration after which a claimed recomputation is considered abandoned and retried, Golang duration
+# Default value: "10m"
+PORTFOLIO_CLAIM_LEASE = "10m"
+
+# Maximum duration of the recomputation of a user, Golang duration
+# Default value: "5m"
+PORTFOLIO_RUN_TIMEOUT = "5m"
+
+# Number of consecutive failed runs of an auto_sync account raising a broken sync alert
+# Default value: "3"
+PORTFOLIO_ALERT_SYNC_FAILURES = "3"
+
+# Age of the last successful sync of an auto_sync account above which a broken sync alert is raised, Golang duration
+# Default value: "48h"
+PORTFOLIO_ALERT_SYNC_MAX_AGE = "48h"
+
+# Age of the last close of a held asset priced by a provider (yahoo, coingecko) above which a missing price alert
+# is raised, Golang duration
+# Default value: "168h"
+PORTFOLIO_ALERT_PRICE_MAX_AGE = "168h"
+
+# Number of days (before the current day) checked for strong moves after each recomputation (closes arrive late)
+# The threshold of a strong move is a preference of the user (alert_move_threshold, 5 % by default)
+# Default value: "3"
+PORTFOLIO_ALERT_MOVE_LOOKBACK_DAYS = "3"

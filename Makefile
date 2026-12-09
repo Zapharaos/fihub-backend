@@ -1,6 +1,14 @@
 # Variables
 DOCKER_COMPOSE = docker-compose
+# Deployment mode: "monolith" (default, single fihub process) or "microservices" (make prod MODE=microservices)
+MODE ?= monolith
+ifeq ($(MODE),microservices)
 DOCKER_FILE = docker-compose.yml
+DEV_FILE = docker-compose.dev.yml
+else
+DOCKER_FILE = docker-compose.monolith.yml
+DEV_FILE = docker-compose.monolith.dev.yml
+endif
 
 # Common commands
 UP = up
@@ -19,10 +27,10 @@ UI_API_DIR ?= ../fihub-ui/src/app/core/api
 
 # Build services
 build:
-	$(DOCKER_COMPOSE) $(BUILD)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(BUILD)
 
 build-plain:
-	$(DOCKER_COMPOSE) $(BUILD) --progress=plain
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(BUILD) --progress=plain
 
 # Run Docker only for databases
 db:
@@ -43,16 +51,32 @@ prod-bd:
 
 # Run Docker for development
 dev:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f docker-compose.dev.yml $(UP)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP)
 
 dev-d:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f docker-compose.dev.yml $(UP) -$(DETACHED)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) -$(DETACHED)
 
 dev-b:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f docker-compose.dev.yml $(UP) $(BUILD_FLAG)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(BUILD_FLAG)
 
 dev-bd:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f docker-compose.dev.yml $(UP) $(BUILD_FLAG) $(DETACHED)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(BUILD_FLAG) $(DETACHED)
+
+# Run Docker in monolith mode (API + every gRPC service in one process)
+MONOLITH_FILE = docker-compose.monolith.yml
+
+monolith:
+	$(DOCKER_COMPOSE) -f $(MONOLITH_FILE) $(UP)
+
+monolith-bd:
+	$(DOCKER_COMPOSE) -f $(MONOLITH_FILE) $(UP) $(BUILD_FLAG) $(DETACHED)
+
+# Build and run the monolith locally (databases from "make db", config/fihub-monolith.toml)
+build-monolith:
+	go build -o bin/fihub ./cmd/fihub
+
+run-monolith:
+	go run ./cmd/fihub
 
 # Mock commands
 mocks:
@@ -89,7 +113,7 @@ swagger-gen:
 
 # Help command to display usage
 help:
-	@echo "Usage:"
+	@echo "Usage: (MODE=monolith by default, MODE=microservices for one container per service)"
 	@echo "  make build               \- Build all Docker services"
 	@echo "  make build-plain         \- Build all Docker services with plain progress"
 	@echo "  make db         	      \- Run Docker only database services"
@@ -101,6 +125,10 @@ help:
 	@echo "  make dev-d               \- Run Docker in development mode detached"
 	@echo "  make dev-b               \- Run Docker in development mode with build"
 	@echo "  make dev-bd              \- Run Docker in development mode with build and detached"
+	@echo "  make monolith            \- Run Docker in monolith mode (single fihub process)"
+	@echo "  make monolith-bd         \- Run Docker in monolith mode with build and detached"
+	@echo "  make build-monolith      \- Build the monolith binary into bin/fihub"
+	@echo "  make run-monolith        \- Run the monolith locally (go run)"
 	@echo "  make mocks           	  \- Generate mocks for the project"
 	@echo "  make proto-gen           \- Generate Go code from proto files"
 	@echo "  make swagger             \- Generate and serve Swagger documentation"

@@ -54,19 +54,32 @@ func WaitForShutdown() <-chan os.Signal {
 
 // RegisterHealthServer registers a health check service with the gRPC server
 func RegisterHealthServer(s *grpc.Server, interval time.Duration, serviceName string, isHealthy func() bool) {
+	RegisterHealthServers(s, interval, map[string]func() bool{serviceName: isHealthy})
+}
+
+// RegisterHealthServers registers one health check service reporting the status of several services
+// (monolith mode: every service is served by the same gRPC server)
+func RegisterHealthServers(s *grpc.Server, interval time.Duration, services map[string]func() bool) {
 	// Register health service
 	healthServer := health.NewServer()
-	healthServer.SetServingStatus(serviceName, grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+	for serviceName := range services {
+		healthServer.SetServingStatus(serviceName, grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+	}
 	grpc_health_v1.RegisterHealthServer(s, healthServer)
 
 	// Maintain server health status
-	maintainServerHealthStatus(healthServer, serviceName, isHealthy)
+	maintain := func() {
+		for serviceName, isHealthy := range services {
+			maintainServerHealthStatus(healthServer, serviceName, isHealthy)
+		}
+	}
+	maintain()
 	go func() {
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
 		for range ticker.C {
-			maintainServerHealthStatus(healthServer, serviceName, isHealthy)
+			maintain()
 		}
 	}()
 }

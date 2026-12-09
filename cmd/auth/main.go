@@ -1,20 +1,16 @@
 package main
 
 import (
-	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
-	"github.com/Zapharaos/fihub-backend/cmd/auth/app/service"
-	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
-	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
+	"time"
+
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/boot"
 	"github.com/Zapharaos/fihub-backend/internal/app"
-	"github.com/Zapharaos/fihub-backend/internal/audit"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/geoip"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/Zapharaos/fihub-backend/internal/mail"
-	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"go.uber.org/zap"
-	"time"
 )
 
 func main() {
@@ -49,18 +45,14 @@ func main() {
 		return
 	}
 
-	// Setup gRPC clients
-	userConn := grpcutil.ConnectToClient("USER")
-	userClient := userpb.NewUserServiceClient(userConn)
-
 	// Register gRPC service
 	s := grpcutil.NewServer()
-	authpb.RegisterAuthServiceServer(s, service.NewAuthService(userClient))
+	boot.Register(s)
 
 	// Setup Database
 	app.InitRedis()
 	if app.InitPostgres() {
-		setupPostgresRepositories()
+		boot.SetupPostgresRepositories()
 	}
 
 	// Start databases health monitoring
@@ -69,12 +61,12 @@ func main() {
 	})
 	database.StartHealthMonitoring("Postgres", 30*time.Second, database.DB().Postgres(), func() {
 		if app.InitPostgres() {
-			setupPostgresRepositories()
+			boot.SetupPostgresRepositories()
 		}
 	})
 
 	// Register gRPC health service
-	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, serverHealthStatusIsHealthy)
+	grpcutil.RegisterHealthServer(s, 30*time.Second, serviceName, boot.IsHealthy)
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
@@ -83,16 +75,4 @@ func main() {
 	// Shutdown
 	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))
 	s.GracefulStop() // Stop server cleanly
-}
-
-// setupPostgresRepositories initializes the Postgres repositories for the microservice.
-func setupPostgresRepositories() {
-	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
-	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
-	audit.ReplaceGlobals(audit.NewPostgresRepository(database.DB().Postgres().DB))
-}
-
-// serverHealthStatusIsHealthy indicates whether the server is healthy.
-func serverHealthStatusIsHealthy() bool {
-	return database.DB().Redis().IsHealthy() && database.DB().Postgres().IsHealthy()
 }
