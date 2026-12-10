@@ -21,6 +21,8 @@ const (
 	NotificationAlertSyncBroken      = "alert_sync_broken"      // data: account_id, account_name, failures, last_success_at, error_code
 	NotificationAlertMissingPrice    = "alert_missing_price"    // data: asset_id, symbol, name, price_source, last_close
 	NotificationAlertConsentExpiring = "alert_consent_expiring" // data: account_id, account_name, expires_at (phase 4)
+	// Portfolio analysis: a new critical signal (data: rule, severity, title_key, params, date, signal_id, asset_id)
+	NotificationAnalysisCritical = "analysis_signal_critical"
 )
 
 // ErrNotificationNotFound is returned when a notification does not exist (for the user)

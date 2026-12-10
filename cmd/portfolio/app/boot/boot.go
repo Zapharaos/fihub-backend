@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/alerts"
+	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/insights"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/service"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/worker"
@@ -40,7 +41,11 @@ func Register(s *grpc.Server) func(ctx context.Context) func() {
 		MoveLookback: viper.GetInt("PORTFOLIO_ALERT_MOVE_LOOKBACK_DAYS"),
 	}, alerts.R)
 
-	portfoliopb.RegisterPortfolioServiceServer(s, &service.Service{Engine: engine})
+	// Analysis signals, evaluated by the worker after each recomputation
+	analysis := insights.New()
+	engine.Signals = analysis
+
+	portfoliopb.RegisterPortfolioServiceServer(s, &service.Service{Engine: engine, Insights: analysis})
 
 	return func(ctx context.Context) func() {
 		wait := engine.Start(ctx)
@@ -54,6 +59,8 @@ func SetupPostgresRepositories() {
 	db := database.DB().Postgres().DB
 	repositories.ReplaceGlobals(repositories.NewPostgres(db))
 	alerts.ReplaceGlobals(alerts.NewPostgres(db))
+	insights.ReplaceGlobals(insights.NewPostgres(db))
+	repositories.ReplaceTargetsGlobals(repositories.NewTargetsPostgres(db))
 	notifications.ReplaceGlobals(notifications.NewPostgresRepository(db))
 	fx.ReplaceGlobals(fx.NewService(
 		fx.NewPostgresRepository(db),

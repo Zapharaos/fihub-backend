@@ -21,6 +21,19 @@ service PortfolioService {
   rpc GetTaxReport(GetTaxReportRequest) returns (GetTaxReportResponse);
   // Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
   rpc GetAccountSummaries(GetAccountSummariesRequest) returns (GetAccountSummariesResponse);
+  // Portfolio analysis (docs/analysis-contract.md): metrics per position and for the portfolio, signals, settings
+  rpc GetAnalysisPositions(GetAnalysisPositionsRequest) returns (GetAnalysisPositionsResponse);
+  rpc GetAnalysisPortfolio(GetAnalysisPortfolioRequest) returns (GetAnalysisPortfolioResponse);
+  rpc GetAnalysisSignals(GetAnalysisSignalsRequest) returns (GetAnalysisSignalsResponse);
+  rpc GetAnalysisSettings(GetAnalysisSettingsRequest) returns (AnalysisSettings);
+  rpc UpdateAnalysisSettings(UpdateAnalysisSettingsRequest) returns (AnalysisSettings);
+  rpc GetAnalysisBenchmarks(GetAnalysisBenchmarksRequest) returns (GetAnalysisBenchmarksResponse);
+  rpc SetAnalysisBenchmark(SetAnalysisBenchmarkRequest) returns (SetAnalysisBenchmarkResponse);
+  // Analysis actions: sale simulation, rebalance proposal, allocation targets (amounts are doubles, base currency)
+  rpc SimulateSale(SimulateSaleRequest) returns (SimulateSaleResponse);
+  rpc Rebalance(RebalanceRequest) returns (RebalanceResponse);
+  rpc GetAllocationTargets(GetAllocationTargetsRequest) returns (AllocationTargets);
+  rpc ReplaceAllocationTargets(ReplaceAllocationTargetsRequest) returns (AllocationTargets);
 }
 
 message GetStatusRequest {
@@ -418,4 +431,300 @@ message GetAccountSummariesResponse {
   string base_currency = 1;
   string group_by = 2;
   repeated AccountSummary summaries = 3;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Portfolio analysis (docs/analysis-contract.md). Amounts and returns are doubles (fractions: 0.12 = 12 %).
+
+message GetAnalysisPositionsRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  // YYYY-MM-DD (default: last snapshot day)
+  string date = 3;
+  // 1M | 3M | 6M | 1Y | YTD | ALL (default 1Y)
+  string period = 4;
+}
+
+message AnalysisBenchmarkRef {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  double twr = 4;
+}
+
+message AnalysisPosition {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+  string asset_type = 4;
+  string country = 5;
+  double market_value = 6;
+  double weight = 7;
+  double cost_basis = 8;
+  double unrealized_pnl = 9;
+  double unrealized_pnl_pct = 10;
+  double realized_pnl = 11;
+  double income = 12;
+  double fees = 13;
+  double twr = 14;
+  optional double xirr = 15;
+  double total_return = 16;
+  AnalysisBenchmarkRef benchmark = 17;
+  optional double excess_return = 18;
+  double volatility = 19;
+  double max_drawdown = 20;
+  double drawdown_from_high = 21;
+  optional double beta = 22;
+  optional double sharpe = 23;
+  optional double sortino = 24;
+  optional double yield_on_cost = 25;
+  double contribution = 26;
+  double risk_contribution = 27;
+  optional int32 score = 28;
+  optional string bucket = 29;
+  repeated double sparkline = 30;
+  // Points of the score per criterion (sum = score; empty when the score is null)
+  repeated AnalysisScoreComponent score_breakdown = 31;
+  // Rules of the current signals concerning the asset
+  repeated string score_reasons = 32;
+}
+
+message AnalysisScoreComponent {
+  // relative_performance | risk_adjusted | trend | drawdown | concentration
+  string key = 1;
+  optional double value = 2;
+  int32 points = 3;
+  int32 max_points = 4;
+  string detail_key = 5;
+}
+
+message GetAnalysisPositionsResponse {
+  string date = 1;
+  string period = 2;
+  string base_currency = 3;
+  repeated AnalysisPosition items = 4;
+}
+
+message GetAnalysisPortfolioRequest {
+  string user_id = 1;
+  repeated string account_ids = 2;
+  string date = 3;
+}
+
+message AnalysisConcentration {
+  double hhi = 1;
+  double top1_weight = 2;
+  double top5_weight = 3;
+  double effective_positions = 4;
+}
+
+message AnalysisBreakdownItem {
+  string key = 1;
+  double weight = 2;
+  double value = 3;
+}
+
+message AnalysisBreakdowns {
+  repeated AnalysisBreakdownItem asset_type = 1;
+  repeated AnalysisBreakdownItem country = 2;
+  repeated AnalysisBreakdownItem currency = 3;
+  repeated AnalysisBreakdownItem account_type = 4;
+}
+
+message AnalysisMatrixRow {
+  repeated double values = 1;
+}
+
+message AnalysisCorrelations {
+  repeated string asset_ids = 1;
+  repeated string symbols = 2;
+  repeated AnalysisMatrixRow matrix = 3;
+}
+
+message AnalysisDuplicate {
+  string asset_a = 1;
+  string asset_b = 2;
+  string symbol_a = 3;
+  string symbol_b = 4;
+  double correlation = 5;
+}
+
+message AnalysisTargetDrift {
+  string dimension = 1;
+  string key = 2;
+  double target = 3;
+  double actual = 4;
+  double drift = 5;
+}
+
+message GetAnalysisPortfolioResponse {
+  string date = 1;
+  string base_currency = 2;
+  double market_value = 3;
+  double cash = 4;
+  double idle_cash_ratio = 5;
+  double twr = 6;
+  optional double xirr = 7;
+  double volatility = 8;
+  double max_drawdown = 9;
+  optional double sharpe = 10;
+  AnalysisConcentration concentration = 11;
+  AnalysisBreakdowns breakdowns = 12;
+  AnalysisCorrelations correlations = 13;
+  repeated AnalysisDuplicate duplicates = 14;
+  repeated AnalysisTargetDrift target_drift = 15;
+}
+
+message GetAnalysisSignalsRequest {
+  string user_id = 1;
+  // critical | warning | positive | info (empty: all)
+  repeated string severities = 2;
+}
+
+message AnalysisSignal {
+  string id = 1;
+  optional string asset_id = 2;
+  optional string account_id = 3;
+  string rule = 4;
+  string severity = 5;
+  string title_key = 6;
+  // JSON object of the figures of the signal
+  string params_json = 7;
+  string created_at = 8;
+  string date = 9;
+}
+
+message GetAnalysisSignalsResponse {
+  repeated AnalysisSignal items = 1;
+}
+
+message GetAnalysisSettingsRequest {
+  string user_id = 1;
+}
+
+message AnalysisSettings {
+  double underperf_threshold = 1;
+  double overweight_threshold = 2;
+  double drawdown_threshold = 3;
+  double duplicate_correlation = 4;
+  double outperf_threshold = 5;
+  double idle_cash_threshold = 6;
+  bool notify_critical = 7;
+}
+
+message UpdateAnalysisSettingsRequest {
+  string user_id = 1;
+  AnalysisSettings settings = 2;
+}
+
+message GetAnalysisBenchmarksRequest {
+  string user_id = 1;
+}
+
+message AnalysisBenchmarkIndex {
+  string asset_id = 1;
+  string symbol = 2;
+  string name = 3;
+}
+
+message AnalysisBenchmarkOverride {
+  string asset_id = 1;
+  optional string benchmark_asset_id = 2;
+  bool is_default = 3;
+}
+
+message GetAnalysisBenchmarksResponse {
+  repeated AnalysisBenchmarkIndex indices = 1;
+  repeated AnalysisBenchmarkOverride overrides = 2;
+}
+
+message SetAnalysisBenchmarkRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  // empty: back to the default benchmark
+  optional string benchmark_asset_id = 3;
+}
+
+message SetAnalysisBenchmarkResponse {
+  AnalysisBenchmarkOverride override = 1;
+}
+
+message SimulateSaleRequest {
+  string user_id = 1;
+  string account_id = 2;
+  string asset_id = 3;
+  // absent or 0: whole position
+  optional double quantity = 4;
+}
+
+message SaleTax {
+  string regime = 1;
+  double taxable_gain = 2;
+  double income_tax = 3;
+  double social_charges = 4;
+  double total = 5;
+  repeated string notes_keys = 6;
+}
+
+message SimulateSaleResponse {
+  double proceeds = 1;
+  double fees_estimate = 2;
+  double cost_basis = 3;
+  double realized_pnl = 4;
+  SaleTax tax = 5;
+  double net_proceeds = 6;
+  double new_weight = 7;
+  double quantity = 8;
+}
+
+message RebalanceRequest {
+  string user_id = 1;
+  double extra_cash = 2;
+  bool allow_sales = 3;
+  repeated string account_ids = 4;
+}
+
+message RebalanceMove {
+  string account_id = 1;
+  string asset_id = 2;
+  string symbol = 3;
+  string action = 4;
+  double quantity = 5;
+  double amount = 6;
+  double tax_estimate = 7;
+  string reason_key = 8;
+}
+
+message RebalanceDrift {
+  string dimension = 1;
+  string key = 2;
+  double actual = 3;
+  double target = 4;
+}
+
+message RebalanceResponse {
+  repeated RebalanceMove moves = 1;
+  repeated RebalanceDrift before = 2;
+  repeated RebalanceDrift after = 3;
+  double total_tax_estimate = 4;
+  double total_fees_estimate = 5;
+}
+
+message AllocationTarget {
+  string dimension = 1;
+  string key = 2;
+  double target = 3;
+}
+
+message AllocationTargets {
+  repeated AllocationTarget items = 1;
+}
+
+message GetAllocationTargetsRequest {
+  string user_id = 1;
+}
+
+message ReplaceAllocationTargetsRequest {
+  string user_id = 1;
+  repeated AllocationTarget items = 2;
 }

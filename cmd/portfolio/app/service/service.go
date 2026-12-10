@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/insights"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/worker"
 	"github.com/Zapharaos/fihub-backend/gen/go/portfoliopb"
@@ -66,6 +67,8 @@ type Service struct {
 	FX func() fx.Service
 	// Now returns the current time (replaced in tests)
 	Now func() time.Time
+	// Insights builds the portfolio analysis (nil: insights.New())
+	Insights *insights.Builder
 }
 
 func (s *Service) now() time.Time {
