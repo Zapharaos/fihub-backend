@@ -41,7 +41,7 @@ var fundKeywords = []struct {
 func normalize(s string) string {
 	b := []byte(strings.ToUpper(s))
 	for i, c := range b {
-		if !(c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
 			b[i] = ' '
 		}
 	}
