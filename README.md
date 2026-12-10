@@ -9,6 +9,10 @@
 
 The backend handles users' requests to list their financial transactions and provide analysis. It connects to brokers selected by the users to retrieve their assets and transactions.
 
+## Documentation
+
+A user guide (in French) covering installation, configuration, authentication, the API and common workflows is available in [docs/user-guide](docs/user-guide/README.md).
+
 ## Dependencies
 
 - Makefile is used to run commands 
