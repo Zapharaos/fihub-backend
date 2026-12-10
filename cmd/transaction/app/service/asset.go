@@ -216,3 +216,46 @@ func assetExistsStatus(input models.AssetInput) error {
 	}
 	return withDetails.Err()
 }
+
+// SetAssetAlias implements the SetAssetAlias RPC method: the custom name of an asset for the user.
+func (s *Service) SetAssetAlias(ctx context.Context, req *transactionpb.SetAssetAliasRequest) (*transactionpb.SetAssetAliasResponse, error) {
+	userID, err := uuid.Parse(req.GetUserId())
+	if err != nil {
+		return &transactionpb.SetAssetAliasResponse{}, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+	assetID, err := uuid.Parse(req.GetAssetId())
+	if err != nil {
+		return &transactionpb.SetAssetAliasResponse{}, status.Error(codes.InvalidArgument, models.ErrAssetInvalid.Error())
+	}
+	alias, err := models.NormalizeAssetAlias(req.GetAlias())
+	if err != nil {
+		return &transactionpb.SetAssetAliasResponse{}, status.Error(codes.InvalidArgument, err.Error())
+	}
+	found, err := repositories.A().SetAlias(userID, assetID, alias)
+	if err != nil {
+		zap.L().Error("Set asset alias", zap.Error(err))
+		return &transactionpb.SetAssetAliasResponse{}, status.Error(codes.Internal, "Failed to set the asset alias")
+	}
+	if !found {
+		return &transactionpb.SetAssetAliasResponse{}, status.Error(codes.NotFound, "Asset not found")
+	}
+	response := &transactionpb.SetAssetAliasResponse{}
+	if alias != "" {
+		response.Alias = &alias
+	}
+	return response, nil
+}
+
+// ListAssetAliases implements the ListAssetAliases RPC method: the assets the user named.
+func (s *Service) ListAssetAliases(ctx context.Context, req *transactionpb.ListAssetAliasesRequest) (*transactionpb.ListAssetAliasesResponse, error) {
+	userID, err := uuid.Parse(req.GetUserId())
+	if err != nil {
+		return &transactionpb.ListAssetAliasesResponse{}, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+	assets, err := repositories.A().ListAliases(userID)
+	if err != nil {
+		zap.L().Error("List asset aliases", zap.Error(err))
+		return &transactionpb.ListAssetAliasesResponse{}, status.Error(codes.Internal, "Failed to list the asset aliases")
+	}
+	return &transactionpb.ListAssetAliasesResponse{Assets: mappers.AssetsToProto(assets)}, nil
+}

@@ -280,14 +280,14 @@ var ledgerLivePreset = &Preset{
 
 var tradeRepublicTypes = typeAliases{
 	"buy": models.BUY, "kauf": models.BUY, "achat": models.BUY, "savings_plan": models.BUY,
-	"savings plan": models.BUY, "sparplan": models.BUY, "plan d'investissement": models.BUY,
+	"savings plan": models.SavingsPlan, "sparplan": models.SavingsPlan, "plan d'investissement": models.SavingsPlan,
 	"sell": models.SELL, "verkauf": models.SELL, "vente": models.SELL,
 	"dividend": models.DIVIDEND, "dividende": models.DIVIDEND, "distribution": models.DIVIDEND,
 	"interest": models.INTEREST, "interest_payment": models.INTEREST, "zinsen": models.INTEREST, "intérêts": models.INTEREST,
 	"deposit": models.DEPOSIT, "customer_inbound": models.DEPOSIT, "einzahlung": models.DEPOSIT, "dépôt": models.DEPOSIT, "virement entrant": models.DEPOSIT,
 	"withdrawal": models.WITHDRAWAL, "customer_outbound": models.WITHDRAWAL, "auszahlung": models.WITHDRAWAL, "retrait": models.WITHDRAWAL,
 	"fee": models.FEE, "gebühr": models.FEE, "frais": models.FEE,
-	"split": models.SPLIT, "saveback": models.StakingReward, "roundup": models.BUY,
+	"split": models.SPLIT, "saveback": models.SAVEBACK, "roundup": models.RoundUp,
 }
 
 var tradeRepublicPreset = &Preset{

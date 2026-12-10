@@ -38,6 +38,9 @@ const (
 	TransactionType_TRANSFER_OUT                 TransactionType = 9
 	TransactionType_STAKING_REWARD               TransactionType = 10
 	TransactionType_SPLIT                        TransactionType = 11
+	TransactionType_SAVEBACK                     TransactionType = 12
+	TransactionType_ROUND_UP                     TransactionType = 13
+	TransactionType_SAVINGS_PLAN                 TransactionType = 14
 )
 
 // Enum value maps for TransactionType.
@@ -55,6 +58,9 @@ var (
 		9:  "TRANSFER_OUT",
 		10: "STAKING_REWARD",
 		11: "SPLIT",
+		12: "SAVEBACK",
+		13: "ROUND_UP",
+		14: "SAVINGS_PLAN",
 	}
 	TransactionType_value = map[string]int32{
 		"TRANSACTION_TYPE_UNSPECIFIED": 0,
@@ -69,6 +75,9 @@ var (
 		"TRANSFER_OUT":                 9,
 		"STAKING_REWARD":               10,
 		"SPLIT":                        11,
+		"SAVEBACK":                     12,
+		"ROUND_UP":                     13,
+		"SAVINGS_PLAN":                 14,
 	}
 )
 
@@ -741,10 +750,13 @@ type ListTransactionsRequest struct {
 	Sources    []string               `protobuf:"bytes,13,rep,name=sources,proto3" json:"sources,omitempty"`
 	Currencies []string               `protobuf:"bytes,14,rep,name=currencies,proto3" json:"currencies,omitempty"`
 	// Bounds of the amount (price), decimal strings (empty: none)
-	MinAmount     string `protobuf:"bytes,15,opt,name=min_amount,json=minAmount,proto3" json:"min_amount,omitempty"`
-	MaxAmount     string `protobuf:"bytes,16,opt,name=max_amount,json=maxAmount,proto3" json:"max_amount,omitempty"`
-	SyncRunId     string `protobuf:"bytes,17,opt,name=sync_run_id,json=syncRunId,proto3" json:"sync_run_id,omitempty"`
-	ImportId      string `protobuf:"bytes,18,opt,name=import_id,json=importId,proto3" json:"import_id,omitempty"`
+	MinAmount string `protobuf:"bytes,15,opt,name=min_amount,json=minAmount,proto3" json:"min_amount,omitempty"`
+	MaxAmount string `protobuf:"bytes,16,opt,name=max_amount,json=maxAmount,proto3" json:"max_amount,omitempty"`
+	SyncRunId string `protobuf:"bytes,17,opt,name=sync_run_id,json=syncRunId,proto3" json:"sync_run_id,omitempty"`
+	ImportId  string `protobuf:"bytes,18,opt,name=import_id,json=importId,proto3" json:"import_id,omitempty"`
+	// Bounds of the quantity, decimal strings (empty: none)
+	MinQuantity   string `protobuf:"bytes,19,opt,name=min_quantity,json=minQuantity,proto3" json:"min_quantity,omitempty"`
+	MaxQuantity   string `protobuf:"bytes,20,opt,name=max_quantity,json=maxQuantity,proto3" json:"max_quantity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -901,6 +913,20 @@ func (x *ListTransactionsRequest) GetSyncRunId() string {
 func (x *ListTransactionsRequest) GetImportId() string {
 	if x != nil {
 		return x.ImportId
+	}
+	return ""
+}
+
+func (x *ListTransactionsRequest) GetMinQuantity() string {
+	if x != nil {
+		return x.MinQuantity
+	}
+	return ""
+}
+
+func (x *ListTransactionsRequest) GetMaxQuantity() string {
+	if x != nil {
+		return x.MaxQuantity
 	}
 	return ""
 }
@@ -1872,7 +1898,9 @@ type Asset struct {
 	LastPriceDate *string `protobuf:"bytes,12,opt,name=last_price_date,json=lastPriceDate,proto3,oneof" json:"last_price_date,omitempty"`
 	LogoUrl       *string `protobuf:"bytes,13,opt,name=logo_url,json=logoUrl,proto3,oneof" json:"logo_url,omitempty"`
 	// ISO 3166-1 alpha-2 country (issuer of a stock, domicile of a fund)
-	Country       *string `protobuf:"bytes,14,opt,name=country,proto3,oneof" json:"country,omitempty"`
+	Country *string `protobuf:"bytes,14,opt,name=country,proto3,oneof" json:"country,omitempty"`
+	// Custom name given by the user (alias endpoints only)
+	Alias         *string `protobuf:"bytes,15,opt,name=alias,proto3,oneof" json:"alias,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2001,6 +2029,13 @@ func (x *Asset) GetLogoUrl() string {
 func (x *Asset) GetCountry() string {
 	if x != nil && x.Country != nil {
 		return *x.Country
+	}
+	return ""
+}
+
+func (x *Asset) GetAlias() string {
+	if x != nil && x.Alias != nil {
+		return *x.Alias
 	}
 	return ""
 }
@@ -2476,6 +2511,200 @@ func (*DeleteAssetResponse) Descriptor() ([]byte, []int) {
 	return file_transaction_proto_rawDescGZIP(), []int{30}
 }
 
+// SetAssetAliasRequest sets the custom name of an asset for a user (empty alias: removed)
+type SetAssetAliasRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	AssetId       string                 `protobuf:"bytes,2,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	Alias         string                 `protobuf:"bytes,3,opt,name=alias,proto3" json:"alias,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAssetAliasRequest) Reset() {
+	*x = SetAssetAliasRequest{}
+	mi := &file_transaction_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAssetAliasRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAssetAliasRequest) ProtoMessage() {}
+
+func (x *SetAssetAliasRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_transaction_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAssetAliasRequest.ProtoReflect.Descriptor instead.
+func (*SetAssetAliasRequest) Descriptor() ([]byte, []int) {
+	return file_transaction_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SetAssetAliasRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetAssetAliasRequest) GetAssetId() string {
+	if x != nil {
+		return x.AssetId
+	}
+	return ""
+}
+
+func (x *SetAssetAliasRequest) GetAlias() string {
+	if x != nil {
+		return x.Alias
+	}
+	return ""
+}
+
+type SetAssetAliasResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Alias         *string                `protobuf:"bytes,1,opt,name=alias,proto3,oneof" json:"alias,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAssetAliasResponse) Reset() {
+	*x = SetAssetAliasResponse{}
+	mi := &file_transaction_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAssetAliasResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAssetAliasResponse) ProtoMessage() {}
+
+func (x *SetAssetAliasResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_transaction_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAssetAliasResponse.ProtoReflect.Descriptor instead.
+func (*SetAssetAliasResponse) Descriptor() ([]byte, []int) {
+	return file_transaction_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SetAssetAliasResponse) GetAlias() string {
+	if x != nil && x.Alias != nil {
+		return *x.Alias
+	}
+	return ""
+}
+
+type ListAssetAliasesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAssetAliasesRequest) Reset() {
+	*x = ListAssetAliasesRequest{}
+	mi := &file_transaction_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAssetAliasesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAssetAliasesRequest) ProtoMessage() {}
+
+func (x *ListAssetAliasesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_transaction_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAssetAliasesRequest.ProtoReflect.Descriptor instead.
+func (*ListAssetAliasesRequest) Descriptor() ([]byte, []int) {
+	return file_transaction_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListAssetAliasesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+// ListAssetAliasesResponse holds the assets the user named (alias set)
+type ListAssetAliasesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Assets        []*Asset               `protobuf:"bytes,1,rep,name=assets,proto3" json:"assets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAssetAliasesResponse) Reset() {
+	*x = ListAssetAliasesResponse{}
+	mi := &file_transaction_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAssetAliasesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAssetAliasesResponse) ProtoMessage() {}
+
+func (x *ListAssetAliasesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_transaction_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAssetAliasesResponse.ProtoReflect.Descriptor instead.
+func (*ListAssetAliasesResponse) Descriptor() ([]byte, []int) {
+	return file_transaction_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ListAssetAliasesResponse) GetAssets() []*Asset {
+	if x != nil {
+		return x.Assets
+	}
+	return nil
+}
+
 type ListAssetsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Search        string                 `protobuf:"bytes,1,opt,name=search,proto3" json:"search,omitempty"`
@@ -2488,7 +2717,7 @@ type ListAssetsRequest struct {
 
 func (x *ListAssetsRequest) Reset() {
 	*x = ListAssetsRequest{}
-	mi := &file_transaction_proto_msgTypes[31]
+	mi := &file_transaction_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2500,7 +2729,7 @@ func (x *ListAssetsRequest) String() string {
 func (*ListAssetsRequest) ProtoMessage() {}
 
 func (x *ListAssetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[31]
+	mi := &file_transaction_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2513,7 +2742,7 @@ func (x *ListAssetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAssetsRequest.ProtoReflect.Descriptor instead.
 func (*ListAssetsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{31}
+	return file_transaction_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListAssetsRequest) GetSearch() string {
@@ -2556,7 +2785,7 @@ type ListAssetsResponse struct {
 
 func (x *ListAssetsResponse) Reset() {
 	*x = ListAssetsResponse{}
-	mi := &file_transaction_proto_msgTypes[32]
+	mi := &file_transaction_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2797,7 @@ func (x *ListAssetsResponse) String() string {
 func (*ListAssetsResponse) ProtoMessage() {}
 
 func (x *ListAssetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[32]
+	mi := &file_transaction_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2810,7 @@ func (x *ListAssetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAssetsResponse.ProtoReflect.Descriptor instead.
 func (*ListAssetsResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{32}
+	return file_transaction_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListAssetsResponse) GetAssets() []*Asset {
@@ -2625,7 +2854,7 @@ type AccountBroker struct {
 
 func (x *AccountBroker) Reset() {
 	*x = AccountBroker{}
-	mi := &file_transaction_proto_msgTypes[33]
+	mi := &file_transaction_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2637,7 +2866,7 @@ func (x *AccountBroker) String() string {
 func (*AccountBroker) ProtoMessage() {}
 
 func (x *AccountBroker) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[33]
+	mi := &file_transaction_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2650,7 +2879,7 @@ func (x *AccountBroker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountBroker.ProtoReflect.Descriptor instead.
 func (*AccountBroker) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{33}
+	return file_transaction_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *AccountBroker) GetId() string {
@@ -2710,7 +2939,7 @@ type Account struct {
 
 func (x *Account) Reset() {
 	*x = Account{}
-	mi := &file_transaction_proto_msgTypes[34]
+	mi := &file_transaction_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2722,7 +2951,7 @@ func (x *Account) String() string {
 func (*Account) ProtoMessage() {}
 
 func (x *Account) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[34]
+	mi := &file_transaction_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2735,7 +2964,7 @@ func (x *Account) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Account.ProtoReflect.Descriptor instead.
 func (*Account) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{34}
+	return file_transaction_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Account) GetId() string {
@@ -2889,7 +3118,7 @@ type AccountInput struct {
 
 func (x *AccountInput) Reset() {
 	*x = AccountInput{}
-	mi := &file_transaction_proto_msgTypes[35]
+	mi := &file_transaction_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2901,7 +3130,7 @@ func (x *AccountInput) String() string {
 func (*AccountInput) ProtoMessage() {}
 
 func (x *AccountInput) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[35]
+	mi := &file_transaction_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2914,7 +3143,7 @@ func (x *AccountInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountInput.ProtoReflect.Descriptor instead.
 func (*AccountInput) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{35}
+	return file_transaction_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AccountInput) GetBrokerId() string {
@@ -2983,7 +3212,7 @@ type CreateAccountRequest struct {
 
 func (x *CreateAccountRequest) Reset() {
 	*x = CreateAccountRequest{}
-	mi := &file_transaction_proto_msgTypes[36]
+	mi := &file_transaction_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2995,7 +3224,7 @@ func (x *CreateAccountRequest) String() string {
 func (*CreateAccountRequest) ProtoMessage() {}
 
 func (x *CreateAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[36]
+	mi := &file_transaction_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3008,7 +3237,7 @@ func (x *CreateAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAccountRequest.ProtoReflect.Descriptor instead.
 func (*CreateAccountRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{36}
+	return file_transaction_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateAccountRequest) GetUserId() string {
@@ -3035,7 +3264,7 @@ type GetAccountRequest struct {
 
 func (x *GetAccountRequest) Reset() {
 	*x = GetAccountRequest{}
-	mi := &file_transaction_proto_msgTypes[37]
+	mi := &file_transaction_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3047,7 +3276,7 @@ func (x *GetAccountRequest) String() string {
 func (*GetAccountRequest) ProtoMessage() {}
 
 func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[37]
+	mi := &file_transaction_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3060,7 +3289,7 @@ func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountRequest.ProtoReflect.Descriptor instead.
 func (*GetAccountRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{37}
+	return file_transaction_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetAccountRequest) GetUserId() string {
@@ -3088,7 +3317,7 @@ type UpdateAccountRequest struct {
 
 func (x *UpdateAccountRequest) Reset() {
 	*x = UpdateAccountRequest{}
-	mi := &file_transaction_proto_msgTypes[38]
+	mi := &file_transaction_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3100,7 +3329,7 @@ func (x *UpdateAccountRequest) String() string {
 func (*UpdateAccountRequest) ProtoMessage() {}
 
 func (x *UpdateAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[38]
+	mi := &file_transaction_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3113,7 +3342,7 @@ func (x *UpdateAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAccountRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAccountRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{38}
+	return file_transaction_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *UpdateAccountRequest) GetUserId() string {
@@ -3146,7 +3375,7 @@ type AccountResponse struct {
 
 func (x *AccountResponse) Reset() {
 	*x = AccountResponse{}
-	mi := &file_transaction_proto_msgTypes[39]
+	mi := &file_transaction_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3158,7 +3387,7 @@ func (x *AccountResponse) String() string {
 func (*AccountResponse) ProtoMessage() {}
 
 func (x *AccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[39]
+	mi := &file_transaction_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3171,7 +3400,7 @@ func (x *AccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountResponse.ProtoReflect.Descriptor instead.
 func (*AccountResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{39}
+	return file_transaction_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AccountResponse) GetAccount() *Account {
@@ -3192,7 +3421,7 @@ type DeleteAccountRequest struct {
 
 func (x *DeleteAccountRequest) Reset() {
 	*x = DeleteAccountRequest{}
-	mi := &file_transaction_proto_msgTypes[40]
+	mi := &file_transaction_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3204,7 +3433,7 @@ func (x *DeleteAccountRequest) String() string {
 func (*DeleteAccountRequest) ProtoMessage() {}
 
 func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[40]
+	mi := &file_transaction_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3217,7 +3446,7 @@ func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{40}
+	return file_transaction_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *DeleteAccountRequest) GetUserId() string {
@@ -3249,7 +3478,7 @@ type DeleteAccountResponse struct {
 
 func (x *DeleteAccountResponse) Reset() {
 	*x = DeleteAccountResponse{}
-	mi := &file_transaction_proto_msgTypes[41]
+	mi := &file_transaction_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3261,7 +3490,7 @@ func (x *DeleteAccountResponse) String() string {
 func (*DeleteAccountResponse) ProtoMessage() {}
 
 func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[41]
+	mi := &file_transaction_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3274,7 +3503,7 @@ func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{41}
+	return file_transaction_proto_rawDescGZIP(), []int{45}
 }
 
 type ListAccountsRequest struct {
@@ -3288,7 +3517,7 @@ type ListAccountsRequest struct {
 
 func (x *ListAccountsRequest) Reset() {
 	*x = ListAccountsRequest{}
-	mi := &file_transaction_proto_msgTypes[42]
+	mi := &file_transaction_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3300,7 +3529,7 @@ func (x *ListAccountsRequest) String() string {
 func (*ListAccountsRequest) ProtoMessage() {}
 
 func (x *ListAccountsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[42]
+	mi := &file_transaction_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3313,7 +3542,7 @@ func (x *ListAccountsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAccountsRequest.ProtoReflect.Descriptor instead.
 func (*ListAccountsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{42}
+	return file_transaction_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListAccountsRequest) GetUserId() string {
@@ -3346,7 +3575,7 @@ type ListAccountsResponse struct {
 
 func (x *ListAccountsResponse) Reset() {
 	*x = ListAccountsResponse{}
-	mi := &file_transaction_proto_msgTypes[43]
+	mi := &file_transaction_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3358,7 +3587,7 @@ func (x *ListAccountsResponse) String() string {
 func (*ListAccountsResponse) ProtoMessage() {}
 
 func (x *ListAccountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[43]
+	mi := &file_transaction_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3371,7 +3600,7 @@ func (x *ListAccountsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAccountsResponse.ProtoReflect.Descriptor instead.
 func (*ListAccountsResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{43}
+	return file_transaction_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ListAccountsResponse) GetAccounts() []*Account {
@@ -3396,7 +3625,7 @@ type SetAccountCredentialsRequest struct {
 
 func (x *SetAccountCredentialsRequest) Reset() {
 	*x = SetAccountCredentialsRequest{}
-	mi := &file_transaction_proto_msgTypes[44]
+	mi := &file_transaction_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3408,7 +3637,7 @@ func (x *SetAccountCredentialsRequest) String() string {
 func (*SetAccountCredentialsRequest) ProtoMessage() {}
 
 func (x *SetAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[44]
+	mi := &file_transaction_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3421,7 +3650,7 @@ func (x *SetAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAccountCredentialsRequest.ProtoReflect.Descriptor instead.
 func (*SetAccountCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{44}
+	return file_transaction_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SetAccountCredentialsRequest) GetUserId() string {
@@ -3476,7 +3705,7 @@ type GetAccountCredentialsRequest struct {
 
 func (x *GetAccountCredentialsRequest) Reset() {
 	*x = GetAccountCredentialsRequest{}
-	mi := &file_transaction_proto_msgTypes[45]
+	mi := &file_transaction_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3488,7 +3717,7 @@ func (x *GetAccountCredentialsRequest) String() string {
 func (*GetAccountCredentialsRequest) ProtoMessage() {}
 
 func (x *GetAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[45]
+	mi := &file_transaction_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3501,7 +3730,7 @@ func (x *GetAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountCredentialsRequest.ProtoReflect.Descriptor instead.
 func (*GetAccountCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{45}
+	return file_transaction_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetAccountCredentialsRequest) GetUserId() string {
@@ -3530,7 +3759,7 @@ type AccountCredentialsResponse struct {
 
 func (x *AccountCredentialsResponse) Reset() {
 	*x = AccountCredentialsResponse{}
-	mi := &file_transaction_proto_msgTypes[46]
+	mi := &file_transaction_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3542,7 +3771,7 @@ func (x *AccountCredentialsResponse) String() string {
 func (*AccountCredentialsResponse) ProtoMessage() {}
 
 func (x *AccountCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[46]
+	mi := &file_transaction_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3555,7 +3784,7 @@ func (x *AccountCredentialsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*AccountCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{46}
+	return file_transaction_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *AccountCredentialsResponse) GetHasCredentials() bool {
@@ -3596,7 +3825,7 @@ type DeleteAccountCredentialsRequest struct {
 
 func (x *DeleteAccountCredentialsRequest) Reset() {
 	*x = DeleteAccountCredentialsRequest{}
-	mi := &file_transaction_proto_msgTypes[47]
+	mi := &file_transaction_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3608,7 +3837,7 @@ func (x *DeleteAccountCredentialsRequest) String() string {
 func (*DeleteAccountCredentialsRequest) ProtoMessage() {}
 
 func (x *DeleteAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[47]
+	mi := &file_transaction_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3621,7 +3850,7 @@ func (x *DeleteAccountCredentialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountCredentialsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAccountCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{47}
+	return file_transaction_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *DeleteAccountCredentialsRequest) GetUserId() string {
@@ -3646,7 +3875,7 @@ type DeleteAccountCredentialsResponse struct {
 
 func (x *DeleteAccountCredentialsResponse) Reset() {
 	*x = DeleteAccountCredentialsResponse{}
-	mi := &file_transaction_proto_msgTypes[48]
+	mi := &file_transaction_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3658,7 +3887,7 @@ func (x *DeleteAccountCredentialsResponse) String() string {
 func (*DeleteAccountCredentialsResponse) ProtoMessage() {}
 
 func (x *DeleteAccountCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[48]
+	mi := &file_transaction_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3671,7 +3900,7 @@ func (x *DeleteAccountCredentialsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAccountCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{48}
+	return file_transaction_proto_rawDescGZIP(), []int{52}
 }
 
 type PreviewImportRequest struct {
@@ -3688,7 +3917,7 @@ type PreviewImportRequest struct {
 
 func (x *PreviewImportRequest) Reset() {
 	*x = PreviewImportRequest{}
-	mi := &file_transaction_proto_msgTypes[49]
+	mi := &file_transaction_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3700,7 +3929,7 @@ func (x *PreviewImportRequest) String() string {
 func (*PreviewImportRequest) ProtoMessage() {}
 
 func (x *PreviewImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[49]
+	mi := &file_transaction_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3713,7 +3942,7 @@ func (x *PreviewImportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewImportRequest.ProtoReflect.Descriptor instead.
 func (*PreviewImportRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{49}
+	return file_transaction_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PreviewImportRequest) GetUserId() string {
@@ -3767,7 +3996,7 @@ type PreviewImportResponse struct {
 
 func (x *PreviewImportResponse) Reset() {
 	*x = PreviewImportResponse{}
-	mi := &file_transaction_proto_msgTypes[50]
+	mi := &file_transaction_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3779,7 +4008,7 @@ func (x *PreviewImportResponse) String() string {
 func (*PreviewImportResponse) ProtoMessage() {}
 
 func (x *PreviewImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[50]
+	mi := &file_transaction_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3792,7 +4021,7 @@ func (x *PreviewImportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewImportResponse.ProtoReflect.Descriptor instead.
 func (*PreviewImportResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{50}
+	return file_transaction_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *PreviewImportResponse) GetPreviewJson() []byte {
@@ -3813,7 +4042,7 @@ type CommitImportRequest struct {
 
 func (x *CommitImportRequest) Reset() {
 	*x = CommitImportRequest{}
-	mi := &file_transaction_proto_msgTypes[51]
+	mi := &file_transaction_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3825,7 +4054,7 @@ func (x *CommitImportRequest) String() string {
 func (*CommitImportRequest) ProtoMessage() {}
 
 func (x *CommitImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[51]
+	mi := &file_transaction_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3838,7 +4067,7 @@ func (x *CommitImportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitImportRequest.ProtoReflect.Descriptor instead.
 func (*CommitImportRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{51}
+	return file_transaction_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *CommitImportRequest) GetUserId() string {
@@ -3876,7 +4105,7 @@ type CommitImportResponse struct {
 
 func (x *CommitImportResponse) Reset() {
 	*x = CommitImportResponse{}
-	mi := &file_transaction_proto_msgTypes[52]
+	mi := &file_transaction_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3888,7 +4117,7 @@ func (x *CommitImportResponse) String() string {
 func (*CommitImportResponse) ProtoMessage() {}
 
 func (x *CommitImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[52]
+	mi := &file_transaction_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3901,7 +4130,7 @@ func (x *CommitImportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitImportResponse.ProtoReflect.Descriptor instead.
 func (*CommitImportResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{52}
+	return file_transaction_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *CommitImportResponse) GetId() string {
@@ -3964,7 +4193,7 @@ type ImportRecord struct {
 
 func (x *ImportRecord) Reset() {
 	*x = ImportRecord{}
-	mi := &file_transaction_proto_msgTypes[53]
+	mi := &file_transaction_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3976,7 +4205,7 @@ func (x *ImportRecord) String() string {
 func (*ImportRecord) ProtoMessage() {}
 
 func (x *ImportRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[53]
+	mi := &file_transaction_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3989,7 +4218,7 @@ func (x *ImportRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportRecord.ProtoReflect.Descriptor instead.
 func (*ImportRecord) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{53}
+	return file_transaction_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ImportRecord) GetId() string {
@@ -4073,7 +4302,7 @@ type ListImportsRequest struct {
 
 func (x *ListImportsRequest) Reset() {
 	*x = ListImportsRequest{}
-	mi := &file_transaction_proto_msgTypes[54]
+	mi := &file_transaction_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4085,7 +4314,7 @@ func (x *ListImportsRequest) String() string {
 func (*ListImportsRequest) ProtoMessage() {}
 
 func (x *ListImportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[54]
+	mi := &file_transaction_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4098,7 +4327,7 @@ func (x *ListImportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListImportsRequest.ProtoReflect.Descriptor instead.
 func (*ListImportsRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{54}
+	return file_transaction_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ListImportsRequest) GetUserId() string {
@@ -4134,7 +4363,7 @@ type ListImportsResponse struct {
 
 func (x *ListImportsResponse) Reset() {
 	*x = ListImportsResponse{}
-	mi := &file_transaction_proto_msgTypes[55]
+	mi := &file_transaction_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4146,7 +4375,7 @@ func (x *ListImportsResponse) String() string {
 func (*ListImportsResponse) ProtoMessage() {}
 
 func (x *ListImportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[55]
+	mi := &file_transaction_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4159,7 +4388,7 @@ func (x *ListImportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListImportsResponse.ProtoReflect.Descriptor instead.
 func (*ListImportsResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{55}
+	return file_transaction_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListImportsResponse) GetImports() []*ImportRecord {
@@ -4200,7 +4429,7 @@ type DeleteImportRequest struct {
 
 func (x *DeleteImportRequest) Reset() {
 	*x = DeleteImportRequest{}
-	mi := &file_transaction_proto_msgTypes[56]
+	mi := &file_transaction_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4212,7 +4441,7 @@ func (x *DeleteImportRequest) String() string {
 func (*DeleteImportRequest) ProtoMessage() {}
 
 func (x *DeleteImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[56]
+	mi := &file_transaction_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4225,7 +4454,7 @@ func (x *DeleteImportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImportRequest.ProtoReflect.Descriptor instead.
 func (*DeleteImportRequest) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{56}
+	return file_transaction_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *DeleteImportRequest) GetUserId() string {
@@ -4251,7 +4480,7 @@ type DeleteImportResponse struct {
 
 func (x *DeleteImportResponse) Reset() {
 	*x = DeleteImportResponse{}
-	mi := &file_transaction_proto_msgTypes[57]
+	mi := &file_transaction_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4263,7 +4492,7 @@ func (x *DeleteImportResponse) String() string {
 func (*DeleteImportResponse) ProtoMessage() {}
 
 func (x *DeleteImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transaction_proto_msgTypes[57]
+	mi := &file_transaction_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4276,7 +4505,7 @@ func (x *DeleteImportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImportResponse.ProtoReflect.Descriptor instead.
 func (*DeleteImportResponse) Descriptor() ([]byte, []int) {
-	return file_transaction_proto_rawDescGZIP(), []int{57}
+	return file_transaction_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *DeleteImportResponse) GetDeleted() int32 {
@@ -4334,7 +4563,7 @@ const file_transaction_proto_rawDesc = "" +
 	" DeleteTransactionByBrokerRequest\x12\x1b\n" +
 	"\tbroker_id\x18\x01 \x01(\tR\bbrokerId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"#\n" +
-	"!DeleteTransactionByBrokerResponse\"\xcd\x04\n" +
+	"!DeleteTransactionByBrokerResponse\"\x93\x05\n" +
 	"\x17ListTransactionsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
@@ -4360,7 +4589,9 @@ const file_transaction_proto_rawDesc = "" +
 	"\n" +
 	"max_amount\x18\x10 \x01(\tR\tmaxAmount\x12\x1e\n" +
 	"\vsync_run_id\x18\x11 \x01(\tR\tsyncRunId\x12\x1b\n" +
-	"\timport_id\x18\x12 \x01(\tR\bimportId\"\x9f\x01\n" +
+	"\timport_id\x18\x12 \x01(\tR\bimportId\x12!\n" +
+	"\fmin_quantity\x18\x13 \x01(\tR\vminQuantity\x12!\n" +
+	"\fmax_quantity\x18\x14 \x01(\tR\vmaxQuantity\"\x9f\x01\n" +
 	"\x18ListTransactionsResponse\x12<\n" +
 	"\ftransactions\x18\x01 \x03(\v2\x18.transaction.TransactionR\ftransactions\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
@@ -4469,7 +4700,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x0eAccountSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\"\xd9\x04\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\"\xfe\x04\n" +
 	"\x05Asset\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06symbol\x18\x02 \x01(\tR\x06symbol\x12\x12\n" +
@@ -4487,7 +4718,8 @@ const file_transaction_proto_rawDesc = "" +
 	"\x0fprice_source_id\x18\v \x01(\tH\x03R\rpriceSourceId\x88\x01\x01\x12+\n" +
 	"\x0flast_price_date\x18\f \x01(\tH\x04R\rlastPriceDate\x88\x01\x01\x12\x1e\n" +
 	"\blogo_url\x18\r \x01(\tH\x05R\alogoUrl\x88\x01\x01\x12\x1d\n" +
-	"\acountry\x18\x0e \x01(\tH\x06R\acountry\x88\x01\x01B\a\n" +
+	"\acountry\x18\x0e \x01(\tH\x06R\acountry\x88\x01\x01\x12\x19\n" +
+	"\x05alias\x18\x0f \x01(\tH\aR\x05alias\x88\x01\x01B\a\n" +
 	"\x05_isinB\x11\n" +
 	"\x0f_quote_currencyB\v\n" +
 	"\t_exchangeB\x12\n" +
@@ -4495,7 +4727,8 @@ const file_transaction_proto_rawDesc = "" +
 	"\x10_last_price_dateB\v\n" +
 	"\t_logo_urlB\n" +
 	"\n" +
-	"\b_country\"\x97\x03\n" +
+	"\b_countryB\b\n" +
+	"\x06_alias\"\x97\x03\n" +
 	"\n" +
 	"AssetInput\x12\x16\n" +
 	"\x06symbol\x18\x01 \x01(\tR\x06symbol\x12\x12\n" +
@@ -4531,7 +4764,18 @@ const file_transaction_proto_rawDesc = "" +
 	"\x05asset\x18\x01 \x01(\v2\x12.transaction.AssetR\x05asset\"$\n" +
 	"\x12DeleteAssetRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
-	"\x13DeleteAssetResponse\"p\n" +
+	"\x13DeleteAssetResponse\"`\n" +
+	"\x14SetAssetAliasRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
+	"\basset_id\x18\x02 \x01(\tR\aassetId\x12\x14\n" +
+	"\x05alias\x18\x03 \x01(\tR\x05alias\"<\n" +
+	"\x15SetAssetAliasResponse\x12\x19\n" +
+	"\x05alias\x18\x01 \x01(\tH\x00R\x05alias\x88\x01\x01B\b\n" +
+	"\x06_alias\"2\n" +
+	"\x17ListAssetAliasesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"F\n" +
+	"\x18ListAssetAliasesResponse\x12*\n" +
+	"\x06assets\x18\x01 \x03(\v2\x12.transaction.AssetR\x06assets\"p\n" +
 	"\x11ListAssetsRequest\x12\x16\n" +
 	"\x06search\x18\x01 \x01(\tR\x06search\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x12\n" +
@@ -4694,7 +4938,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\timport_id\x18\x02 \x01(\tR\bimportId\"0\n" +
 	"\x14DeleteImportResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\x05R\adeleted*\xca\x01\n" +
+	"\adeleted\x18\x01 \x01(\x05R\adeleted*\xf8\x01\n" +
 	"\x0fTransactionType\x12 \n" +
 	"\x1cTRANSACTION_TYPE_UNSPECIFIED\x10\x00\x12\a\n" +
 	"\x03BUY\x10\x01\x12\b\n" +
@@ -4709,7 +4953,10 @@ const file_transaction_proto_rawDesc = "" +
 	"\fTRANSFER_OUT\x10\t\x12\x12\n" +
 	"\x0eSTAKING_REWARD\x10\n" +
 	"\x12\t\n" +
-	"\x05SPLIT\x10\v2\xb4\x11\n" +
+	"\x05SPLIT\x10\v\x12\f\n" +
+	"\bSAVEBACK\x10\f\x12\f\n" +
+	"\bROUND_UP\x10\r\x12\x10\n" +
+	"\fSAVINGS_PLAN\x10\x0e2\xed\x12\n" +
 	"\x12TransactionService\x12b\n" +
 	"\x11CreateTransaction\x12%.transaction.CreateTransactionRequest\x1a&.transaction.CreateTransactionResponse\x12Y\n" +
 	"\x0eGetTransaction\x12\".transaction.GetTransactionRequest\x1a#.transaction.GetTransactionResponse\x12b\n" +
@@ -4723,7 +4970,9 @@ const file_transaction_proto_rawDesc = "" +
 	"\vUpdateAsset\x12\x1f.transaction.UpdateAssetRequest\x1a .transaction.UpdateAssetResponse\x12P\n" +
 	"\vDeleteAsset\x12\x1f.transaction.DeleteAssetRequest\x1a .transaction.DeleteAssetResponse\x12M\n" +
 	"\n" +
-	"ListAssets\x12\x1e.transaction.ListAssetsRequest\x1a\x1f.transaction.ListAssetsResponse\x12P\n" +
+	"ListAssets\x12\x1e.transaction.ListAssetsRequest\x1a\x1f.transaction.ListAssetsResponse\x12V\n" +
+	"\rSetAssetAlias\x12!.transaction.SetAssetAliasRequest\x1a\".transaction.SetAssetAliasResponse\x12_\n" +
+	"\x10ListAssetAliases\x12$.transaction.ListAssetAliasesRequest\x1a%.transaction.ListAssetAliasesResponse\x12P\n" +
 	"\rCreateAccount\x12!.transaction.CreateAccountRequest\x1a\x1c.transaction.AccountResponse\x12J\n" +
 	"\n" +
 	"GetAccount\x12\x1e.transaction.GetAccountRequest\x1a\x1c.transaction.AccountResponse\x12P\n" +
@@ -4751,7 +5000,7 @@ func file_transaction_proto_rawDescGZIP() []byte {
 }
 
 var file_transaction_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_transaction_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_transaction_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
 var file_transaction_proto_goTypes = []any{
 	(TransactionType)(0),                      // 0: transaction.TransactionType
 	(*TransactionInput)(nil),                  // 1: transaction.TransactionInput
@@ -4785,37 +5034,41 @@ var file_transaction_proto_goTypes = []any{
 	(*UpdateAssetResponse)(nil),               // 29: transaction.UpdateAssetResponse
 	(*DeleteAssetRequest)(nil),                // 30: transaction.DeleteAssetRequest
 	(*DeleteAssetResponse)(nil),               // 31: transaction.DeleteAssetResponse
-	(*ListAssetsRequest)(nil),                 // 32: transaction.ListAssetsRequest
-	(*ListAssetsResponse)(nil),                // 33: transaction.ListAssetsResponse
-	(*AccountBroker)(nil),                     // 34: transaction.AccountBroker
-	(*Account)(nil),                           // 35: transaction.Account
-	(*AccountInput)(nil),                      // 36: transaction.AccountInput
-	(*CreateAccountRequest)(nil),              // 37: transaction.CreateAccountRequest
-	(*GetAccountRequest)(nil),                 // 38: transaction.GetAccountRequest
-	(*UpdateAccountRequest)(nil),              // 39: transaction.UpdateAccountRequest
-	(*AccountResponse)(nil),                   // 40: transaction.AccountResponse
-	(*DeleteAccountRequest)(nil),              // 41: transaction.DeleteAccountRequest
-	(*DeleteAccountResponse)(nil),             // 42: transaction.DeleteAccountResponse
-	(*ListAccountsRequest)(nil),               // 43: transaction.ListAccountsRequest
-	(*ListAccountsResponse)(nil),              // 44: transaction.ListAccountsResponse
-	(*SetAccountCredentialsRequest)(nil),      // 45: transaction.SetAccountCredentialsRequest
-	(*GetAccountCredentialsRequest)(nil),      // 46: transaction.GetAccountCredentialsRequest
-	(*AccountCredentialsResponse)(nil),        // 47: transaction.AccountCredentialsResponse
-	(*DeleteAccountCredentialsRequest)(nil),   // 48: transaction.DeleteAccountCredentialsRequest
-	(*DeleteAccountCredentialsResponse)(nil),  // 49: transaction.DeleteAccountCredentialsResponse
-	(*PreviewImportRequest)(nil),              // 50: transaction.PreviewImportRequest
-	(*PreviewImportResponse)(nil),             // 51: transaction.PreviewImportResponse
-	(*CommitImportRequest)(nil),               // 52: transaction.CommitImportRequest
-	(*CommitImportResponse)(nil),              // 53: transaction.CommitImportResponse
-	(*ImportRecord)(nil),                      // 54: transaction.ImportRecord
-	(*ListImportsRequest)(nil),                // 55: transaction.ListImportsRequest
-	(*ListImportsResponse)(nil),               // 56: transaction.ListImportsResponse
-	(*DeleteImportRequest)(nil),               // 57: transaction.DeleteImportRequest
-	(*DeleteImportResponse)(nil),              // 58: transaction.DeleteImportResponse
-	(*timestamppb.Timestamp)(nil),             // 59: google.protobuf.Timestamp
+	(*SetAssetAliasRequest)(nil),              // 32: transaction.SetAssetAliasRequest
+	(*SetAssetAliasResponse)(nil),             // 33: transaction.SetAssetAliasResponse
+	(*ListAssetAliasesRequest)(nil),           // 34: transaction.ListAssetAliasesRequest
+	(*ListAssetAliasesResponse)(nil),          // 35: transaction.ListAssetAliasesResponse
+	(*ListAssetsRequest)(nil),                 // 36: transaction.ListAssetsRequest
+	(*ListAssetsResponse)(nil),                // 37: transaction.ListAssetsResponse
+	(*AccountBroker)(nil),                     // 38: transaction.AccountBroker
+	(*Account)(nil),                           // 39: transaction.Account
+	(*AccountInput)(nil),                      // 40: transaction.AccountInput
+	(*CreateAccountRequest)(nil),              // 41: transaction.CreateAccountRequest
+	(*GetAccountRequest)(nil),                 // 42: transaction.GetAccountRequest
+	(*UpdateAccountRequest)(nil),              // 43: transaction.UpdateAccountRequest
+	(*AccountResponse)(nil),                   // 44: transaction.AccountResponse
+	(*DeleteAccountRequest)(nil),              // 45: transaction.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),             // 46: transaction.DeleteAccountResponse
+	(*ListAccountsRequest)(nil),               // 47: transaction.ListAccountsRequest
+	(*ListAccountsResponse)(nil),              // 48: transaction.ListAccountsResponse
+	(*SetAccountCredentialsRequest)(nil),      // 49: transaction.SetAccountCredentialsRequest
+	(*GetAccountCredentialsRequest)(nil),      // 50: transaction.GetAccountCredentialsRequest
+	(*AccountCredentialsResponse)(nil),        // 51: transaction.AccountCredentialsResponse
+	(*DeleteAccountCredentialsRequest)(nil),   // 52: transaction.DeleteAccountCredentialsRequest
+	(*DeleteAccountCredentialsResponse)(nil),  // 53: transaction.DeleteAccountCredentialsResponse
+	(*PreviewImportRequest)(nil),              // 54: transaction.PreviewImportRequest
+	(*PreviewImportResponse)(nil),             // 55: transaction.PreviewImportResponse
+	(*CommitImportRequest)(nil),               // 56: transaction.CommitImportRequest
+	(*CommitImportResponse)(nil),              // 57: transaction.CommitImportResponse
+	(*ImportRecord)(nil),                      // 58: transaction.ImportRecord
+	(*ListImportsRequest)(nil),                // 59: transaction.ListImportsRequest
+	(*ListImportsResponse)(nil),               // 60: transaction.ListImportsResponse
+	(*DeleteImportRequest)(nil),               // 61: transaction.DeleteImportRequest
+	(*DeleteImportResponse)(nil),              // 62: transaction.DeleteImportResponse
+	(*timestamppb.Timestamp)(nil),             // 63: google.protobuf.Timestamp
 }
 var file_transaction_proto_depIdxs = []int32{
-	59, // 0: transaction.TransactionInput.date:type_name -> google.protobuf.Timestamp
+	63, // 0: transaction.TransactionInput.date:type_name -> google.protobuf.Timestamp
 	0,  // 1: transaction.TransactionInput.transaction_type:type_name -> transaction.TransactionType
 	1,  // 2: transaction.CreateTransactionRequest.input:type_name -> transaction.TransactionInput
 	20, // 3: transaction.CreateTransactionResponse.transaction:type_name -> transaction.Transaction
@@ -4823,96 +5076,101 @@ var file_transaction_proto_depIdxs = []int32{
 	1,  // 5: transaction.UpdateTransactionRequest.input:type_name -> transaction.TransactionInput
 	20, // 6: transaction.UpdateTransactionResponse.transaction:type_name -> transaction.Transaction
 	0,  // 7: transaction.ListTransactionsRequest.types:type_name -> transaction.TransactionType
-	59, // 8: transaction.ListTransactionsRequest.from:type_name -> google.protobuf.Timestamp
-	59, // 9: transaction.ListTransactionsRequest.to:type_name -> google.protobuf.Timestamp
+	63, // 8: transaction.ListTransactionsRequest.from:type_name -> google.protobuf.Timestamp
+	63, // 9: transaction.ListTransactionsRequest.to:type_name -> google.protobuf.Timestamp
 	20, // 10: transaction.ListTransactionsResponse.transactions:type_name -> transaction.Transaction
-	59, // 11: transaction.GetTransactionStatsRequest.from:type_name -> google.protobuf.Timestamp
-	59, // 12: transaction.GetTransactionStatsRequest.to:type_name -> google.protobuf.Timestamp
-	59, // 13: transaction.GetTransactionStatsResponse.from:type_name -> google.protobuf.Timestamp
-	59, // 14: transaction.GetTransactionStatsResponse.to:type_name -> google.protobuf.Timestamp
+	63, // 11: transaction.GetTransactionStatsRequest.from:type_name -> google.protobuf.Timestamp
+	63, // 12: transaction.GetTransactionStatsRequest.to:type_name -> google.protobuf.Timestamp
+	63, // 13: transaction.GetTransactionStatsResponse.from:type_name -> google.protobuf.Timestamp
+	63, // 14: transaction.GetTransactionStatsResponse.to:type_name -> google.protobuf.Timestamp
 	15, // 15: transaction.GetTransactionStatsResponse.totals:type_name -> transaction.TransactionStatsTotals
 	16, // 16: transaction.GetTransactionStatsResponse.positions:type_name -> transaction.TransactionStatsPosition
 	17, // 17: transaction.GetTransactionStatsResponse.allocation_by_asset:type_name -> transaction.TransactionStatsAllocation
 	17, // 18: transaction.GetTransactionStatsResponse.allocation_by_broker:type_name -> transaction.TransactionStatsAllocation
 	18, // 19: transaction.GetTransactionStatsResponse.series:type_name -> transaction.TransactionStatsPoint
-	59, // 20: transaction.Transaction.date:type_name -> google.protobuf.Timestamp
+	63, // 20: transaction.Transaction.date:type_name -> google.protobuf.Timestamp
 	0,  // 21: transaction.Transaction.transaction_type:type_name -> transaction.TransactionType
 	22, // 22: transaction.Transaction.asset:type_name -> transaction.Asset
-	59, // 23: transaction.Transaction.created_at:type_name -> google.protobuf.Timestamp
-	59, // 24: transaction.Transaction.updated_at:type_name -> google.protobuf.Timestamp
+	63, // 23: transaction.Transaction.created_at:type_name -> google.protobuf.Timestamp
+	63, // 24: transaction.Transaction.updated_at:type_name -> google.protobuf.Timestamp
 	21, // 25: transaction.Transaction.account:type_name -> transaction.AccountSummary
-	59, // 26: transaction.Asset.created_at:type_name -> google.protobuf.Timestamp
-	59, // 27: transaction.Asset.updated_at:type_name -> google.protobuf.Timestamp
+	63, // 26: transaction.Asset.created_at:type_name -> google.protobuf.Timestamp
+	63, // 27: transaction.Asset.updated_at:type_name -> google.protobuf.Timestamp
 	23, // 28: transaction.CreateAssetRequest.input:type_name -> transaction.AssetInput
 	22, // 29: transaction.CreateAssetResponse.asset:type_name -> transaction.Asset
 	22, // 30: transaction.GetAssetResponse.asset:type_name -> transaction.Asset
 	23, // 31: transaction.UpdateAssetRequest.input:type_name -> transaction.AssetInput
 	22, // 32: transaction.UpdateAssetResponse.asset:type_name -> transaction.Asset
-	22, // 33: transaction.ListAssetsResponse.assets:type_name -> transaction.Asset
-	34, // 34: transaction.Account.broker:type_name -> transaction.AccountBroker
-	59, // 35: transaction.Account.created_at:type_name -> google.protobuf.Timestamp
-	59, // 36: transaction.Account.updated_at:type_name -> google.protobuf.Timestamp
-	59, // 37: transaction.Account.last_sync_at:type_name -> google.protobuf.Timestamp
-	36, // 38: transaction.CreateAccountRequest.input:type_name -> transaction.AccountInput
-	36, // 39: transaction.UpdateAccountRequest.input:type_name -> transaction.AccountInput
-	35, // 40: transaction.AccountResponse.account:type_name -> transaction.Account
-	35, // 41: transaction.ListAccountsResponse.accounts:type_name -> transaction.Account
-	59, // 42: transaction.AccountCredentialsResponse.updated_at:type_name -> google.protobuf.Timestamp
-	59, // 43: transaction.ImportRecord.created_at:type_name -> google.protobuf.Timestamp
-	54, // 44: transaction.ListImportsResponse.imports:type_name -> transaction.ImportRecord
-	2,  // 45: transaction.TransactionService.CreateTransaction:input_type -> transaction.CreateTransactionRequest
-	4,  // 46: transaction.TransactionService.GetTransaction:input_type -> transaction.GetTransactionRequest
-	6,  // 47: transaction.TransactionService.UpdateTransaction:input_type -> transaction.UpdateTransactionRequest
-	8,  // 48: transaction.TransactionService.DeleteTransaction:input_type -> transaction.DeleteTransactionRequest
-	10, // 49: transaction.TransactionService.DeleteTransactionByBroker:input_type -> transaction.DeleteTransactionByBrokerRequest
-	12, // 50: transaction.TransactionService.ListTransactions:input_type -> transaction.ListTransactionsRequest
-	14, // 51: transaction.TransactionService.GetTransactionStats:input_type -> transaction.GetTransactionStatsRequest
-	24, // 52: transaction.TransactionService.CreateAsset:input_type -> transaction.CreateAssetRequest
-	26, // 53: transaction.TransactionService.GetAsset:input_type -> transaction.GetAssetRequest
-	28, // 54: transaction.TransactionService.UpdateAsset:input_type -> transaction.UpdateAssetRequest
-	30, // 55: transaction.TransactionService.DeleteAsset:input_type -> transaction.DeleteAssetRequest
-	32, // 56: transaction.TransactionService.ListAssets:input_type -> transaction.ListAssetsRequest
-	37, // 57: transaction.TransactionService.CreateAccount:input_type -> transaction.CreateAccountRequest
-	38, // 58: transaction.TransactionService.GetAccount:input_type -> transaction.GetAccountRequest
-	39, // 59: transaction.TransactionService.UpdateAccount:input_type -> transaction.UpdateAccountRequest
-	41, // 60: transaction.TransactionService.DeleteAccount:input_type -> transaction.DeleteAccountRequest
-	43, // 61: transaction.TransactionService.ListAccounts:input_type -> transaction.ListAccountsRequest
-	45, // 62: transaction.TransactionService.SetAccountCredentials:input_type -> transaction.SetAccountCredentialsRequest
-	46, // 63: transaction.TransactionService.GetAccountCredentials:input_type -> transaction.GetAccountCredentialsRequest
-	48, // 64: transaction.TransactionService.DeleteAccountCredentials:input_type -> transaction.DeleteAccountCredentialsRequest
-	50, // 65: transaction.TransactionService.PreviewImport:input_type -> transaction.PreviewImportRequest
-	52, // 66: transaction.TransactionService.CommitImport:input_type -> transaction.CommitImportRequest
-	55, // 67: transaction.TransactionService.ListImports:input_type -> transaction.ListImportsRequest
-	57, // 68: transaction.TransactionService.DeleteImport:input_type -> transaction.DeleteImportRequest
-	3,  // 69: transaction.TransactionService.CreateTransaction:output_type -> transaction.CreateTransactionResponse
-	5,  // 70: transaction.TransactionService.GetTransaction:output_type -> transaction.GetTransactionResponse
-	7,  // 71: transaction.TransactionService.UpdateTransaction:output_type -> transaction.UpdateTransactionResponse
-	9,  // 72: transaction.TransactionService.DeleteTransaction:output_type -> transaction.DeleteTransactionResponse
-	11, // 73: transaction.TransactionService.DeleteTransactionByBroker:output_type -> transaction.DeleteTransactionByBrokerResponse
-	13, // 74: transaction.TransactionService.ListTransactions:output_type -> transaction.ListTransactionsResponse
-	19, // 75: transaction.TransactionService.GetTransactionStats:output_type -> transaction.GetTransactionStatsResponse
-	25, // 76: transaction.TransactionService.CreateAsset:output_type -> transaction.CreateAssetResponse
-	27, // 77: transaction.TransactionService.GetAsset:output_type -> transaction.GetAssetResponse
-	29, // 78: transaction.TransactionService.UpdateAsset:output_type -> transaction.UpdateAssetResponse
-	31, // 79: transaction.TransactionService.DeleteAsset:output_type -> transaction.DeleteAssetResponse
-	33, // 80: transaction.TransactionService.ListAssets:output_type -> transaction.ListAssetsResponse
-	40, // 81: transaction.TransactionService.CreateAccount:output_type -> transaction.AccountResponse
-	40, // 82: transaction.TransactionService.GetAccount:output_type -> transaction.AccountResponse
-	40, // 83: transaction.TransactionService.UpdateAccount:output_type -> transaction.AccountResponse
-	42, // 84: transaction.TransactionService.DeleteAccount:output_type -> transaction.DeleteAccountResponse
-	44, // 85: transaction.TransactionService.ListAccounts:output_type -> transaction.ListAccountsResponse
-	47, // 86: transaction.TransactionService.SetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
-	47, // 87: transaction.TransactionService.GetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
-	49, // 88: transaction.TransactionService.DeleteAccountCredentials:output_type -> transaction.DeleteAccountCredentialsResponse
-	51, // 89: transaction.TransactionService.PreviewImport:output_type -> transaction.PreviewImportResponse
-	53, // 90: transaction.TransactionService.CommitImport:output_type -> transaction.CommitImportResponse
-	56, // 91: transaction.TransactionService.ListImports:output_type -> transaction.ListImportsResponse
-	58, // 92: transaction.TransactionService.DeleteImport:output_type -> transaction.DeleteImportResponse
-	69, // [69:93] is the sub-list for method output_type
-	45, // [45:69] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	22, // 33: transaction.ListAssetAliasesResponse.assets:type_name -> transaction.Asset
+	22, // 34: transaction.ListAssetsResponse.assets:type_name -> transaction.Asset
+	38, // 35: transaction.Account.broker:type_name -> transaction.AccountBroker
+	63, // 36: transaction.Account.created_at:type_name -> google.protobuf.Timestamp
+	63, // 37: transaction.Account.updated_at:type_name -> google.protobuf.Timestamp
+	63, // 38: transaction.Account.last_sync_at:type_name -> google.protobuf.Timestamp
+	40, // 39: transaction.CreateAccountRequest.input:type_name -> transaction.AccountInput
+	40, // 40: transaction.UpdateAccountRequest.input:type_name -> transaction.AccountInput
+	39, // 41: transaction.AccountResponse.account:type_name -> transaction.Account
+	39, // 42: transaction.ListAccountsResponse.accounts:type_name -> transaction.Account
+	63, // 43: transaction.AccountCredentialsResponse.updated_at:type_name -> google.protobuf.Timestamp
+	63, // 44: transaction.ImportRecord.created_at:type_name -> google.protobuf.Timestamp
+	58, // 45: transaction.ListImportsResponse.imports:type_name -> transaction.ImportRecord
+	2,  // 46: transaction.TransactionService.CreateTransaction:input_type -> transaction.CreateTransactionRequest
+	4,  // 47: transaction.TransactionService.GetTransaction:input_type -> transaction.GetTransactionRequest
+	6,  // 48: transaction.TransactionService.UpdateTransaction:input_type -> transaction.UpdateTransactionRequest
+	8,  // 49: transaction.TransactionService.DeleteTransaction:input_type -> transaction.DeleteTransactionRequest
+	10, // 50: transaction.TransactionService.DeleteTransactionByBroker:input_type -> transaction.DeleteTransactionByBrokerRequest
+	12, // 51: transaction.TransactionService.ListTransactions:input_type -> transaction.ListTransactionsRequest
+	14, // 52: transaction.TransactionService.GetTransactionStats:input_type -> transaction.GetTransactionStatsRequest
+	24, // 53: transaction.TransactionService.CreateAsset:input_type -> transaction.CreateAssetRequest
+	26, // 54: transaction.TransactionService.GetAsset:input_type -> transaction.GetAssetRequest
+	28, // 55: transaction.TransactionService.UpdateAsset:input_type -> transaction.UpdateAssetRequest
+	30, // 56: transaction.TransactionService.DeleteAsset:input_type -> transaction.DeleteAssetRequest
+	36, // 57: transaction.TransactionService.ListAssets:input_type -> transaction.ListAssetsRequest
+	32, // 58: transaction.TransactionService.SetAssetAlias:input_type -> transaction.SetAssetAliasRequest
+	34, // 59: transaction.TransactionService.ListAssetAliases:input_type -> transaction.ListAssetAliasesRequest
+	41, // 60: transaction.TransactionService.CreateAccount:input_type -> transaction.CreateAccountRequest
+	42, // 61: transaction.TransactionService.GetAccount:input_type -> transaction.GetAccountRequest
+	43, // 62: transaction.TransactionService.UpdateAccount:input_type -> transaction.UpdateAccountRequest
+	45, // 63: transaction.TransactionService.DeleteAccount:input_type -> transaction.DeleteAccountRequest
+	47, // 64: transaction.TransactionService.ListAccounts:input_type -> transaction.ListAccountsRequest
+	49, // 65: transaction.TransactionService.SetAccountCredentials:input_type -> transaction.SetAccountCredentialsRequest
+	50, // 66: transaction.TransactionService.GetAccountCredentials:input_type -> transaction.GetAccountCredentialsRequest
+	52, // 67: transaction.TransactionService.DeleteAccountCredentials:input_type -> transaction.DeleteAccountCredentialsRequest
+	54, // 68: transaction.TransactionService.PreviewImport:input_type -> transaction.PreviewImportRequest
+	56, // 69: transaction.TransactionService.CommitImport:input_type -> transaction.CommitImportRequest
+	59, // 70: transaction.TransactionService.ListImports:input_type -> transaction.ListImportsRequest
+	61, // 71: transaction.TransactionService.DeleteImport:input_type -> transaction.DeleteImportRequest
+	3,  // 72: transaction.TransactionService.CreateTransaction:output_type -> transaction.CreateTransactionResponse
+	5,  // 73: transaction.TransactionService.GetTransaction:output_type -> transaction.GetTransactionResponse
+	7,  // 74: transaction.TransactionService.UpdateTransaction:output_type -> transaction.UpdateTransactionResponse
+	9,  // 75: transaction.TransactionService.DeleteTransaction:output_type -> transaction.DeleteTransactionResponse
+	11, // 76: transaction.TransactionService.DeleteTransactionByBroker:output_type -> transaction.DeleteTransactionByBrokerResponse
+	13, // 77: transaction.TransactionService.ListTransactions:output_type -> transaction.ListTransactionsResponse
+	19, // 78: transaction.TransactionService.GetTransactionStats:output_type -> transaction.GetTransactionStatsResponse
+	25, // 79: transaction.TransactionService.CreateAsset:output_type -> transaction.CreateAssetResponse
+	27, // 80: transaction.TransactionService.GetAsset:output_type -> transaction.GetAssetResponse
+	29, // 81: transaction.TransactionService.UpdateAsset:output_type -> transaction.UpdateAssetResponse
+	31, // 82: transaction.TransactionService.DeleteAsset:output_type -> transaction.DeleteAssetResponse
+	37, // 83: transaction.TransactionService.ListAssets:output_type -> transaction.ListAssetsResponse
+	33, // 84: transaction.TransactionService.SetAssetAlias:output_type -> transaction.SetAssetAliasResponse
+	35, // 85: transaction.TransactionService.ListAssetAliases:output_type -> transaction.ListAssetAliasesResponse
+	44, // 86: transaction.TransactionService.CreateAccount:output_type -> transaction.AccountResponse
+	44, // 87: transaction.TransactionService.GetAccount:output_type -> transaction.AccountResponse
+	44, // 88: transaction.TransactionService.UpdateAccount:output_type -> transaction.AccountResponse
+	46, // 89: transaction.TransactionService.DeleteAccount:output_type -> transaction.DeleteAccountResponse
+	48, // 90: transaction.TransactionService.ListAccounts:output_type -> transaction.ListAccountsResponse
+	51, // 91: transaction.TransactionService.SetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
+	51, // 92: transaction.TransactionService.GetAccountCredentials:output_type -> transaction.AccountCredentialsResponse
+	53, // 93: transaction.TransactionService.DeleteAccountCredentials:output_type -> transaction.DeleteAccountCredentialsResponse
+	55, // 94: transaction.TransactionService.PreviewImport:output_type -> transaction.PreviewImportResponse
+	57, // 95: transaction.TransactionService.CommitImport:output_type -> transaction.CommitImportResponse
+	60, // 96: transaction.TransactionService.ListImports:output_type -> transaction.ListImportsResponse
+	62, // 97: transaction.TransactionService.DeleteImport:output_type -> transaction.DeleteImportResponse
+	72, // [72:98] is the sub-list for method output_type
+	46, // [46:72] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_transaction_proto_init() }
@@ -4924,17 +5182,18 @@ func file_transaction_proto_init() {
 	file_transaction_proto_msgTypes[19].OneofWrappers = []any{}
 	file_transaction_proto_msgTypes[21].OneofWrappers = []any{}
 	file_transaction_proto_msgTypes[22].OneofWrappers = []any{}
-	file_transaction_proto_msgTypes[33].OneofWrappers = []any{}
-	file_transaction_proto_msgTypes[34].OneofWrappers = []any{}
-	file_transaction_proto_msgTypes[35].OneofWrappers = []any{}
-	file_transaction_proto_msgTypes[42].OneofWrappers = []any{}
+	file_transaction_proto_msgTypes[32].OneofWrappers = []any{}
+	file_transaction_proto_msgTypes[37].OneofWrappers = []any{}
+	file_transaction_proto_msgTypes[38].OneofWrappers = []any{}
+	file_transaction_proto_msgTypes[39].OneofWrappers = []any{}
+	file_transaction_proto_msgTypes[46].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_transaction_proto_rawDesc), len(file_transaction_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   58,
+			NumMessages:   62,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

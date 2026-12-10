@@ -29,7 +29,7 @@ import (
 //	@Param			preferences	body	models.UserPreferences	true	"preferences (json)"
 //	@Security		Bearer
 //	@Success		200	{object}	models.User				"user"
-//	@Failure		400	{object}	render.ErrorResponse	"Bad Request (currency-invalid, alert-threshold-invalid)"
+//	@Failure		400	{object}	render.ErrorResponse	"Bad Request (currency-invalid, alert-threshold-invalid, date-format-invalid)"
 //	@Failure		401	{string}	string					"Permission denied"
 //	@Failure		500	{object}	render.ErrorResponse	"Internal Server Error"
 //	@Router			/api/v1/user/me/preferences [put]
@@ -57,6 +57,7 @@ func UpdateUserPreferences(w http.ResponseWriter, r *http.Request) {
 		AlertSyncBroken:      prefs.AlertSyncBroken,
 		AlertMissingPrice:    prefs.AlertMissingPrice,
 		AlertConsentExpiring: prefs.AlertConsentExpiring,
+		DateFormat:           prefs.DateFormat,
 	})
 	if err != nil {
 		zap.L().Error("Update preferences", zap.Error(err))

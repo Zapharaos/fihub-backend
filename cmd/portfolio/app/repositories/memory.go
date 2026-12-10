@@ -196,6 +196,11 @@ func (m *Memory) RollForward(_ context.Context, day time.Time) (int64, error) {
 	return n, m.Err
 }
 
+// ComputedAt implements Repository (the memory repository does not track it)
+func (m *Memory) ComputedAt(_ context.Context, _ uuid.UUID) (*time.Time, error) {
+	return nil, m.Err
+}
+
 // Pending implements Repository
 func (m *Memory) Pending(_ context.Context, userID uuid.UUID) (bool, error) {
 	m.mu.Lock()

@@ -7,7 +7,7 @@ import (
 
 // PortfolioStatusFromProto converts a portfoliopb.GetStatusResponse
 func PortfolioStatusFromProto(r *portfoliopb.GetStatusResponse) models.PortfolioStatus {
-	return models.PortfolioStatus{BaseCurrency: r.GetBaseCurrency(), AsOf: r.GetAsOf(), Pending: r.GetPending()}
+	return models.PortfolioStatus{BaseCurrency: r.GetBaseCurrency(), AsOf: r.GetAsOf(), ComputedAt: r.GetComputedAt(), Pending: r.GetPending()}
 }
 
 // PortfolioPositionFromProto converts a portfoliopb.Position

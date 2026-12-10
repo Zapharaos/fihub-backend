@@ -266,3 +266,43 @@ func TestCoinGeckoProvider_Logos(t *testing.T) {
 		Logos(context.Background(), []string{"bitcoin"})
 	assert.Error(t, err)
 }
+
+// TestYahooProvider_Search_ISINPlaceholder tests an ISIN only known as a priceless placeholder listing:
+// the real ETF listings are searched by name and returned first, typed ETF, with the ISIN attached
+func TestYahooProvider_Search_ISINPlaceholder(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if !strings.HasPrefix(r.URL.Path, "/v1/finance/search") {
+			_, _ = w.Write([]byte(`{"chart":{"result":[{"meta":{"currency":"EUR"}}]}}`))
+			return
+		}
+		if r.URL.Query().Get("q") == "LU1971906802" {
+			_, _ = w.Write([]byte(`{"quotes":[{"symbol":"LU1971906802.SG","quoteType":"MUTUALFUND","exchange":"STU","longname":"UBS ETF Euro Stoxx 50 ESG UCITS"}]}`))
+			return
+		}
+		if r.URL.Query().Get("q") == "UBS ETF Euro Stoxx 50 ESG UCITS" {
+			// The full name leads back to the placeholder
+			_, _ = w.Write([]byte(`{"quotes":[{"symbol":"LU1971906802.SG","quoteType":"MUTUALFUND","exchange":"STU","longname":"UBS ETF Euro Stoxx 50 ESG UCITS"}]}`))
+			return
+		}
+		assert.Equal(t, "UBS Euro Stoxx 50 ESG UCITS", r.URL.Query().Get("q"))
+		_, _ = w.Write([]byte(`{"quotes":[
+			{"symbol":"UET5.MU","quoteType":"ETF","exchange":"MUN","shortname":"UBS EURO STOXX 50 ESG A"},
+			{"symbol":"E50ESG.MI","quoteType":"ETF","exchange":"MIL","longname":"UBS EURO STOXX 50 ESG UCITS ETF EUR dis"},
+			{"symbol":"UBS","quoteType":"OPTION","exchange":"NYQ","shortname":"ignored"}]}`))
+	}))
+	defer server.Close()
+
+	candidates, err := pricing.NewYahooProvider(server.URL, 0, 0).WithClient(testClient()).
+		Search(context.Background(), "LU1971906802")
+	require.NoError(t, err)
+	require.Len(t, candidates, 3)
+	assert.Equal(t, "E50ESG.MI", candidates[0].SourceID) // Milan ranks before Munich
+	assert.Equal(t, "UET5.MU", candidates[1].SourceID)
+	assert.Equal(t, "LU1971906802.SG", candidates[2].SourceID)
+	for _, c := range candidates {
+		assert.Equal(t, models.AssetETF, c.Type, c.SourceID) // the placeholder too: its name says ETF
+		require.NotNil(t, c.ISIN)
+		assert.Equal(t, "LU1971906802", *c.ISIN)
+	}
+}

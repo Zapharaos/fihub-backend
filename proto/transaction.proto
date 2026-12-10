@@ -21,6 +21,8 @@ service TransactionService {
   rpc UpdateAsset(UpdateAssetRequest) returns (UpdateAssetResponse);
   rpc DeleteAsset(DeleteAssetRequest) returns (DeleteAssetResponse);
   rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
+  rpc SetAssetAlias(SetAssetAliasRequest) returns (SetAssetAliasResponse);
+  rpc ListAssetAliases(ListAssetAliasesRequest) returns (ListAssetAliasesResponse);
 
   rpc CreateAccount(CreateAccountRequest) returns (AccountResponse);
   rpc GetAccount(GetAccountRequest) returns (AccountResponse);
@@ -52,6 +54,9 @@ enum TransactionType {
   TRANSFER_OUT = 9;
   STAKING_REWARD = 10;
   SPLIT = 11;
+  SAVEBACK = 12;
+  ROUND_UP = 13;
+  SAVINGS_PLAN = 14;
 }
 
 // TransactionInput carries the writable fields of a transaction.
@@ -145,6 +150,9 @@ message ListTransactionsRequest {
   string max_amount = 16;
   string sync_run_id = 17;
   string import_id = 18;
+  // Bounds of the quantity, decimal strings (empty: none)
+  string min_quantity = 19;
+  string max_quantity = 20;
 }
 
 // Response message for listing transactions
@@ -279,6 +287,8 @@ message Asset {
   optional string logo_url = 13;
   // ISO 3166-1 alpha-2 country (issuer of a stock, domicile of a fund)
   optional string country = 14;
+  // Custom name given by the user (alias endpoints only)
+  optional string alias = 15;
 }
 
 // AssetInput carries the writable fields of an asset
@@ -327,6 +337,26 @@ message DeleteAssetRequest {
 }
 
 message DeleteAssetResponse {}
+
+// SetAssetAliasRequest sets the custom name of an asset for a user (empty alias: removed)
+message SetAssetAliasRequest {
+  string user_id = 1;
+  string asset_id = 2;
+  string alias = 3;
+}
+
+message SetAssetAliasResponse {
+  optional string alias = 1;
+}
+
+message ListAssetAliasesRequest {
+  string user_id = 1;
+}
+
+// ListAssetAliasesResponse holds the assets the user named (alias set)
+message ListAssetAliasesResponse {
+  repeated Asset assets = 1;
+}
 
 message ListAssetsRequest {
   string search = 1;

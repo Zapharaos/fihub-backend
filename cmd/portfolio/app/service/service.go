@@ -107,6 +107,17 @@ func percent(part, total decimal.Decimal) string {
 	return part.Mul(decimal.NewFromInt(100)).Div(total).Round(percentDecimals).String()
 }
 
+// assetLabel is the label of an asset in the groups: "SYMBOL · Name" (the symbol alone when the name repeats it)
+func assetLabel(a portfolio.Asset) string {
+	if a.Name == "" || strings.EqualFold(a.Name, a.Symbol) {
+		return a.Symbol
+	}
+	return a.Symbol + AssetLabelSeparator + a.Name
+}
+
+// AssetLabelSeparator separates the symbol and the name in an asset label
+const AssetLabelSeparator = " · "
+
 func dayString(t time.Time) string {
 	return t.Format(portfolio.DateLayout)
 }
@@ -277,6 +288,13 @@ func (s *Service) GetStatus(ctx context.Context, req *portfoliopb.GetStatusReque
 		return &portfoliopb.GetStatusResponse{}, internal(err, "Failed to get the portfolio status")
 	}
 	response := &portfoliopb.GetStatusResponse{BaseCurrency: sc.base, Pending: pending}
+	computedAt, err := repositories.R().ComputedAt(ctx, sc.userID)
+	if err != nil {
+		return &portfoliopb.GetStatusResponse{}, internal(err, "Failed to get the portfolio status")
+	}
+	if computedAt != nil {
+		response.ComputedAt = computedAt.Format(time.RFC3339)
+	}
 	if sc.last != nil {
 		response.AsOf = dayString(*sc.last)
 	}
@@ -739,7 +757,7 @@ func (s *Service) GetAllocation(ctx context.Context, req *portfoliopb.GetAllocat
 			switch group {
 			case GroupAsset:
 				a := sc.asset(p.AssetID)
-				acc.add(a.ID.String(), a.Symbol, date, p.MarketValueBase)
+				acc.add(a.ID.String(), assetLabel(a), date, p.MarketValueBase)
 			case GroupAssetClass:
 				t := string(sc.asset(p.AssetID).Type)
 				acc.add(t, t, date, p.MarketValueBase)

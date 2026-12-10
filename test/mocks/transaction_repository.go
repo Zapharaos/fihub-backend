@@ -263,6 +263,36 @@ func (mr *AssetsRepositoryMockRecorder) List(filter any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*AssetsRepository)(nil).List), filter)
 }
 
+// ListAliases mocks base method.
+func (m *AssetsRepository) ListAliases(userID uuid.UUID) ([]models.Asset, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAliases", userID)
+	ret0, _ := ret[0].([]models.Asset)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAliases indicates an expected call of ListAliases.
+func (mr *AssetsRepositoryMockRecorder) ListAliases(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAliases", reflect.TypeOf((*AssetsRepository)(nil).ListAliases), userID)
+}
+
+// SetAlias mocks base method.
+func (m *AssetsRepository) SetAlias(userID, assetID uuid.UUID, alias string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAlias", userID, assetID, alias)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAlias indicates an expected call of SetAlias.
+func (mr *AssetsRepositoryMockRecorder) SetAlias(userID, assetID, alias any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAlias", reflect.TypeOf((*AssetsRepository)(nil).SetAlias), userID, assetID, alias)
+}
+
 // SetPriceMapping mocks base method.
 func (m *AssetsRepository) SetPriceMapping(assetID uuid.UUID, input models.AssetInput) (bool, error) {
 	m.ctrl.T.Helper()

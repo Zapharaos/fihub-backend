@@ -37,6 +37,7 @@ message User {
 	bool alert_sync_broken = 13;
 	bool alert_missing_price = 14;
 	bool alert_consent_expiring = 15;
+	string date_format = 16;
 }
 
 message CreateUserRequest {
@@ -122,6 +123,7 @@ message UpdateUserPreferencesRequest {
 	optional bool alert_sync_broken = 6;
 	optional bool alert_missing_price = 7;
 	optional bool alert_consent_expiring = 8;
+	optional string date_format = 9;
 }
 
 message UpdateUserPreferencesResponse {

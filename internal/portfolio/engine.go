@@ -397,6 +397,22 @@ func (e *engine) addCash(accountID uuid.UUID, currency string, amount decimal.De
 	e.cash[accountID][currency] = e.cash[accountID][currency].Add(amount)
 }
 
+// debitCash pays amount from the cash of a tracked account. When the cash in that currency is not enough (the
+// deposits were not recorded), the shortfall is an implicit deposit: an external inflow, so the cash never goes
+// negative and the market value, net invested and performance stay meaningful.
+func (e *engine) debitCash(accountID uuid.UUID, currency string, amount decimal.Decimal, day time.Time, t Tx) {
+	if !amount.IsPositive() {
+		e.addCash(accountID, currency, amount.Neg())
+		return
+	}
+	available := decimal.Max(e.cash[accountID][currency], decimal.Zero)
+	if shortfall := amount.Sub(available); shortfall.IsPositive() {
+		e.addCash(accountID, currency, shortfall)
+		e.flow(accountID, e.conv(shortfall, currency, e.cfg.Base, day, t))
+	}
+	e.addCash(accountID, currency, amount.Neg())
+}
+
 func (e *engine) flow(accountID uuid.UUID, amount decimal.Decimal) {
 	if amount.IsZero() {
 		return
@@ -449,8 +465,8 @@ func (e *engine) apply(t Tx, day time.Time) {
 		}
 		ad.fees = ad.fees.Add(feeBase)
 		if tracks {
-			e.addCash(t.AccountID, t.Currency, gross.Neg())
-			e.addCash(t.AccountID, feeCcy, t.Fee.Neg())
+			e.debitCash(t.AccountID, t.Currency, gross, day, t)
+			e.debitCash(t.AccountID, feeCcy, t.Fee, day, t)
 		} else {
 			e.flow(t.AccountID, addBase)
 		}

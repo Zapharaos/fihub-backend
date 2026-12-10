@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/internal/sync/httpx"
 	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 const (
@@ -152,14 +154,16 @@ func (p *YahooProvider) Range(ctx context.Context, sourceID, _ string, start, en
 	return closes, nil
 }
 
+type yahooQuote struct {
+	Symbol    string `json:"symbol"`
+	ShortName string `json:"shortname"`
+	LongName  string `json:"longname"`
+	Exchange  string `json:"exchange"`
+	QuoteType string `json:"quoteType"`
+}
+
 type yahooSearch struct {
-	Quotes []struct {
-		Symbol    string `json:"symbol"`
-		ShortName string `json:"shortname"`
-		LongName  string `json:"longname"`
-		Exchange  string `json:"exchange"`
-		QuoteType string `json:"quoteType"`
-	} `json:"quotes"`
+	Quotes []yahooQuote `json:"quotes"`
 }
 
 // yahooAssetType maps a Yahoo quote type to an asset type (false for the unsupported types)
@@ -179,39 +183,62 @@ func yahooAssetType(quoteType string) (models.AssetType, bool) {
 	return "", false
 }
 
-// Search implements PriceProvider: the query is a ticker, a name or an ISIN
+// Search implements PriceProvider: the query is a ticker, a name or an ISIN.
+//
+// For many European ETFs, an ISIN search only returns a placeholder listing named after the ISIN
+// (e.g. "LU1971906802.SG", quote type MUTUALFUND) that has no price history. The real listings
+// (E50ESG.MI, UET5.MU...) are then searched by name and returned first, with the ISIN attached.
 func (p *YahooProvider) Search(ctx context.Context, query string) ([]Candidate, error) {
 	query = strings.TrimSpace(query)
 	var isin *string
 	if upper := strings.ToUpper(query); IsISIN(upper) {
 		query, isin = upper, &upper
 	}
-	endpoint := fmt.Sprintf("%s/v1/finance/search?q=%s&quotesCount=%d&newsCount=0&listsCount=0", p.baseURL,
-		url.QueryEscape(query), yahooSearchLimit)
-	resp, err := p.get(ctx, endpoint)
+	quotes, err := p.searchQuotes(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	if resp.Status != http.StatusOK {
-		return nil, fmt.Errorf("yahoo search answered HTTP %d", resp.Status)
-	}
-	var body yahooSearch
-	if err := json.Unmarshal(resp.Body, &body); err != nil {
-		return nil, err
+	if isin != nil && len(quotes) > 0 && allPlaceholderListings(quotes, *isin) {
+		if name := quoteName(quotes[0]); name != "" && name != quotes[0].Symbol {
+			// The full name often leads back to the placeholder: retry with simplified names
+			var listings []yahooQuote
+			for _, q := range nameQueries(name) {
+				byName, err := p.searchQuotes(ctx, q)
+				if err != nil {
+					zap.L().Debug("yahoo: name search after ISIN failed", zap.String("isin", *isin), zap.Error(err))
+					break
+				}
+				for _, bq := range byName {
+					if t := strings.ToUpper(bq.QuoteType); (t == "ETF" || t == "EQUITY") && !isPlaceholderListing(bq, *isin) {
+						listings = append(listings, bq)
+					}
+				}
+				if len(listings) > 0 {
+					break
+				}
+			}
+			sortListings(listings)
+			// Real listings first, the placeholder last (still selectable, but priceless)
+			quotes = append(listings, quotes...)
+		}
 	}
 	lookups := 0
-	candidates := make([]Candidate, 0, len(body.Quotes))
-	for _, q := range body.Quotes {
+	candidates := make([]Candidate, 0, len(quotes))
+	for _, q := range quotes {
+		if len(candidates) >= yahooSearchLimit {
+			break
+		}
 		assetType, ok := yahooAssetType(q.QuoteType)
 		if !ok || q.Symbol == "" {
 			continue
 		}
-		name := q.LongName
-		if name == "" {
-			name = q.ShortName
-		}
+		name := quoteName(q)
 		if name == "" {
 			name = q.Symbol
+		}
+		// Yahoo files some UCITS ETFs as mutual funds: the name tells
+		if assetType == models.AssetFund && looksLikeETF(name) {
+			assetType = models.AssetETF
 		}
 		c := Candidate{
 			Symbol:   yahooTicker(q.Symbol),
@@ -238,7 +265,83 @@ func (p *YahooProvider) Search(ctx context.Context, query string) ([]Candidate, 
 	return candidates, nil
 }
 
-// currency reads the quote currency of a symbol from its chart metadata (empty when unknown)
+// searchQuotes calls the Yahoo search endpoint
+func (p *YahooProvider) searchQuotes(ctx context.Context, query string) ([]yahooQuote, error) {
+	endpoint := fmt.Sprintf("%s/v1/finance/search?q=%s&quotesCount=%d&newsCount=0&listsCount=0", p.baseURL,
+		url.QueryEscape(query), yahooSearchLimit)
+	resp, err := p.get(ctx, endpoint)
+	if err != nil {
+		return nil, err
+	}
+	if resp.Status != http.StatusOK {
+		return nil, fmt.Errorf("yahoo search answered HTTP %d", resp.Status)
+	}
+	var body yahooSearch
+	if err := json.Unmarshal(resp.Body, &body); err != nil {
+		return nil, err
+	}
+	return body.Quotes, nil
+}
+
+func quoteName(q yahooQuote) string {
+	if q.LongName != "" {
+		return strings.TrimSpace(q.LongName)
+	}
+	return strings.TrimSpace(q.ShortName)
+}
+
+// isPlaceholderListing indicates a listing named after the ISIN itself (no price history at Yahoo)
+func isPlaceholderListing(q yahooQuote, isin string) bool {
+	return strings.HasPrefix(strings.ToUpper(q.Symbol), isin)
+}
+
+func allPlaceholderListings(quotes []yahooQuote, isin string) bool {
+	for _, q := range quotes {
+		if !isPlaceholderListing(q, isin) {
+			return false
+		}
+	}
+	return true
+}
+
+// nameQueries returns the name searches tried to find the real listings of an instrument: the full name, then
+// without the legal / wrapper words that Yahoo's listing names usually omit ("ETF", "(LU)", "SICAV"...)
+func nameQueries(name string) []string {
+	queries := []string{name}
+	words := strings.Fields(name)
+	kept := make([]string, 0, len(words))
+	for _, w := range words {
+		switch strings.ToUpper(strings.Trim(w, "()")) {
+		case "ETF", "LU", "IE", "SICAV", "PLC", "FCP", "SA":
+			continue
+		}
+		kept = append(kept, w)
+	}
+	if simplified := strings.Join(kept, " "); simplified != "" && simplified != name {
+		queries = append(queries, simplified)
+	}
+	return queries
+}
+
+// looksLikeETF indicates whether an instrument name is the one of an ETF
+func looksLikeETF(name string) bool {
+	upper := " " + strings.ToUpper(name) + " "
+	return strings.Contains(upper, " ETF ") || strings.Contains(upper, " ETF)") || strings.Contains(upper, "(ETF")
+}
+
+// yahooListingPreference ranks the European exchanges (most liquid first) for the listings found by name
+var yahooListingPreference = map[string]int{"GER": 0, "PAR": 1, "AMS": 2, "MIL": 3, "EBS": 4, "LSE": 5, "MUN": 6, "STU": 7}
+
+func sortListings(quotes []yahooQuote) {
+	rank := func(q yahooQuote) int {
+		if r, ok := yahooListingPreference[q.Exchange]; ok {
+			return r
+		}
+		return len(yahooListingPreference)
+	}
+	sort.SliceStable(quotes, func(i, j int) bool { return rank(quotes[i]) < rank(quotes[j]) })
+}
+
 func (p *YahooProvider) currency(ctx context.Context, symbol string) string {
 	now := time.Now().UTC()
 	body, err := p.chart(ctx, symbol, now.AddDate(0, 0, -7), now)

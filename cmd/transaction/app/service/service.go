@@ -272,6 +272,19 @@ func parseTransactionFilter(req *transactionpb.ListTransactionsRequest) (models.
 	if filter.MinAmount != nil && filter.MaxAmount != nil && filter.MinAmount.GreaterThan(*filter.MaxAmount) {
 		return filter, models.ErrAmountInvalid
 	}
+	for value, target := range map[string]**decimal.Decimal{req.GetMinQuantity(): &filter.MinQuantity, req.GetMaxQuantity(): &filter.MaxQuantity} {
+		if value == "" {
+			continue
+		}
+		quantity, err := decimal.NewFromString(value)
+		if err != nil {
+			return filter, models.ErrAmountInvalid
+		}
+		*target = &quantity
+	}
+	if filter.MinQuantity != nil && filter.MaxQuantity != nil && filter.MinQuantity.GreaterThan(*filter.MaxQuantity) {
+		return filter, models.ErrAmountInvalid
+	}
 	if id := req.GetSyncRunId(); id != "" {
 		if filter.SyncRunID, err = uuid.Parse(id); err != nil {
 			return filter, models.ErrSyncRunInvalid

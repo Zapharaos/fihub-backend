@@ -238,3 +238,83 @@ func ListAssets(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, models.NewPage(mappers.AssetsFromProto(response.GetAssets()), response.GetTotal(),
 		int(response.GetPage()), int(response.GetPageSize())))
 }
+
+// AssetAliasInput is the body of SetAssetAlias
+type AssetAliasInput struct {
+	// Alias is the custom name (max 100 characters); empty removes it
+	Alias string `json:"alias" example:"PEA S&P 500"`
+}
+
+// SetAssetAlias godoc
+//
+// @Id 				SetAssetAlias
+//
+// @Summary 		Set the custom name of an asset
+// @Description 	Sets the name the current user gives to an asset (shown instead of its name, searchable).
+// @Description 	An empty alias removes it.
+// @Tags 			Assets
+// @Accept 			json
+// @Produce 		json
+// @Param 			id path 		string true 				"asset ID"
+// @Param 			alias body 		handlers.AssetAliasInput true "alias (json)"
+// @Security 		Bearer
+// @Success 		200 {object} 	handlers.AssetAliasInput 	"alias"
+// @Failure 		400 {object} 	render.ErrorResponse 		"Bad Request (asset-alias-invalid)"
+// @Failure 		401 {string} 	string 						"Permission denied"
+// @Failure 		404 {object} 	render.ErrorResponse 		"Not Found"
+// @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
+// @Router /api/v1/asset/{id}/alias [put]
+func SetAssetAlias(w http.ResponseWriter, r *http.Request) {
+	userID, ok := U().GetUserIDFromContext(r)
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	assetID, ok := U().ParseParamUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	var input AssetAliasInput
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		zap.L().Warn("Asset alias json decode", zap.Error(err))
+		render.BadRequest(w, r, models.ErrAssetAliasInvalid)
+		return
+	}
+	response, err := clients.C().Transaction().SetAssetAlias(r.Context(), &transactionpb.SetAssetAliasRequest{
+		UserId: userID, AssetId: assetID.String(), Alias: input.Alias,
+	})
+	if err != nil {
+		zap.L().Warn("Set asset alias", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+	render.JSON(w, r, AssetAliasInput{Alias: response.GetAlias()})
+}
+
+// ListAssetAliases godoc
+//
+// @Id 				ListAssetAliases
+//
+// @Summary 		List the assets named by the user
+// @Description 	Returns the assets the current user gave a custom name to (alias set), ordered by alias.
+// @Tags 			Assets
+// @Produce 		json
+// @Security 		Bearer
+// @Success 		200 {array} 	models.Asset 				"assets with their alias"
+// @Failure 		401 {string} 	string 						"Permission denied"
+// @Failure 		500 {object} 	render.ErrorResponse 		"Internal Server Error"
+// @Router /api/v1/asset/aliases [get]
+func ListAssetAliases(w http.ResponseWriter, r *http.Request) {
+	userID, ok := U().GetUserIDFromContext(r)
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	response, err := clients.C().Transaction().ListAssetAliases(r.Context(), &transactionpb.ListAssetAliasesRequest{UserId: userID})
+	if err != nil {
+		zap.L().Warn("List asset aliases", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+	render.JSON(w, r, mappers.AssetsFromProto(response.GetAssets()))
+}

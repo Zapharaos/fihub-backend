@@ -491,12 +491,14 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.Route("/asset", func(r chi.Router) {
 			r.Post("/", handlers.CreateAsset)
 			r.Get("/", handlers.ListAssets)
+			r.Get("/aliases", handlers.ListAssetAliases)
 			r.With(pricingLimiter).Post("/prices/refresh", handlers.RefreshAllPrices)
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetAsset)
 				r.Put("/", handlers.UpdateAsset)
 				r.Delete("/", handlers.DeleteAsset)
+				r.Put("/alias", handlers.SetAssetAlias)
 
 				// Daily closes (manual prices for the assets with a manual price source)
 				r.Route("/prices", func(r chi.Router) {

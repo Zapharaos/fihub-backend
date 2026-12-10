@@ -26,11 +26,31 @@ const (
 	TransferOut   TransactionType = "TRANSFER_OUT"
 	StakingReward TransactionType = "STAKING_REWARD"
 	SPLIT         TransactionType = "SPLIT"
+	// SAVEBACK is a reward paid in shares by the broker (e.g. a share of card spending): valued like STAKING_REWARD
+	SAVEBACK TransactionType = "SAVEBACK"
+	// RoundUp is a buy funded by the rounding of card payments: valued like BUY
+	RoundUp TransactionType = "ROUND_UP"
+	// SavingsPlan is a scheduled buy (savings plan / DCA): valued like BUY
+	SavingsPlan TransactionType = "SAVINGS_PLAN"
 )
 
 // TransactionTypes lists every valid TransactionType
 var TransactionTypes = []TransactionType{
 	BUY, SELL, DEPOSIT, WITHDRAWAL, DIVIDEND, INTEREST, FEE, TransferIn, TransferOut, StakingReward, SPLIT,
+	SAVEBACK, RoundUp, SavingsPlan,
+}
+
+// Base returns the type a transaction is valued as: the descriptive types (SAVEBACK, ROUND_UP, SAVINGS_PLAN)
+// only tell where the operation comes from and behave like a core type in every computation
+func (t TransactionType) Base() TransactionType {
+	switch t {
+	case SAVEBACK:
+		return StakingReward
+	case RoundUp, SavingsPlan:
+		return BUY
+	default:
+		return t
+	}
 }
 
 // TransactionSource is the origin of a transaction
@@ -141,6 +161,9 @@ type TransactionFilter struct {
 	// MinAmount / MaxAmount bound the amount (price) of the transactions (inclusive)
 	MinAmount *decimal.Decimal
 	MaxAmount *decimal.Decimal
+	// MinQuantity / MaxQuantity bound the quantity of the transactions (inclusive)
+	MinQuantity *decimal.Decimal
+	MaxQuantity *decimal.Decimal
 	SyncRunID uuid.UUID // uuid.Nil: no filter
 	ImportID  uuid.UUID // uuid.Nil: no filter
 	From      *time.Time
@@ -229,9 +252,13 @@ func ComputePriceUnit(price, quantity decimal.Decimal) decimal.Decimal {
 	return price.Div(quantity)
 }
 
+// DateFutureTolerance is the largest time zone offset (UTC+14): a time typed "now" anywhere is still accepted
+const DateFutureTolerance = 14 * time.Hour
+
 // IsValid checks if a TransactionInput is valid (call Normalize first)
 //   - AccountID and AssetID must not be empty (BrokerID is filled from the account)
-//   - Date must not be empty nor in the future
+//   - Date must not be empty nor in the future (with a margin of DateFutureTolerance: the time is the local wall
+//     clock stored as UTC, so it may be ahead of the UTC now by the user's offset)
 //   - Type must be valid (see TransactionType)
 //   - Quantity, Price, PriceUnit and Fee must be >= 0, except the Quantity of a SPLIT: shares received (> 0, split)
 //     or removed (< 0, reverse split), never 0
@@ -244,7 +271,7 @@ func (t *TransactionInput) IsValid() (bool, error) {
 	if t.AssetID == uuid.Nil {
 		return false, ErrAssetInvalid
 	}
-	if t.Date.IsZero() || t.Date.After(time.Now()) {
+	if t.Date.IsZero() || t.Date.After(time.Now().Add(DateFutureTolerance)) {
 		return false, errDateInvalid
 	}
 	if ok, err := t.Type.IsValid(); !ok {

@@ -34,83 +34,116 @@ go install github.com/swaggo/swag/cmd/swag@latest
 go install go.uber.org/mock/mockgen@latest
 ```
 
+## Architecture: monolith vs microservices
+
+The backend is split into services (`cmd/<service>`): `api` (HTTP gateway), `auth`, `user`, `security`, `health`,
+`broker`, `transaction`, `sync`, `pricing` and `portfolio`. They always talk to each other over gRPC. They can be
+deployed in two ways, selected by `DEPLOYMENT_MODE`:
+
+|                     | Monolith (default)                                    | Microservices                                         |
+|---------------------|-------------------------------------------------------|-------------------------------------------------------|
+| Processes           | one `fihub` process (`cmd/fihub`)                     | one process / container per service (`cmd/<service>`) |
+| gRPC transport      | in-memory listener (no network)                       | network (`*_MICROSERVICE_HOST` / `*_MICROSERVICE_PORT`) |
+| Configuration       | `config/fihub-monolith.toml`                          | `config/fihub-<service>.toml`                         |
+| Compose files       | `docker-compose.monolith.yml` (+ `.monolith.dev.yml`) | `docker-compose.yml` (+ `.dev.yml`)                   |
+| Make                | `make <target>` (or `MODE=monolith`)                  | `make <target> MODE=microservices`                    |
+| When to use         | local development, small self-hosted deployments      | scaling / isolating services independently            |
+
+Both expose only the HTTP API on the host, on port `8080` (`/api/v1`), next to PostgreSQL and Redis.
+
 ## Development
 
-### Running with Docker
+### Prerequisites
 
-This project is using Docker. Get started [here](https://www.docker.com/get-started).
+- Docker (with Compose) and Make for the Docker workflow.
+- Go 1.27 to run or test outside Docker.
+- A `.env` file at the root of the project (see [Configuration](#configuration)).
 
-#### Configuration
+### Configuration
 
-- Create a `.env` file to override any variables from `config/fihub-backend.toml` that you need.
-- Please note that each variable you wish to override must have the `FIHUB_` prefix.
-- Don't forget to override the `FIHUB_APP_ENV` variable to `development`.
+- Create a `.env` file to override any variables from the `config/*.toml` files that you need.
+- Each variable you wish to override must have the `FIHUB_` prefix.
+- It also holds the container settings: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`,
+  `POSTGRES_PORT` and `FIHUB_REDIS_PASSWORD`.
+- Set `FIHUB_APP_ENV=development` locally.
 - In production, the following secrets are **required** (services refuse to start otherwise), each at least 32 bytes (e.g. `openssl rand -base64 48`):
   - `FIHUB_JWT_SIGNING_KEY`: JWT signing key (auth service). Must be stable and shared by every auth instance.
-  - `FIHUB_INTERNAL_SERVICE_TOKEN`: shared secret authenticating gRPC calls between microservices (same value for every service).
+  - `FIHUB_INTERNAL_SERVICE_TOKEN`: shared secret authenticating gRPC calls between services (same value for every service).
 - Behind trusted reverse proxies, set `FIHUB_HTTP_SERVER_API_TRUSTED_PROXIES` to their number so rate limiting uses the real client IP.
 - Set `FIHUB_CORS_ALLOWED_ORIGIN` to your UI origin(s).
 
-#### Build
+### Quick start (monolith, Docker)
 
-To build the project, you can use either of the following commands:
 ```bash
-make build
-make build-plain # build with verbose output progress=plain
+# 1. Start PostgreSQL, Redis and the backend (hot reload with Air)
+make dev-bd
+
+# 2. Apply the database migrations (first run and after each new migration, see below)
+goose -dir migrations postgres "host=localhost port=5432 user=postgres password=postgres dbname=fihub sslmode=disable" up
+
+# 3. Check the API
+curl http://localhost:8080/api/v1/health
 ```
 
-#### Databases
+Then start the UI from `fihub-ui` (`npm install && npm start`) and open http://localhost:4200.
 
-If you only need to run the databases, you can use the following command:
+PostgreSQL is not published on the host by default. To reach it (migrations, debugging), add the local override
+`docker-compose.local.yml`, which publishes it on `127.0.0.1:5432`:
+
 ```bash
-make db
+docker compose -f docker-compose.monolith.yml -f docker-compose.local.yml up -d --build
 ```
 
-#### Start
+After a backend change without the dev override (production image, no hot reload), rebuild and recreate the container:
 
-To start the whole project, you can use either of the following commands:
 ```bash
-make dev
-make dev-d # detached mode
-make dev-b # build on top
-make dev-bd # detached & build on top
+docker compose -f docker-compose.monolith.yml -f docker-compose.local.yml up -d --build --force-recreate fihub
 ```
 
-Includes [Air](https://github.com/air-verse/air) for hot-reloading.
+### Make targets
+
+Every target uses the monolith by default; add `MODE=microservices` to use the microservices compose files instead
+(e.g. `make dev-bd MODE=microservices`).
+
+| Target                                 | What it does                                                     |
+|----------------------------------------|------------------------------------------------------------------|
+| `make build` / `make build-plain`      | Build the images (`build-plain`: verbose output)                  |
+| `make db`                              | Start only PostgreSQL and Redis (detached)                        |
+| `make dev` / `dev-d` / `dev-b` / `dev-bd` | Development images with [Air](https://github.com/air-verse/air) hot reload (`d`: detached, `b`: build first) |
+| `make prod` / `prod-d` / `prod-b` / `prod-bd` | Production images (same suffixes)                           |
+| `make monolith` / `make monolith-bd`   | Production monolith, whatever `MODE` is                           |
+| `make build-monolith`                  | Build the monolith binary into `bin/fihub`                        |
+| `make run-monolith`                    | `go run ./cmd/fihub` (with `config/fihub-monolith.toml`)          |
 
 ### Running without Docker
 
-#### Databases
+Start the databases with Docker (`make db`, plus `docker-compose.local.yml` to publish PostgreSQL), then:
 
-We recommend you to look into the [Running with Docker - Databases](#databases) section above to run only the required databases for debugging.
+- **Monolith**: run the single process.
+  ```bash
+  FIHUB_APP_ENV=development go run ./cmd/fihub
+  ```
+- **Microservices**: run each service in its own terminal with `FIHUB_DEPLOYMENT_MODE=microservices`, e.g.
+  `go run ./cmd/user`, `go run ./cmd/auth`, ... and `go run ./cmd/api` last. Each one reads
+  `config/fihub-<service>.toml`; set the `*_MICROSERVICE_HOST` variables to `localhost` since the defaults are the
+  Docker service names.
 
-#### IDE - GoLand (recommended)
+Environment variables must point to the databases on the host (`FIHUB_POSTGRES_HOST=localhost`, ...); check the
+`config/*.toml` file of what you run for the keys it needs.
 
-We recommend you to use GoLand as it is more convenient, especially for debugging. See [Run/debug configuration](https://www.jetbrains.com/help/go/run-debug-configuration.html).
+#### IDE - GoLand
 
-- Start by creating a new `Go build` configuration.
-- Set the `Package path` to `github.com/Zapharaos/fihub-backend/cmd/api`.
-  - If you want to run another service, simply change `api` to the service you want to run.
+- Create a `Go build` configuration.
+- Set the `Package path` to `github.com/Zapharaos/fihub-backend/cmd/fihub` (or `cmd/<service>` for one microservice).
 - Enable `Run after build`.
 - Set the `Working directory` to the root of the project `fihub-backend`.
-- Add `Environment variables` to override any config variables that you need.
+- Add `Environment variables` to override any config variables that you need (`FIHUB_` prefix, `FIHUB_APP_ENV=development`).
 
-Note regarding environment variables:
-- Any service might require different environment variable, so please check the `config/fihub-<service>.toml` file to see which one you need to set.
-- Please note that each variable you wish to override must have the `FIHUB_` prefix.
-- Don't forget to override the `FIHUB_APP_ENV` variable to `development`.
+### Tests
 
-#### Command line (not recommended)
-
-You can run the `api` with the following command:
 ```bash
-FIHUB_APP_ENV=development go run ./cmd/api
-````
-
-- If you want to run another service, simply change `api` to the service you want to run.
-- Any service might require different environment variable, so please check the `config/fihub-<service>.toml` file to see which one you need to set.
-- Please note that each variable you wish to override must have the `FIHUB_` prefix.
-- Don't forget to override the `FIHUB_APP_ENV` variable to `development`.
+go test ./...
+```
 
 ### Generation
 
@@ -165,12 +198,11 @@ Work in progress.
 
 ### Configuration
 
-- Create a `.env` file to override any variables from `config/fihub-backend.toml` that you need.
-- Please note that each variable you wish to override must have the `FIHUB_` prefix.
-- Don't forget to comment any override of the `FIHUB_APP_ENV` variable.
+- Same `.env` as in development, with the required secrets set and without `FIHUB_APP_ENV=development`.
 
 ### Run
 
 ```bash
-make prod-bd # detached & build on top
+make prod-bd                      # monolith (default)
+make prod-bd MODE=microservices   # one container per service
 ```

@@ -194,7 +194,7 @@ func ComputeTransactionStats(rows []models.TransactionStatsRow, filter models.Tr
 			fees = fees.Add(fee)
 		}
 
-		switch row.Type {
+		switch row.Type.Base() {
 		case models.BUY:
 			state.quantity = state.quantity.Add(row.Quantity)
 			added := row.Price.Add(fee)

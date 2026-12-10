@@ -338,6 +338,23 @@ func TestRun_CashTracking(t *testing.T) {
 	assertDec(t, "100", r.Flows[accA].Outflows)
 }
 
+func TestRun_CashTrackingImplicitDeposit(t *testing.T) {
+	m := NewMarketData()
+	m.AddClose(stock, d(0), dec("100"), "EUR")
+	m.AddClose(stock, d(1), dec("120"), "EUR")
+	acc := []Account{{ID: accA, Type: models.AccountTypePEA, TrackCash: true}}
+	txs := []Tx{
+		tx(0, accA, eur, models.DEPOSIT, "0", "200", "0"),
+		tx(0, accA, stock, models.BUY, "5", "500", "2"),
+	}
+	r := run(acc, m, txs, d(0), d(1))
+	s0 := accountOn(t, r, accA, d(0))
+	assertDec(t, "0", s0.Cash, "the missing deposits never make the cash negative")
+	assertDec(t, "502", s0.NetExternalFlow, "the deposit + the 302 shortfall paid from outside")
+	assertDec(t, "500", s0.MarketValue)
+	assertDec(t, "600", accountOn(t, r, accA, d(1)).MarketValue)
+}
+
 func TestRun_NoCashTrackingFlows(t *testing.T) {
 	txs := []Tx{
 		tx(0, accA, eur, models.DEPOSIT, "0", "5000", "0"), // ignored

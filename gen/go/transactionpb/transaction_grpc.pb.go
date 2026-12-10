@@ -31,6 +31,8 @@ const (
 	TransactionService_UpdateAsset_FullMethodName               = "/transaction.TransactionService/UpdateAsset"
 	TransactionService_DeleteAsset_FullMethodName               = "/transaction.TransactionService/DeleteAsset"
 	TransactionService_ListAssets_FullMethodName                = "/transaction.TransactionService/ListAssets"
+	TransactionService_SetAssetAlias_FullMethodName             = "/transaction.TransactionService/SetAssetAlias"
+	TransactionService_ListAssetAliases_FullMethodName          = "/transaction.TransactionService/ListAssetAliases"
 	TransactionService_CreateAccount_FullMethodName             = "/transaction.TransactionService/CreateAccount"
 	TransactionService_GetAccount_FullMethodName                = "/transaction.TransactionService/GetAccount"
 	TransactionService_UpdateAccount_FullMethodName             = "/transaction.TransactionService/UpdateAccount"
@@ -63,6 +65,8 @@ type TransactionServiceClient interface {
 	UpdateAsset(ctx context.Context, in *UpdateAssetRequest, opts ...grpc.CallOption) (*UpdateAssetResponse, error)
 	DeleteAsset(ctx context.Context, in *DeleteAssetRequest, opts ...grpc.CallOption) (*DeleteAssetResponse, error)
 	ListAssets(ctx context.Context, in *ListAssetsRequest, opts ...grpc.CallOption) (*ListAssetsResponse, error)
+	SetAssetAlias(ctx context.Context, in *SetAssetAliasRequest, opts ...grpc.CallOption) (*SetAssetAliasResponse, error)
+	ListAssetAliases(ctx context.Context, in *ListAssetAliasesRequest, opts ...grpc.CallOption) (*ListAssetAliasesResponse, error)
 	CreateAccount(ctx context.Context, in *CreateAccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
 	GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
 	UpdateAccount(ctx context.Context, in *UpdateAccountRequest, opts ...grpc.CallOption) (*AccountResponse, error)
@@ -199,6 +203,26 @@ func (c *transactionServiceClient) ListAssets(ctx context.Context, in *ListAsset
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListAssetsResponse)
 	err := c.cc.Invoke(ctx, TransactionService_ListAssets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) SetAssetAlias(ctx context.Context, in *SetAssetAliasRequest, opts ...grpc.CallOption) (*SetAssetAliasResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetAssetAliasResponse)
+	err := c.cc.Invoke(ctx, TransactionService_SetAssetAlias_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) ListAssetAliases(ctx context.Context, in *ListAssetAliasesRequest, opts ...grpc.CallOption) (*ListAssetAliasesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAssetAliasesResponse)
+	err := c.cc.Invoke(ctx, TransactionService_ListAssetAliases_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -343,6 +367,8 @@ type TransactionServiceServer interface {
 	UpdateAsset(context.Context, *UpdateAssetRequest) (*UpdateAssetResponse, error)
 	DeleteAsset(context.Context, *DeleteAssetRequest) (*DeleteAssetResponse, error)
 	ListAssets(context.Context, *ListAssetsRequest) (*ListAssetsResponse, error)
+	SetAssetAlias(context.Context, *SetAssetAliasRequest) (*SetAssetAliasResponse, error)
+	ListAssetAliases(context.Context, *ListAssetAliasesRequest) (*ListAssetAliasesResponse, error)
 	CreateAccount(context.Context, *CreateAccountRequest) (*AccountResponse, error)
 	GetAccount(context.Context, *GetAccountRequest) (*AccountResponse, error)
 	UpdateAccount(context.Context, *UpdateAccountRequest) (*AccountResponse, error)
@@ -400,6 +426,12 @@ func (UnimplementedTransactionServiceServer) DeleteAsset(context.Context, *Delet
 }
 func (UnimplementedTransactionServiceServer) ListAssets(context.Context, *ListAssetsRequest) (*ListAssetsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAssets not implemented")
+}
+func (UnimplementedTransactionServiceServer) SetAssetAlias(context.Context, *SetAssetAliasRequest) (*SetAssetAliasResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAssetAlias not implemented")
+}
+func (UnimplementedTransactionServiceServer) ListAssetAliases(context.Context, *ListAssetAliasesRequest) (*ListAssetAliasesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAssetAliases not implemented")
 }
 func (UnimplementedTransactionServiceServer) CreateAccount(context.Context, *CreateAccountRequest) (*AccountResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAccount not implemented")
@@ -674,6 +706,42 @@ func _TransactionService_ListAssets_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TransactionService_SetAssetAlias_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetAssetAliasRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).SetAssetAlias(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_SetAssetAlias_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).SetAssetAlias(ctx, req.(*SetAssetAliasRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_ListAssetAliases_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAssetAliasesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).ListAssetAliases(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_ListAssetAliases_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).ListAssetAliases(ctx, req.(*ListAssetAliasesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TransactionService_CreateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateAccountRequest)
 	if err := dec(in); err != nil {
@@ -944,6 +1012,14 @@ var TransactionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAssets",
 			Handler:    _TransactionService_ListAssets_Handler,
+		},
+		{
+			MethodName: "SetAssetAlias",
+			Handler:    _TransactionService_SetAssetAlias_Handler,
+		},
+		{
+			MethodName: "ListAssetAliases",
+			Handler:    _TransactionService_ListAssetAliases_Handler,
 		},
 		{
 			MethodName: "CreateAccount",

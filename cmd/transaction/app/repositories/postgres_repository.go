@@ -188,6 +188,12 @@ func buildTransactionWhere(filter models.TransactionFilter, args *queryArgs) str
 	if filter.MaxAmount != nil {
 		conditions = append(conditions, "t.price <= "+args.add(*filter.MaxAmount))
 	}
+	if filter.MinQuantity != nil {
+		conditions = append(conditions, "t.quantity >= "+args.add(*filter.MinQuantity))
+	}
+	if filter.MaxQuantity != nil {
+		conditions = append(conditions, "t.quantity <= "+args.add(*filter.MaxQuantity))
+	}
 	if filter.SyncRunID != uuid.Nil {
 		conditions = append(conditions, "t.sync_run_id = "+args.add(filter.SyncRunID))
 	}

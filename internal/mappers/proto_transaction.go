@@ -290,6 +290,7 @@ func AssetToProto(a models.Asset) *transactionpb.Asset {
 		LastPriceDate: DateToProto(a.LastPriceDate),
 		LogoUrl:       a.LogoURL,
 		Country:       a.Country,
+		Alias:         a.Alias,
 		CreatedAt:     timestamppb.New(a.CreatedAt),
 		UpdatedAt:     timestamppb.New(a.UpdatedAt),
 	}
@@ -310,6 +311,7 @@ func AssetFromProto(a *transactionpb.Asset) models.Asset {
 		LastPriceDate: DateFromProto(a.LastPriceDate),
 		LogoURL:       a.LogoUrl,
 		Country:       a.Country,
+		Alias:         a.Alias,
 		CreatedAt:     timeFromProto(a.GetCreatedAt()),
 		UpdatedAt:     timeFromProto(a.GetUpdatedAt()),
 	}

@@ -28,6 +28,7 @@ func UserToProto(user models.User) *userpb.User {
 		AlertSyncBroken:      user.AlertSyncBroken,
 		AlertMissingPrice:    user.AlertMissingPrice,
 		AlertConsentExpiring: user.AlertConsentExpiring,
+		DateFormat:           user.DateFormat,
 	}
 }
 
@@ -66,6 +67,7 @@ func UserFromProto(user *userpb.User) models.User {
 		AlertSyncBroken:      user.GetAlertSyncBroken(),
 		AlertMissingPrice:    user.GetAlertMissingPrice(),
 		AlertConsentExpiring: user.GetAlertConsentExpiring(),
+		DateFormat:           user.GetDateFormat(),
 	}
 }
 
