@@ -473,6 +473,20 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			r.Get("/brokers", handlers.GetPortfolioBrokerSummaries)
 		})
 
+		// Portfolio analysis : metrics, signals, settings and benchmarks (flat paths: other /analysis routes may be
+		// registered separately, a second r.Route("/analysis") would panic)
+		r.Get("/analysis/positions", handlers.GetAnalysisPositions)
+		r.Get("/analysis/portfolio", handlers.GetAnalysisPortfolio)
+		r.Get("/analysis/signals", handlers.GetAnalysisSignals)
+		r.Get("/analysis/settings", handlers.GetAnalysisSettings)
+		r.Put("/analysis/settings", handlers.UpdateAnalysisSettings)
+		r.Get("/analysis/benchmarks", handlers.GetAnalysisBenchmarks)
+		r.Put("/analysis/benchmarks/{asset_id}", handlers.SetAnalysisBenchmark)
+		r.Post("/analysis/simulate-sale", handlers.SimulateSale)
+		r.Post("/analysis/rebalance", handlers.Rebalance)
+		r.Get("/analysis/targets", handlers.GetAllocationTargets)
+		r.Put("/analysis/targets", handlers.ReplaceAllocationTargets)
+
 		// Pricing : searches and refreshes call external providers, rate limited per user
 		pricingRateLimit := viper.GetInt("PRICING_RATE_LIMIT")
 		if pricingRateLimit == 0 {

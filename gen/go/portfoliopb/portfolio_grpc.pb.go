@@ -19,17 +19,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PortfolioService_GetStatus_FullMethodName           = "/portfolio.PortfolioService/GetStatus"
-	PortfolioService_Refresh_FullMethodName             = "/portfolio.PortfolioService/Refresh"
-	PortfolioService_GetPositions_FullMethodName        = "/portfolio.PortfolioService/GetPositions"
-	PortfolioService_GetAssetPosition_FullMethodName    = "/portfolio.PortfolioService/GetAssetPosition"
-	PortfolioService_GetValueSeries_FullMethodName      = "/portfolio.PortfolioService/GetValueSeries"
-	PortfolioService_GetAllocation_FullMethodName       = "/portfolio.PortfolioService/GetAllocation"
-	PortfolioService_GetPerformance_FullMethodName      = "/portfolio.PortfolioService/GetPerformance"
-	PortfolioService_GetTopFlop_FullMethodName          = "/portfolio.PortfolioService/GetTopFlop"
-	PortfolioService_GetIncome_FullMethodName           = "/portfolio.PortfolioService/GetIncome"
-	PortfolioService_GetTaxReport_FullMethodName        = "/portfolio.PortfolioService/GetTaxReport"
-	PortfolioService_GetAccountSummaries_FullMethodName = "/portfolio.PortfolioService/GetAccountSummaries"
+	PortfolioService_GetStatus_FullMethodName                = "/portfolio.PortfolioService/GetStatus"
+	PortfolioService_Refresh_FullMethodName                  = "/portfolio.PortfolioService/Refresh"
+	PortfolioService_GetPositions_FullMethodName             = "/portfolio.PortfolioService/GetPositions"
+	PortfolioService_GetAssetPosition_FullMethodName         = "/portfolio.PortfolioService/GetAssetPosition"
+	PortfolioService_GetValueSeries_FullMethodName           = "/portfolio.PortfolioService/GetValueSeries"
+	PortfolioService_GetAllocation_FullMethodName            = "/portfolio.PortfolioService/GetAllocation"
+	PortfolioService_GetPerformance_FullMethodName           = "/portfolio.PortfolioService/GetPerformance"
+	PortfolioService_GetTopFlop_FullMethodName               = "/portfolio.PortfolioService/GetTopFlop"
+	PortfolioService_GetIncome_FullMethodName                = "/portfolio.PortfolioService/GetIncome"
+	PortfolioService_GetTaxReport_FullMethodName             = "/portfolio.PortfolioService/GetTaxReport"
+	PortfolioService_GetAccountSummaries_FullMethodName      = "/portfolio.PortfolioService/GetAccountSummaries"
+	PortfolioService_GetAnalysisPositions_FullMethodName     = "/portfolio.PortfolioService/GetAnalysisPositions"
+	PortfolioService_GetAnalysisPortfolio_FullMethodName     = "/portfolio.PortfolioService/GetAnalysisPortfolio"
+	PortfolioService_GetAnalysisSignals_FullMethodName       = "/portfolio.PortfolioService/GetAnalysisSignals"
+	PortfolioService_GetAnalysisSettings_FullMethodName      = "/portfolio.PortfolioService/GetAnalysisSettings"
+	PortfolioService_UpdateAnalysisSettings_FullMethodName   = "/portfolio.PortfolioService/UpdateAnalysisSettings"
+	PortfolioService_GetAnalysisBenchmarks_FullMethodName    = "/portfolio.PortfolioService/GetAnalysisBenchmarks"
+	PortfolioService_SetAnalysisBenchmark_FullMethodName     = "/portfolio.PortfolioService/SetAnalysisBenchmark"
+	PortfolioService_SimulateSale_FullMethodName             = "/portfolio.PortfolioService/SimulateSale"
+	PortfolioService_Rebalance_FullMethodName                = "/portfolio.PortfolioService/Rebalance"
+	PortfolioService_GetAllocationTargets_FullMethodName     = "/portfolio.PortfolioService/GetAllocationTargets"
+	PortfolioService_ReplaceAllocationTargets_FullMethodName = "/portfolio.PortfolioService/ReplaceAllocationTargets"
 )
 
 // PortfolioServiceClient is the client API for PortfolioService service.
@@ -53,6 +64,19 @@ type PortfolioServiceClient interface {
 	GetTaxReport(ctx context.Context, in *GetTaxReportRequest, opts ...grpc.CallOption) (*GetTaxReportResponse, error)
 	// Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
 	GetAccountSummaries(ctx context.Context, in *GetAccountSummariesRequest, opts ...grpc.CallOption) (*GetAccountSummariesResponse, error)
+	// Portfolio analysis (docs/analysis-contract.md): metrics per position and for the portfolio, signals, settings
+	GetAnalysisPositions(ctx context.Context, in *GetAnalysisPositionsRequest, opts ...grpc.CallOption) (*GetAnalysisPositionsResponse, error)
+	GetAnalysisPortfolio(ctx context.Context, in *GetAnalysisPortfolioRequest, opts ...grpc.CallOption) (*GetAnalysisPortfolioResponse, error)
+	GetAnalysisSignals(ctx context.Context, in *GetAnalysisSignalsRequest, opts ...grpc.CallOption) (*GetAnalysisSignalsResponse, error)
+	GetAnalysisSettings(ctx context.Context, in *GetAnalysisSettingsRequest, opts ...grpc.CallOption) (*AnalysisSettings, error)
+	UpdateAnalysisSettings(ctx context.Context, in *UpdateAnalysisSettingsRequest, opts ...grpc.CallOption) (*AnalysisSettings, error)
+	GetAnalysisBenchmarks(ctx context.Context, in *GetAnalysisBenchmarksRequest, opts ...grpc.CallOption) (*GetAnalysisBenchmarksResponse, error)
+	SetAnalysisBenchmark(ctx context.Context, in *SetAnalysisBenchmarkRequest, opts ...grpc.CallOption) (*SetAnalysisBenchmarkResponse, error)
+	// Analysis actions: sale simulation, rebalance proposal, allocation targets (amounts are doubles, base currency)
+	SimulateSale(ctx context.Context, in *SimulateSaleRequest, opts ...grpc.CallOption) (*SimulateSaleResponse, error)
+	Rebalance(ctx context.Context, in *RebalanceRequest, opts ...grpc.CallOption) (*RebalanceResponse, error)
+	GetAllocationTargets(ctx context.Context, in *GetAllocationTargetsRequest, opts ...grpc.CallOption) (*AllocationTargets, error)
+	ReplaceAllocationTargets(ctx context.Context, in *ReplaceAllocationTargetsRequest, opts ...grpc.CallOption) (*AllocationTargets, error)
 }
 
 type portfolioServiceClient struct {
@@ -173,6 +197,116 @@ func (c *portfolioServiceClient) GetAccountSummaries(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *portfolioServiceClient) GetAnalysisPositions(ctx context.Context, in *GetAnalysisPositionsRequest, opts ...grpc.CallOption) (*GetAnalysisPositionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAnalysisPositionsResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAnalysisPositions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) GetAnalysisPortfolio(ctx context.Context, in *GetAnalysisPortfolioRequest, opts ...grpc.CallOption) (*GetAnalysisPortfolioResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAnalysisPortfolioResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAnalysisPortfolio_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) GetAnalysisSignals(ctx context.Context, in *GetAnalysisSignalsRequest, opts ...grpc.CallOption) (*GetAnalysisSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAnalysisSignalsResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAnalysisSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) GetAnalysisSettings(ctx context.Context, in *GetAnalysisSettingsRequest, opts ...grpc.CallOption) (*AnalysisSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnalysisSettings)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAnalysisSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) UpdateAnalysisSettings(ctx context.Context, in *UpdateAnalysisSettingsRequest, opts ...grpc.CallOption) (*AnalysisSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnalysisSettings)
+	err := c.cc.Invoke(ctx, PortfolioService_UpdateAnalysisSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) GetAnalysisBenchmarks(ctx context.Context, in *GetAnalysisBenchmarksRequest, opts ...grpc.CallOption) (*GetAnalysisBenchmarksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAnalysisBenchmarksResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAnalysisBenchmarks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) SetAnalysisBenchmark(ctx context.Context, in *SetAnalysisBenchmarkRequest, opts ...grpc.CallOption) (*SetAnalysisBenchmarkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetAnalysisBenchmarkResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_SetAnalysisBenchmark_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) SimulateSale(ctx context.Context, in *SimulateSaleRequest, opts ...grpc.CallOption) (*SimulateSaleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SimulateSaleResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_SimulateSale_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) Rebalance(ctx context.Context, in *RebalanceRequest, opts ...grpc.CallOption) (*RebalanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RebalanceResponse)
+	err := c.cc.Invoke(ctx, PortfolioService_Rebalance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) GetAllocationTargets(ctx context.Context, in *GetAllocationTargetsRequest, opts ...grpc.CallOption) (*AllocationTargets, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AllocationTargets)
+	err := c.cc.Invoke(ctx, PortfolioService_GetAllocationTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *portfolioServiceClient) ReplaceAllocationTargets(ctx context.Context, in *ReplaceAllocationTargetsRequest, opts ...grpc.CallOption) (*AllocationTargets, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AllocationTargets)
+	err := c.cc.Invoke(ctx, PortfolioService_ReplaceAllocationTargets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PortfolioServiceServer is the server API for PortfolioService service.
 // All implementations must embed UnimplementedPortfolioServiceServer
 // for forward compatibility.
@@ -194,6 +328,19 @@ type PortfolioServiceServer interface {
 	GetTaxReport(context.Context, *GetTaxReportRequest) (*GetTaxReportResponse, error)
 	// Summary per account or per broker since the inception (value, cost, P&L, income, fees, TWR, XIRR)
 	GetAccountSummaries(context.Context, *GetAccountSummariesRequest) (*GetAccountSummariesResponse, error)
+	// Portfolio analysis (docs/analysis-contract.md): metrics per position and for the portfolio, signals, settings
+	GetAnalysisPositions(context.Context, *GetAnalysisPositionsRequest) (*GetAnalysisPositionsResponse, error)
+	GetAnalysisPortfolio(context.Context, *GetAnalysisPortfolioRequest) (*GetAnalysisPortfolioResponse, error)
+	GetAnalysisSignals(context.Context, *GetAnalysisSignalsRequest) (*GetAnalysisSignalsResponse, error)
+	GetAnalysisSettings(context.Context, *GetAnalysisSettingsRequest) (*AnalysisSettings, error)
+	UpdateAnalysisSettings(context.Context, *UpdateAnalysisSettingsRequest) (*AnalysisSettings, error)
+	GetAnalysisBenchmarks(context.Context, *GetAnalysisBenchmarksRequest) (*GetAnalysisBenchmarksResponse, error)
+	SetAnalysisBenchmark(context.Context, *SetAnalysisBenchmarkRequest) (*SetAnalysisBenchmarkResponse, error)
+	// Analysis actions: sale simulation, rebalance proposal, allocation targets (amounts are doubles, base currency)
+	SimulateSale(context.Context, *SimulateSaleRequest) (*SimulateSaleResponse, error)
+	Rebalance(context.Context, *RebalanceRequest) (*RebalanceResponse, error)
+	GetAllocationTargets(context.Context, *GetAllocationTargetsRequest) (*AllocationTargets, error)
+	ReplaceAllocationTargets(context.Context, *ReplaceAllocationTargetsRequest) (*AllocationTargets, error)
 	mustEmbedUnimplementedPortfolioServiceServer()
 }
 
@@ -236,6 +383,39 @@ func (UnimplementedPortfolioServiceServer) GetTaxReport(context.Context, *GetTax
 }
 func (UnimplementedPortfolioServiceServer) GetAccountSummaries(context.Context, *GetAccountSummariesRequest) (*GetAccountSummariesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetAccountSummaries not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAnalysisPositions(context.Context, *GetAnalysisPositionsRequest) (*GetAnalysisPositionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnalysisPositions not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAnalysisPortfolio(context.Context, *GetAnalysisPortfolioRequest) (*GetAnalysisPortfolioResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnalysisPortfolio not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAnalysisSignals(context.Context, *GetAnalysisSignalsRequest) (*GetAnalysisSignalsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnalysisSignals not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAnalysisSettings(context.Context, *GetAnalysisSettingsRequest) (*AnalysisSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnalysisSettings not implemented")
+}
+func (UnimplementedPortfolioServiceServer) UpdateAnalysisSettings(context.Context, *UpdateAnalysisSettingsRequest) (*AnalysisSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateAnalysisSettings not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAnalysisBenchmarks(context.Context, *GetAnalysisBenchmarksRequest) (*GetAnalysisBenchmarksResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAnalysisBenchmarks not implemented")
+}
+func (UnimplementedPortfolioServiceServer) SetAnalysisBenchmark(context.Context, *SetAnalysisBenchmarkRequest) (*SetAnalysisBenchmarkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAnalysisBenchmark not implemented")
+}
+func (UnimplementedPortfolioServiceServer) SimulateSale(context.Context, *SimulateSaleRequest) (*SimulateSaleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SimulateSale not implemented")
+}
+func (UnimplementedPortfolioServiceServer) Rebalance(context.Context, *RebalanceRequest) (*RebalanceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Rebalance not implemented")
+}
+func (UnimplementedPortfolioServiceServer) GetAllocationTargets(context.Context, *GetAllocationTargetsRequest) (*AllocationTargets, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAllocationTargets not implemented")
+}
+func (UnimplementedPortfolioServiceServer) ReplaceAllocationTargets(context.Context, *ReplaceAllocationTargetsRequest) (*AllocationTargets, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplaceAllocationTargets not implemented")
 }
 func (UnimplementedPortfolioServiceServer) mustEmbedUnimplementedPortfolioServiceServer() {}
 func (UnimplementedPortfolioServiceServer) testEmbeddedByValue()                          {}
@@ -456,6 +636,204 @@ func _PortfolioService_GetAccountSummaries_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PortfolioService_GetAnalysisPositions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAnalysisPositionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAnalysisPositions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAnalysisPositions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAnalysisPositions(ctx, req.(*GetAnalysisPositionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_GetAnalysisPortfolio_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAnalysisPortfolioRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAnalysisPortfolio(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAnalysisPortfolio_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAnalysisPortfolio(ctx, req.(*GetAnalysisPortfolioRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_GetAnalysisSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAnalysisSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAnalysisSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAnalysisSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAnalysisSignals(ctx, req.(*GetAnalysisSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_GetAnalysisSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAnalysisSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAnalysisSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAnalysisSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAnalysisSettings(ctx, req.(*GetAnalysisSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_UpdateAnalysisSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateAnalysisSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).UpdateAnalysisSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_UpdateAnalysisSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).UpdateAnalysisSettings(ctx, req.(*UpdateAnalysisSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_GetAnalysisBenchmarks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAnalysisBenchmarksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAnalysisBenchmarks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAnalysisBenchmarks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAnalysisBenchmarks(ctx, req.(*GetAnalysisBenchmarksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_SetAnalysisBenchmark_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetAnalysisBenchmarkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).SetAnalysisBenchmark(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_SetAnalysisBenchmark_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).SetAnalysisBenchmark(ctx, req.(*SetAnalysisBenchmarkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_SimulateSale_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SimulateSaleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).SimulateSale(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_SimulateSale_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).SimulateSale(ctx, req.(*SimulateSaleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_Rebalance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RebalanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).Rebalance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_Rebalance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).Rebalance(ctx, req.(*RebalanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_GetAllocationTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAllocationTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).GetAllocationTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_GetAllocationTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).GetAllocationTargets(ctx, req.(*GetAllocationTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PortfolioService_ReplaceAllocationTargets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaceAllocationTargetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PortfolioServiceServer).ReplaceAllocationTargets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PortfolioService_ReplaceAllocationTargets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PortfolioServiceServer).ReplaceAllocationTargets(ctx, req.(*ReplaceAllocationTargetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PortfolioService_ServiceDesc is the grpc.ServiceDesc for PortfolioService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -506,6 +884,50 @@ var PortfolioService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAccountSummaries",
 			Handler:    _PortfolioService_GetAccountSummaries_Handler,
+		},
+		{
+			MethodName: "GetAnalysisPositions",
+			Handler:    _PortfolioService_GetAnalysisPositions_Handler,
+		},
+		{
+			MethodName: "GetAnalysisPortfolio",
+			Handler:    _PortfolioService_GetAnalysisPortfolio_Handler,
+		},
+		{
+			MethodName: "GetAnalysisSignals",
+			Handler:    _PortfolioService_GetAnalysisSignals_Handler,
+		},
+		{
+			MethodName: "GetAnalysisSettings",
+			Handler:    _PortfolioService_GetAnalysisSettings_Handler,
+		},
+		{
+			MethodName: "UpdateAnalysisSettings",
+			Handler:    _PortfolioService_UpdateAnalysisSettings_Handler,
+		},
+		{
+			MethodName: "GetAnalysisBenchmarks",
+			Handler:    _PortfolioService_GetAnalysisBenchmarks_Handler,
+		},
+		{
+			MethodName: "SetAnalysisBenchmark",
+			Handler:    _PortfolioService_SetAnalysisBenchmark_Handler,
+		},
+		{
+			MethodName: "SimulateSale",
+			Handler:    _PortfolioService_SimulateSale_Handler,
+		},
+		{
+			MethodName: "Rebalance",
+			Handler:    _PortfolioService_Rebalance_Handler,
+		},
+		{
+			MethodName: "GetAllocationTargets",
+			Handler:    _PortfolioService_GetAllocationTargets_Handler,
+		},
+		{
+			MethodName: "ReplaceAllocationTargets",
+			Handler:    _PortfolioService_ReplaceAllocationTargets_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

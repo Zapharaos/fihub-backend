@@ -82,6 +82,126 @@ func (mr *MockPortfolioServiceClientMockRecorder) GetAllocation(ctx, in any, opt
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllocation", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAllocation), varargs...)
 }
 
+// GetAllocationTargets mocks base method.
+func (m *MockPortfolioServiceClient) GetAllocationTargets(ctx context.Context, in *portfoliopb.GetAllocationTargetsRequest, opts ...grpc.CallOption) (*portfoliopb.AllocationTargets, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAllocationTargets", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.AllocationTargets)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAllocationTargets indicates an expected call of GetAllocationTargets.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAllocationTargets(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllocationTargets", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAllocationTargets), varargs...)
+}
+
+// GetAnalysisBenchmarks mocks base method.
+func (m *MockPortfolioServiceClient) GetAnalysisBenchmarks(ctx context.Context, in *portfoliopb.GetAnalysisBenchmarksRequest, opts ...grpc.CallOption) (*portfoliopb.GetAnalysisBenchmarksResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAnalysisBenchmarks", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisBenchmarksResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisBenchmarks indicates an expected call of GetAnalysisBenchmarks.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAnalysisBenchmarks(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisBenchmarks", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAnalysisBenchmarks), varargs...)
+}
+
+// GetAnalysisPortfolio mocks base method.
+func (m *MockPortfolioServiceClient) GetAnalysisPortfolio(ctx context.Context, in *portfoliopb.GetAnalysisPortfolioRequest, opts ...grpc.CallOption) (*portfoliopb.GetAnalysisPortfolioResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAnalysisPortfolio", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisPortfolioResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisPortfolio indicates an expected call of GetAnalysisPortfolio.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAnalysisPortfolio(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisPortfolio", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAnalysisPortfolio), varargs...)
+}
+
+// GetAnalysisPositions mocks base method.
+func (m *MockPortfolioServiceClient) GetAnalysisPositions(ctx context.Context, in *portfoliopb.GetAnalysisPositionsRequest, opts ...grpc.CallOption) (*portfoliopb.GetAnalysisPositionsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAnalysisPositions", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisPositionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisPositions indicates an expected call of GetAnalysisPositions.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAnalysisPositions(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisPositions", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAnalysisPositions), varargs...)
+}
+
+// GetAnalysisSettings mocks base method.
+func (m *MockPortfolioServiceClient) GetAnalysisSettings(ctx context.Context, in *portfoliopb.GetAnalysisSettingsRequest, opts ...grpc.CallOption) (*portfoliopb.AnalysisSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAnalysisSettings", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.AnalysisSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisSettings indicates an expected call of GetAnalysisSettings.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAnalysisSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisSettings", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAnalysisSettings), varargs...)
+}
+
+// GetAnalysisSignals mocks base method.
+func (m *MockPortfolioServiceClient) GetAnalysisSignals(ctx context.Context, in *portfoliopb.GetAnalysisSignalsRequest, opts ...grpc.CallOption) (*portfoliopb.GetAnalysisSignalsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetAnalysisSignals", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisSignalsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisSignals indicates an expected call of GetAnalysisSignals.
+func (mr *MockPortfolioServiceClientMockRecorder) GetAnalysisSignals(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisSignals", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetAnalysisSignals), varargs...)
+}
+
 // GetAssetPosition mocks base method.
 func (m *MockPortfolioServiceClient) GetAssetPosition(ctx context.Context, in *portfoliopb.GetAssetPositionRequest, opts ...grpc.CallOption) (*portfoliopb.GetAssetPositionResponse, error) {
 	m.ctrl.T.Helper()
@@ -242,6 +362,26 @@ func (mr *MockPortfolioServiceClientMockRecorder) GetValueSeries(ctx, in any, op
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetValueSeries", reflect.TypeOf((*MockPortfolioServiceClient)(nil).GetValueSeries), varargs...)
 }
 
+// Rebalance mocks base method.
+func (m *MockPortfolioServiceClient) Rebalance(ctx context.Context, in *portfoliopb.RebalanceRequest, opts ...grpc.CallOption) (*portfoliopb.RebalanceResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Rebalance", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.RebalanceResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Rebalance indicates an expected call of Rebalance.
+func (mr *MockPortfolioServiceClientMockRecorder) Rebalance(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Rebalance", reflect.TypeOf((*MockPortfolioServiceClient)(nil).Rebalance), varargs...)
+}
+
 // Refresh mocks base method.
 func (m *MockPortfolioServiceClient) Refresh(ctx context.Context, in *portfoliopb.RefreshRequest, opts ...grpc.CallOption) (*portfoliopb.RefreshResponse, error) {
 	m.ctrl.T.Helper()
@@ -260,6 +400,86 @@ func (mr *MockPortfolioServiceClientMockRecorder) Refresh(ctx, in any, opts ...a
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockPortfolioServiceClient)(nil).Refresh), varargs...)
+}
+
+// ReplaceAllocationTargets mocks base method.
+func (m *MockPortfolioServiceClient) ReplaceAllocationTargets(ctx context.Context, in *portfoliopb.ReplaceAllocationTargetsRequest, opts ...grpc.CallOption) (*portfoliopb.AllocationTargets, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ReplaceAllocationTargets", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.AllocationTargets)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReplaceAllocationTargets indicates an expected call of ReplaceAllocationTargets.
+func (mr *MockPortfolioServiceClientMockRecorder) ReplaceAllocationTargets(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceAllocationTargets", reflect.TypeOf((*MockPortfolioServiceClient)(nil).ReplaceAllocationTargets), varargs...)
+}
+
+// SetAnalysisBenchmark mocks base method.
+func (m *MockPortfolioServiceClient) SetAnalysisBenchmark(ctx context.Context, in *portfoliopb.SetAnalysisBenchmarkRequest, opts ...grpc.CallOption) (*portfoliopb.SetAnalysisBenchmarkResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetAnalysisBenchmark", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.SetAnalysisBenchmarkResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAnalysisBenchmark indicates an expected call of SetAnalysisBenchmark.
+func (mr *MockPortfolioServiceClientMockRecorder) SetAnalysisBenchmark(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAnalysisBenchmark", reflect.TypeOf((*MockPortfolioServiceClient)(nil).SetAnalysisBenchmark), varargs...)
+}
+
+// SimulateSale mocks base method.
+func (m *MockPortfolioServiceClient) SimulateSale(ctx context.Context, in *portfoliopb.SimulateSaleRequest, opts ...grpc.CallOption) (*portfoliopb.SimulateSaleResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SimulateSale", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.SimulateSaleResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SimulateSale indicates an expected call of SimulateSale.
+func (mr *MockPortfolioServiceClientMockRecorder) SimulateSale(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SimulateSale", reflect.TypeOf((*MockPortfolioServiceClient)(nil).SimulateSale), varargs...)
+}
+
+// UpdateAnalysisSettings mocks base method.
+func (m *MockPortfolioServiceClient) UpdateAnalysisSettings(ctx context.Context, in *portfoliopb.UpdateAnalysisSettingsRequest, opts ...grpc.CallOption) (*portfoliopb.AnalysisSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateAnalysisSettings", varargs...)
+	ret0, _ := ret[0].(*portfoliopb.AnalysisSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAnalysisSettings indicates an expected call of UpdateAnalysisSettings.
+func (mr *MockPortfolioServiceClientMockRecorder) UpdateAnalysisSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAnalysisSettings", reflect.TypeOf((*MockPortfolioServiceClient)(nil).UpdateAnalysisSettings), varargs...)
 }
 
 // MockPortfolioServiceServer is a mock of PortfolioServiceServer interface.
@@ -314,6 +534,96 @@ func (m *MockPortfolioServiceServer) GetAllocation(arg0 context.Context, arg1 *p
 func (mr *MockPortfolioServiceServerMockRecorder) GetAllocation(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllocation", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAllocation), arg0, arg1)
+}
+
+// GetAllocationTargets mocks base method.
+func (m *MockPortfolioServiceServer) GetAllocationTargets(arg0 context.Context, arg1 *portfoliopb.GetAllocationTargetsRequest) (*portfoliopb.AllocationTargets, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAllocationTargets", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.AllocationTargets)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAllocationTargets indicates an expected call of GetAllocationTargets.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAllocationTargets(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllocationTargets", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAllocationTargets), arg0, arg1)
+}
+
+// GetAnalysisBenchmarks mocks base method.
+func (m *MockPortfolioServiceServer) GetAnalysisBenchmarks(arg0 context.Context, arg1 *portfoliopb.GetAnalysisBenchmarksRequest) (*portfoliopb.GetAnalysisBenchmarksResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAnalysisBenchmarks", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisBenchmarksResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisBenchmarks indicates an expected call of GetAnalysisBenchmarks.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAnalysisBenchmarks(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisBenchmarks", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAnalysisBenchmarks), arg0, arg1)
+}
+
+// GetAnalysisPortfolio mocks base method.
+func (m *MockPortfolioServiceServer) GetAnalysisPortfolio(arg0 context.Context, arg1 *portfoliopb.GetAnalysisPortfolioRequest) (*portfoliopb.GetAnalysisPortfolioResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAnalysisPortfolio", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisPortfolioResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisPortfolio indicates an expected call of GetAnalysisPortfolio.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAnalysisPortfolio(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisPortfolio", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAnalysisPortfolio), arg0, arg1)
+}
+
+// GetAnalysisPositions mocks base method.
+func (m *MockPortfolioServiceServer) GetAnalysisPositions(arg0 context.Context, arg1 *portfoliopb.GetAnalysisPositionsRequest) (*portfoliopb.GetAnalysisPositionsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAnalysisPositions", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisPositionsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisPositions indicates an expected call of GetAnalysisPositions.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAnalysisPositions(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisPositions", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAnalysisPositions), arg0, arg1)
+}
+
+// GetAnalysisSettings mocks base method.
+func (m *MockPortfolioServiceServer) GetAnalysisSettings(arg0 context.Context, arg1 *portfoliopb.GetAnalysisSettingsRequest) (*portfoliopb.AnalysisSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAnalysisSettings", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.AnalysisSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisSettings indicates an expected call of GetAnalysisSettings.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAnalysisSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisSettings", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAnalysisSettings), arg0, arg1)
+}
+
+// GetAnalysisSignals mocks base method.
+func (m *MockPortfolioServiceServer) GetAnalysisSignals(arg0 context.Context, arg1 *portfoliopb.GetAnalysisSignalsRequest) (*portfoliopb.GetAnalysisSignalsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAnalysisSignals", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.GetAnalysisSignalsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAnalysisSignals indicates an expected call of GetAnalysisSignals.
+func (mr *MockPortfolioServiceServerMockRecorder) GetAnalysisSignals(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisSignals", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetAnalysisSignals), arg0, arg1)
 }
 
 // GetAssetPosition mocks base method.
@@ -436,6 +746,21 @@ func (mr *MockPortfolioServiceServerMockRecorder) GetValueSeries(arg0, arg1 any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetValueSeries", reflect.TypeOf((*MockPortfolioServiceServer)(nil).GetValueSeries), arg0, arg1)
 }
 
+// Rebalance mocks base method.
+func (m *MockPortfolioServiceServer) Rebalance(arg0 context.Context, arg1 *portfoliopb.RebalanceRequest) (*portfoliopb.RebalanceResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Rebalance", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.RebalanceResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Rebalance indicates an expected call of Rebalance.
+func (mr *MockPortfolioServiceServerMockRecorder) Rebalance(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Rebalance", reflect.TypeOf((*MockPortfolioServiceServer)(nil).Rebalance), arg0, arg1)
+}
+
 // Refresh mocks base method.
 func (m *MockPortfolioServiceServer) Refresh(arg0 context.Context, arg1 *portfoliopb.RefreshRequest) (*portfoliopb.RefreshResponse, error) {
 	m.ctrl.T.Helper()
@@ -449,6 +774,66 @@ func (m *MockPortfolioServiceServer) Refresh(arg0 context.Context, arg1 *portfol
 func (mr *MockPortfolioServiceServerMockRecorder) Refresh(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockPortfolioServiceServer)(nil).Refresh), arg0, arg1)
+}
+
+// ReplaceAllocationTargets mocks base method.
+func (m *MockPortfolioServiceServer) ReplaceAllocationTargets(arg0 context.Context, arg1 *portfoliopb.ReplaceAllocationTargetsRequest) (*portfoliopb.AllocationTargets, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReplaceAllocationTargets", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.AllocationTargets)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReplaceAllocationTargets indicates an expected call of ReplaceAllocationTargets.
+func (mr *MockPortfolioServiceServerMockRecorder) ReplaceAllocationTargets(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceAllocationTargets", reflect.TypeOf((*MockPortfolioServiceServer)(nil).ReplaceAllocationTargets), arg0, arg1)
+}
+
+// SetAnalysisBenchmark mocks base method.
+func (m *MockPortfolioServiceServer) SetAnalysisBenchmark(arg0 context.Context, arg1 *portfoliopb.SetAnalysisBenchmarkRequest) (*portfoliopb.SetAnalysisBenchmarkResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAnalysisBenchmark", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.SetAnalysisBenchmarkResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAnalysisBenchmark indicates an expected call of SetAnalysisBenchmark.
+func (mr *MockPortfolioServiceServerMockRecorder) SetAnalysisBenchmark(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAnalysisBenchmark", reflect.TypeOf((*MockPortfolioServiceServer)(nil).SetAnalysisBenchmark), arg0, arg1)
+}
+
+// SimulateSale mocks base method.
+func (m *MockPortfolioServiceServer) SimulateSale(arg0 context.Context, arg1 *portfoliopb.SimulateSaleRequest) (*portfoliopb.SimulateSaleResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SimulateSale", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.SimulateSaleResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SimulateSale indicates an expected call of SimulateSale.
+func (mr *MockPortfolioServiceServerMockRecorder) SimulateSale(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SimulateSale", reflect.TypeOf((*MockPortfolioServiceServer)(nil).SimulateSale), arg0, arg1)
+}
+
+// UpdateAnalysisSettings mocks base method.
+func (m *MockPortfolioServiceServer) UpdateAnalysisSettings(arg0 context.Context, arg1 *portfoliopb.UpdateAnalysisSettingsRequest) (*portfoliopb.AnalysisSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateAnalysisSettings", arg0, arg1)
+	ret0, _ := ret[0].(*portfoliopb.AnalysisSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAnalysisSettings indicates an expected call of UpdateAnalysisSettings.
+func (mr *MockPortfolioServiceServerMockRecorder) UpdateAnalysisSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAnalysisSettings", reflect.TypeOf((*MockPortfolioServiceServer)(nil).UpdateAnalysisSettings), arg0, arg1)
 }
 
 // mustEmbedUnimplementedPortfolioServiceServer mocks base method.

@@ -44,6 +44,11 @@ type Alerts interface {
 	AfterRecompute(ctx context.Context, userID uuid.UUID) int
 }
 
+// Signals evaluates the analysis signals of a user whose snapshots were recomputed (see cmd/portfolio/app/insights)
+type Signals interface {
+	AfterRecompute(ctx context.Context, userID uuid.UUID) int
+}
+
 // Engine runs the recomputations
 type Engine struct {
 	Config Config
@@ -55,6 +60,8 @@ type Engine struct {
 	Now func() time.Time
 	// Alerts evaluates the alerts (nil: no alerts)
 	Alerts Alerts
+	// Signals evaluates the analysis signals (nil: none)
+	Signals Signals
 
 	wake     chan struct{}
 	mu       sync.Mutex
@@ -175,6 +182,9 @@ func (e *Engine) RunOnce(ctx context.Context) int {
 		}
 		if e.Alerts != nil {
 			e.Alerts.AfterRecompute(ctx, claim.UserID)
+		}
+		if e.Signals != nil {
+			e.Signals.AfterRecompute(ctx, claim.UserID)
 		}
 		zap.L().Debug("portfolio: recomputed", zap.String("user_id", claim.UserID.String()),
 			zap.String("from", claim.From().Format(portfolio.DateLayout)), zap.Duration("duration", time.Since(start)))

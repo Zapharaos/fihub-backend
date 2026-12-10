@@ -65,7 +65,14 @@ func (r *Postgres) HeldAssets(ctx context.Context) ([]HeldAsset, error) {
 		FROM assets a JOIN transactions t ON t.asset_id = a.id
 		WHERE a.price_source IN ('yahoo', 'coingecko') AND a.price_source_id IS NOT NULL
 		GROUP BY a.id, a.price_source, a.price_source_id, a.quote_currency
-		ORDER BY a.id`)
+		UNION ALL
+		-- benchmark indices (portfolio analysis) without transactions: 5 years of history
+		SELECT a.id, a.price_source, a.price_source_id, a.quote_currency,
+			(CURRENT_DATE - INTERVAL '5 years')::timestamptz AS first_date
+		FROM assets a
+		WHERE a.is_benchmark AND a.price_source IN ('yahoo', 'coingecko') AND a.price_source_id IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.asset_id = a.id)
+		ORDER BY 1`)
 	if err != nil {
 		return nil, err
 	}
