@@ -350,6 +350,13 @@ func (s *Service) UpdateUserPreferences(ctx context.Context, req *userpb.UpdateU
 	prefs.AlertSyncBroken = req.AlertSyncBroken
 	prefs.AlertMissingPrice = req.AlertMissingPrice
 	prefs.AlertConsentExpiring = req.AlertConsentExpiring
+	if req.DateFormat != nil {
+		format := req.GetDateFormat()
+		if !models.IsValidDateFormat(format) {
+			return &userpb.UpdateUserPreferencesResponse{}, status.Error(codes.InvalidArgument, models.ErrDateFormatInvalid.Error())
+		}
+		prefs.DateFormat = &format
+	}
 
 	if err = repositories.R().UpdatePreferences(userID, prefs); err != nil {
 		zap.L().Error("UpdateUserPreferences", zap.Error(err))

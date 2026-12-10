@@ -12,7 +12,7 @@ import (
 
 // userColumns are the columns selected to build a models.User
 const userColumns = `u.id, u.email, u.created_at, u.updated_at, u.first_name, u.last_name, u.analysis_currency, u.hide_amounts,
-			  u.alert_move_threshold, u.alert_strong_move, u.alert_sync_broken, u.alert_missing_price, u.alert_consent_expiring,
+			  u.alert_move_threshold, u.alert_strong_move, u.alert_sync_broken, u.alert_missing_price, u.alert_consent_expiring, u.date_format,
 			  EXISTS (SELECT 1 FROM user_avatars a WHERE a.user_id = u.id) AS has_avatar,
 			  (SELECT a.updated_at FROM user_avatars a WHERE a.user_id = u.id) AS avatar_updated_at`
 
@@ -261,9 +261,11 @@ func (r *PostgresRepository) UpdatePreferences(userID uuid.UUID, prefs models.Us
 			      alert_sync_broken = COALESCE(CAST(:alert_sync_broken AS boolean), u.alert_sync_broken),
 			      alert_missing_price = COALESCE(CAST(:alert_missing_price AS boolean), u.alert_missing_price),
 			      alert_consent_expiring = COALESCE(CAST(:alert_consent_expiring AS boolean), u.alert_consent_expiring),
+			      date_format = COALESCE(CAST(:date_format AS varchar), u.date_format),
 			      updated_at = :updated_at
 			  WHERE u.ID = :ID`
 	params := map[string]interface{}{
+		"date_format":            prefs.DateFormat,
 		"ID":                     userID,
 		"analysis_currency":      prefs.AnalysisCurrency,
 		"hide_amounts":           prefs.HideAmounts,

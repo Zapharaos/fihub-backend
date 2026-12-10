@@ -181,6 +181,8 @@ func transactionExportColumns(keys []string, lang language.Tag) spit.Columns {
 // @Param 			currency 	query 	[]string 	false 	"currencies (repeatable or comma separated)" collectionFormat(multi)
 // @Param 			min_amount 	query 	string 		false 	"min amount (price, decimal, inclusive)"
 // @Param 			max_amount 	query 	string 		false 	"max amount (price, decimal, inclusive)"
+// @Param 			min_quantity 	query 	string 		false 	"min quantity (decimal, inclusive)"
+// @Param 			max_quantity 	query 	string 		false 	"max quantity (decimal, inclusive)"
 // @Param 			sync_run_id query 	string 		false 	"only the transactions created by this synchronization run"
 // @Param 			import_id 	query 	string 		false 	"only the transactions created by this file import"
 // @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"

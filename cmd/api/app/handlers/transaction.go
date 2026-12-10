@@ -318,6 +318,8 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 // @Param 			currency 	query 	[]string 	false 	"currencies (repeatable or comma separated)" collectionFormat(multi)
 // @Param 			min_amount 	query 	string 		false 	"min amount (price, decimal, inclusive)"
 // @Param 			max_amount 	query 	string 		false 	"max amount (price, decimal, inclusive)"
+// @Param 			min_quantity 	query 	string 		false 	"min quantity (decimal, inclusive)"
+// @Param 			max_quantity 	query 	string 		false 	"max quantity (decimal, inclusive)"
 // @Param 			sync_run_id query 	string 		false 	"only the transactions created by this synchronization run"
 // @Param 			import_id 	query 	string 		false 	"only the transactions created by this file import"
 // @Param 			from 		query 	string 		false 	"min date (RFC3339, inclusive)"
@@ -402,17 +404,19 @@ func withBrokers(w http.ResponseWriter, r *http.Request, protoTransactions []*tr
 func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.ListTransactionsRequest, error) {
 	query := r.URL.Query()
 	request := &transactionpb.ListTransactionsRequest{
-		UserId:     userID,
-		AccountIds: splitList(query["account_id"]),
-		BrokerIds:  splitList(query["broker_id"]),
-		AssetIds:   splitList(query["asset_id"]),
-		Search:     query.Get("search"),
-		Sort:       query.Get("sort"),
-		Sources:    splitList(query["source"]),
-		MinAmount:  query.Get("min_amount"),
-		MaxAmount:  query.Get("max_amount"),
-		SyncRunId:  query.Get("sync_run_id"),
-		ImportId:   query.Get("import_id"),
+		UserId:      userID,
+		AccountIds:  splitList(query["account_id"]),
+		BrokerIds:   splitList(query["broker_id"]),
+		AssetIds:    splitList(query["asset_id"]),
+		Search:      query.Get("search"),
+		Sort:        query.Get("sort"),
+		Sources:     splitList(query["source"]),
+		MinAmount:   query.Get("min_amount"),
+		MaxAmount:   query.Get("max_amount"),
+		MinQuantity: query.Get("min_quantity"),
+		MaxQuantity: query.Get("max_quantity"),
+		SyncRunId:   query.Get("sync_run_id"),
+		ImportId:    query.Get("import_id"),
 	}
 	// currency: a single value keeps the historical behaviour, several values (repeatable or comma separated) filter on any
 	if currencies := splitList(query["currency"]); len(currencies) == 1 {
@@ -425,7 +429,7 @@ func parseTransactionsQuery(r *http.Request, userID string) (*transactionpb.List
 			return nil, errSourceInvalid
 		}
 	}
-	for _, amount := range []string{request.MinAmount, request.MaxAmount} {
+	for _, amount := range []string{request.MinAmount, request.MaxAmount, request.MinQuantity, request.MaxQuantity} {
 		if amount == "" {
 			continue
 		}

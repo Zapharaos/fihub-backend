@@ -116,6 +116,7 @@ error.benchmark-invalid: "The benchmark is invalid."
 error.limit-invalid: "The limit is invalid."
 error.tax-year-invalid: "The tax year is invalid."
 error.alert-threshold-invalid: "The alert threshold must be greater than 0 and at most 100 %."
+error.date-format-invalid: "The date format is invalid."
 
 # Alerts (notification types alert_*, the parameters are the notification data; reference texts for the clients)
 notification.alert_strong_move.portfolio: "Your portfolio moved by {{.change_percent}} % on {{.date}} (threshold {{.threshold}} %)."

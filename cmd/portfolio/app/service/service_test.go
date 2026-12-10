@@ -262,7 +262,7 @@ func TestGetAllocation(t *testing.T) {
 	r, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), Date: "2024-01-02"})
 	require.NoError(t, err)
 	require.Len(t, r.GetItems(), 1)
-	assert.Equal(t, "CW8", r.GetItems()[0].GetLabel())
+	assert.Equal(t, "CW8 · MSCI World", r.GetItems()[0].GetLabel(), "the symbol and the name")
 	assert.Equal(t, "100", r.GetItems()[0].GetWeight())
 
 	r, err = svc.GetAllocation(ctx(), &portfoliopb.GetAllocationRequest{UserId: user.String(), GroupBy: "account"})

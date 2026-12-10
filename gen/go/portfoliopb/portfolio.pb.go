@@ -71,7 +71,9 @@ type GetStatusResponse struct {
 	// Last day of the snapshots (empty: none yet)
 	AsOf string `protobuf:"bytes,2,opt,name=as_of,json=asOf,proto3" json:"as_of,omitempty"`
 	// A recomputation is pending
-	Pending       bool `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	Pending bool `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	// When the snapshots were last computed (RFC 3339, empty: none yet)
+	ComputedAt    string `protobuf:"bytes,4,opt,name=computed_at,json=computedAt,proto3" json:"computed_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,6 +127,13 @@ func (x *GetStatusResponse) GetPending() bool {
 		return x.Pending
 	}
 	return false
+}
+
+func (x *GetStatusResponse) GetComputedAt() string {
+	if x != nil {
+		return x.ComputedAt
+	}
+	return ""
 }
 
 type RefreshRequest struct {
@@ -3487,11 +3496,13 @@ const file_portfolio_proto_rawDesc = "" +
 	"\n" +
 	"\x0fportfolio.proto\x12\tportfolio\"+\n" +
 	"\x10GetStatusRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"g\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x88\x01\n" +
 	"\x11GetStatusResponse\x12#\n" +
 	"\rbase_currency\x18\x01 \x01(\tR\fbaseCurrency\x12\x13\n" +
 	"\x05as_of\x18\x02 \x01(\tR\x04asOf\x12\x18\n" +
-	"\apending\x18\x03 \x01(\bR\apending\")\n" +
+	"\apending\x18\x03 \x01(\bR\apending\x12\x1f\n" +
+	"\vcomputed_at\x18\x04 \x01(\tR\n" +
+	"computedAt\")\n" +
 	"\x0eRefreshRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\")\n" +
 	"\x0fRefreshResponse\x12\x16\n" +

@@ -33,6 +33,8 @@ message GetStatusResponse {
   string as_of = 2;
   // A recomputation is pending
   bool pending = 3;
+  // When the snapshots were last computed (RFC 3339, empty: none yet)
+  string computed_at = 4;
 }
 
 message RefreshRequest {

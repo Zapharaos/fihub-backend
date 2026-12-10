@@ -9,6 +9,8 @@ type PortfolioStatus struct {
 	BaseCurrency string `json:"base_currency" example:"EUR"`
 	// AsOf is the last day of the snapshots (empty when none yet)
 	AsOf string `json:"as_of" example:"2026-12-08"`
+	// ComputedAt is when the snapshots were last computed (RFC 3339, empty when none yet)
+	ComputedAt string `json:"computed_at,omitempty" example:"2026-12-08T22:05:00Z"`
 	// Pending is true while a recomputation is queued
 	Pending bool `json:"pending"`
 }

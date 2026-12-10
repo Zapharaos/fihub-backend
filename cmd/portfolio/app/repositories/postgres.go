@@ -135,7 +135,7 @@ func (r *Postgres) load(ctx context.Context, userID uuid.UUID, withTxs bool) (In
 	}
 	for _, t := range txs {
 		in.Txs = append(in.Txs, portfolio.Tx{ID: t.ID, AccountID: t.AccountID, AssetID: t.AssetID, Date: t.Date.UTC(),
-			Type: t.Type, Quantity: t.Quantity, Price: t.Price, PriceUnit: t.PriceUnit, Currency: t.Currency,
+			Type: t.Type.Base(), Quantity: t.Quantity, Price: t.Price, PriceUnit: t.PriceUnit, Currency: t.Currency,
 			Fee: t.Fee, FeeCurrency: t.FeeCurrency})
 	}
 	return in, nil
@@ -235,6 +235,17 @@ func (r *Postgres) Pending(ctx context.Context, userID uuid.UUID) (bool, error) 
 	var pending bool
 	err := r.conn.GetContext(ctx, &pending, `SELECT EXISTS(SELECT 1 FROM portfolio_dirty WHERE user_id = $1)`, userID)
 	return pending, err
+}
+
+// ComputedAt implements Repository
+func (r *Postgres) ComputedAt(ctx context.Context, userID uuid.UUID) (*time.Time, error) {
+	var at *time.Time
+	err := r.conn.GetContext(ctx, &at, `SELECT MAX(computed_at) FROM account_snapshots WHERE user_id = $1`, userID)
+	if at != nil {
+		utc := at.UTC()
+		at = &utc
+	}
+	return at, err
 }
 
 var positionColumns = []string{"user_id", "account_id", "asset_id", "snapshot_date", "quantity", "currency", "cost_basis",

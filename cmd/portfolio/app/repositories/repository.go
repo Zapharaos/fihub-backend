@@ -85,6 +85,8 @@ type Repository interface {
 	RollForward(ctx context.Context, day time.Time) (int64, error)
 	// Pending indicates whether the user has dirty marks
 	Pending(ctx context.Context, userID uuid.UUID) (bool, error)
+	// ComputedAt returns when the snapshots of the user were last computed (nil: none)
+	ComputedAt(ctx context.Context, userID uuid.UUID) (*time.Time, error)
 
 	// SaveSnapshots replaces the snapshots of a user from a day (inclusive) in a single transaction
 	SaveSnapshots(ctx context.Context, userID uuid.UUID, from time.Time, base string, result portfolio.Result) error

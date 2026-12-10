@@ -56,6 +56,10 @@ type AssetRepository interface {
 	FindDuplicate(input models.AssetInput) (models.Asset, bool, error)
 	// SetPriceMapping sets the price mapping of an asset which has none yet (false when unknown or already mapped)
 	SetPriceMapping(assetID uuid.UUID, input models.AssetInput) (bool, error)
+	// SetAlias sets the custom name of an asset for a user (an empty alias removes it; false: unknown asset)
+	SetAlias(userID, assetID uuid.UUID, alias string) (bool, error)
+	// ListAliases returns the assets a user gave a custom name to (Alias set), by alias
+	ListAliases(userID uuid.UUID) ([]models.Asset, error)
 }
 
 var (

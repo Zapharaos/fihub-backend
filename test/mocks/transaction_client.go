@@ -362,6 +362,26 @@ func (mr *MockTransactionServiceClientMockRecorder) ListAccounts(ctx, in any, op
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAccounts", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListAccounts), varargs...)
 }
 
+// ListAssetAliases mocks base method.
+func (m *MockTransactionServiceClient) ListAssetAliases(ctx context.Context, in *transactionpb.ListAssetAliasesRequest, opts ...grpc.CallOption) (*transactionpb.ListAssetAliasesResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListAssetAliases", varargs...)
+	ret0, _ := ret[0].(*transactionpb.ListAssetAliasesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAssetAliases indicates an expected call of ListAssetAliases.
+func (mr *MockTransactionServiceClientMockRecorder) ListAssetAliases(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssetAliases", reflect.TypeOf((*MockTransactionServiceClient)(nil).ListAssetAliases), varargs...)
+}
+
 // ListAssets mocks base method.
 func (m *MockTransactionServiceClient) ListAssets(ctx context.Context, in *transactionpb.ListAssetsRequest, opts ...grpc.CallOption) (*transactionpb.ListAssetsResponse, error) {
 	m.ctrl.T.Helper()
@@ -460,6 +480,26 @@ func (mr *MockTransactionServiceClientMockRecorder) SetAccountCredentials(ctx, i
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAccountCredentials", reflect.TypeOf((*MockTransactionServiceClient)(nil).SetAccountCredentials), varargs...)
+}
+
+// SetAssetAlias mocks base method.
+func (m *MockTransactionServiceClient) SetAssetAlias(ctx context.Context, in *transactionpb.SetAssetAliasRequest, opts ...grpc.CallOption) (*transactionpb.SetAssetAliasResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetAssetAlias", varargs...)
+	ret0, _ := ret[0].(*transactionpb.SetAssetAliasResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAssetAlias indicates an expected call of SetAssetAlias.
+func (mr *MockTransactionServiceClientMockRecorder) SetAssetAlias(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAssetAlias", reflect.TypeOf((*MockTransactionServiceClient)(nil).SetAssetAlias), varargs...)
 }
 
 // UpdateAccount mocks base method.
@@ -786,6 +826,21 @@ func (mr *MockTransactionServiceServerMockRecorder) ListAccounts(arg0, arg1 any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAccounts", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListAccounts), arg0, arg1)
 }
 
+// ListAssetAliases mocks base method.
+func (m *MockTransactionServiceServer) ListAssetAliases(arg0 context.Context, arg1 *transactionpb.ListAssetAliasesRequest) (*transactionpb.ListAssetAliasesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAssetAliases", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.ListAssetAliasesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAssetAliases indicates an expected call of ListAssetAliases.
+func (mr *MockTransactionServiceServerMockRecorder) ListAssetAliases(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAssetAliases", reflect.TypeOf((*MockTransactionServiceServer)(nil).ListAssetAliases), arg0, arg1)
+}
+
 // ListAssets mocks base method.
 func (m *MockTransactionServiceServer) ListAssets(arg0 context.Context, arg1 *transactionpb.ListAssetsRequest) (*transactionpb.ListAssetsResponse, error) {
 	m.ctrl.T.Helper()
@@ -859,6 +914,21 @@ func (m *MockTransactionServiceServer) SetAccountCredentials(arg0 context.Contex
 func (mr *MockTransactionServiceServerMockRecorder) SetAccountCredentials(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAccountCredentials", reflect.TypeOf((*MockTransactionServiceServer)(nil).SetAccountCredentials), arg0, arg1)
+}
+
+// SetAssetAlias mocks base method.
+func (m *MockTransactionServiceServer) SetAssetAlias(arg0 context.Context, arg1 *transactionpb.SetAssetAliasRequest) (*transactionpb.SetAssetAliasResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAssetAlias", arg0, arg1)
+	ret0, _ := ret[0].(*transactionpb.SetAssetAliasResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetAssetAlias indicates an expected call of SetAssetAlias.
+func (mr *MockTransactionServiceServerMockRecorder) SetAssetAlias(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAssetAlias", reflect.TypeOf((*MockTransactionServiceServer)(nil).SetAssetAlias), arg0, arg1)
 }
 
 // UpdateAccount mocks base method.

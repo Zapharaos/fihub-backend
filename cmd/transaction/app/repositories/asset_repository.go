@@ -162,3 +162,33 @@ func (r PostgresAssetRepository) FindDuplicate(input models.AssetInput) (models.
 
 	return utils.ScanFirstStruct[models.Asset](rows)
 }
+
+// SetAlias sets the custom name of an asset for a user (an empty alias removes it). It returns false when the
+// asset is unknown.
+func (r PostgresAssetRepository) SetAlias(userID, assetID uuid.UUID, alias string) (bool, error) {
+	if alias == "" {
+		_, err := r.conn.Exec(`DELETE FROM asset_aliases WHERE user_id = $1 AND asset_id = $2`, userID, assetID)
+		return err == nil, err
+	}
+	result, err := r.conn.Exec(`INSERT INTO asset_aliases (user_id, asset_id, alias)
+		SELECT $1, id, $3 FROM assets WHERE id = $2
+		ON CONFLICT (user_id, asset_id) DO UPDATE SET alias = EXCLUDED.alias, updated_at = NOW()`, userID, assetID, alias)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n > 0, err
+}
+
+// ListAliases returns the assets a user gave a custom name to, with their alias, ordered by alias
+func (r PostgresAssetRepository) ListAliases(userID uuid.UUID) ([]models.Asset, error) {
+	rows, err := r.conn.Queryx(`SELECT a.id, a.symbol, a.name, a.type, a.isin, a.quote_currency, a.exchange,
+       a.price_source, a.price_source_id, a.last_price_date, a.logo_url, a.country, a.created_at, a.updated_at,
+       al.alias FROM asset_aliases al JOIN assets a ON a.id = al.asset_id WHERE al.user_id = $1
+       ORDER BY al.alias ASC, a.id ASC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	return utils.ScanAllStruct[models.Asset](rows)
+}

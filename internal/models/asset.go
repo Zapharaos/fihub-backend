@@ -69,8 +69,10 @@ const (
 
 var (
 	ErrAssetInvalid = errors.New("asset-invalid")
-	ErrAssetExists  = errors.New("asset-exists")
-	ErrAssetInUse   = errors.New("asset-in-use")
+	// ErrAssetAliasInvalid is returned for an alias longer than AssetAliasMaxLength
+	ErrAssetAliasInvalid = errors.New("asset-alias-invalid")
+	ErrAssetExists       = errors.New("asset-exists")
+	ErrAssetInUse        = errors.New("asset-in-use")
 	// ErrAssetPriceMappingInvalid: invalid price source, missing source id or quote currency
 	ErrAssetPriceMappingInvalid = errors.New("asset-price-mapping-invalid")
 	// ErrAssetLogoInvalid: the logo is not an https URL of at most AssetLogoURLMaxLength characters
@@ -127,7 +129,9 @@ type Asset struct {
 	LogoURL *string `json:"logo_url" db:"logo_url" example:"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png"`
 	// Country is the ISO 3166-1 alpha-2 country of the issuer (stocks) or the domicile (funds, set by an
 	// administrator); null for the crypto-assets and when unknown
-	Country   *string   `json:"country" db:"country" example:"FR"`
+	Country *string `json:"country" db:"country" example:"FR"`
+	// Alias is the custom name the current user gave to the asset (only set by the alias endpoints)
+	Alias     *string   `json:"alias,omitempty" db:"alias" example:"PEA S&P 500"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
@@ -303,4 +307,16 @@ func IsCoinGeckoLogoURL(value string) bool {
 	u, _ := url.Parse(value)
 	host := strings.ToLower(u.Hostname())
 	return host == "coingecko.com" || strings.HasSuffix(host, ".coingecko.com")
+}
+
+// AssetAliasMaxLength is the maximum length (characters) of the custom name of an asset
+const AssetAliasMaxLength = 100
+
+// NormalizeAssetAlias trims an alias and checks its length (an empty alias removes it)
+func NormalizeAssetAlias(alias string) (string, error) {
+	alias = strings.TrimSpace(alias)
+	if len([]rune(alias)) > AssetAliasMaxLength {
+		return "", ErrAssetAliasInvalid
+	}
+	return alias, nil
 }

@@ -116,6 +116,7 @@ error.benchmark-invalid: "L'indice de référence est invalide."
 error.limit-invalid: "La limite est invalide."
 error.tax-year-invalid: "L'année fiscale est invalide."
 error.alert-threshold-invalid: "Le seuil d'alerte doit être supérieur à 0 et au plus égal à 100 %."
+error.date-format-invalid: "Le format de date est invalide."
 
 # Alertes (notifications de type alert_*, les paramètres sont les données de la notification ; textes de référence pour les clients)
 notification.alert_strong_move.portfolio: "Votre portefeuille a varié de {{.change_percent}} % le {{.date}} (seuil {{.threshold}} %)."

@@ -71,23 +71,23 @@ func (mr *SecurityRoleRepositoryMockRecorder) Create(role, permissions any) *gom
 }
 
 // Delete mocks base method.
-func (m *SecurityRoleRepository) Delete(uuid uuid.UUID) error {
+func (m *SecurityRoleRepository) Delete(arg0 uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Delete", uuid)
+	ret := m.ctrl.Call(m, "Delete", arg0)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Delete indicates an expected call of Delete.
-func (mr *SecurityRoleRepositoryMockRecorder) Delete(uuid any) *gomock.Call {
+func (mr *SecurityRoleRepositoryMockRecorder) Delete(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*SecurityRoleRepository)(nil).Delete), uuid)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*SecurityRoleRepository)(nil).Delete), arg0)
 }
 
 // Get mocks base method.
-func (m *SecurityRoleRepository) Get(uuid uuid.UUID) (models.Role, bool, error) {
+func (m *SecurityRoleRepository) Get(arg0 uuid.UUID) (models.Role, bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Get", uuid)
+	ret := m.ctrl.Call(m, "Get", arg0)
 	ret0, _ := ret[0].(models.Role)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
@@ -95,9 +95,9 @@ func (m *SecurityRoleRepository) Get(uuid uuid.UUID) (models.Role, bool, error) 
 }
 
 // Get indicates an expected call of Get.
-func (mr *SecurityRoleRepositoryMockRecorder) Get(uuid any) *gomock.Call {
+func (mr *SecurityRoleRepositoryMockRecorder) Get(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*SecurityRoleRepository)(nil).Get), uuid)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*SecurityRoleRepository)(nil).Get), arg0)
 }
 
 // GetByName mocks base method.
@@ -117,9 +117,9 @@ func (mr *SecurityRoleRepositoryMockRecorder) GetByName(name any) *gomock.Call {
 }
 
 // GetWithPermissions mocks base method.
-func (m *SecurityRoleRepository) GetWithPermissions(uuid uuid.UUID) (models.RoleWithPermissions, bool, error) {
+func (m *SecurityRoleRepository) GetWithPermissions(arg0 uuid.UUID) (models.RoleWithPermissions, bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetWithPermissions", uuid)
+	ret := m.ctrl.Call(m, "GetWithPermissions", arg0)
 	ret0, _ := ret[0].(models.RoleWithPermissions)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
@@ -127,9 +127,9 @@ func (m *SecurityRoleRepository) GetWithPermissions(uuid uuid.UUID) (models.Role
 }
 
 // GetWithPermissions indicates an expected call of GetWithPermissions.
-func (mr *SecurityRoleRepositoryMockRecorder) GetWithPermissions(uuid any) *gomock.Call {
+func (mr *SecurityRoleRepositoryMockRecorder) GetWithPermissions(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWithPermissions", reflect.TypeOf((*SecurityRoleRepository)(nil).GetWithPermissions), uuid)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWithPermissions", reflect.TypeOf((*SecurityRoleRepository)(nil).GetWithPermissions), arg0)
 }
 
 // List mocks base method.

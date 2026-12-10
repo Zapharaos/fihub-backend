@@ -54,7 +54,7 @@ dev:
 	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP)
 
 dev-d:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) -$(DETACHED)
+	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(DETACHED)
 
 dev-b:
 	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(BUILD_FLAG)
@@ -90,7 +90,6 @@ mocks:
 	go generate ./internal/audit/mockgen.go
 	go generate ./internal/notifications/mockgen.go
 	go generate ./cmd/auth/app/repositories/mockgen.go
-	go generate ./pkg/translation/mockgen.go
 
 # Proto commands
 proto-gen:

@@ -68,6 +68,9 @@ type User struct {
 	AlertSyncBroken      bool    `json:"alert_sync_broken" db:"alert_sync_broken"`
 	AlertMissingPrice    bool    `json:"alert_missing_price" db:"alert_missing_price"`
 	AlertConsentExpiring bool    `json:"alert_consent_expiring" db:"alert_consent_expiring"`
+
+	// DateFormat is the date display format (see DateFormats)
+	DateFormat string `json:"date_format" db:"date_format" example:"auto"`
 }
 
 // UserPreferences are the display and analysis preferences of a user (nil fields are left unchanged)
@@ -82,6 +85,9 @@ type UserPreferences struct {
 	AlertSyncBroken      *bool `json:"alert_sync_broken"`
 	AlertMissingPrice    *bool `json:"alert_missing_price"`
 	AlertConsentExpiring *bool `json:"alert_consent_expiring"`
+
+	// DateFormat is the date display format: auto (follow the language), dmy, mdy, ymd or long
+	DateFormat *string `json:"date_format" example:"dmy"`
 }
 
 // DefaultAlertMoveThreshold is the default daily move (percent) raising a strong move alert
@@ -93,6 +99,22 @@ var ErrAlertThresholdInvalid = errors.New("alert-threshold-invalid")
 // IsValidAlertMoveThreshold indicates whether a move threshold (percent) is in ]0, 100]
 func IsValidAlertMoveThreshold(threshold float64) bool {
 	return threshold > 0 && threshold <= 100
+}
+
+// DateFormats are the accepted date display formats ("auto" follows the language)
+var DateFormats = []string{"auto", "dmy", "mdy", "ymd", "long"}
+
+// ErrDateFormatInvalid is returned when the date format is not one of DateFormats
+var ErrDateFormatInvalid = errors.New("date-format-invalid")
+
+// IsValidDateFormat indicates whether a date format is one of DateFormats
+func IsValidDateFormat(format string) bool {
+	for _, f := range DateFormats {
+		if f == format {
+			return true
+		}
+	}
+	return false
 }
 
 // UserAvatar is the profile picture of a user
