@@ -22,6 +22,8 @@ type TransactionStatsRow struct {
 	AssetSymbol string          `db:"asset_symbol"`
 	AssetName   string          `db:"asset_name"`
 	AssetType   string          `db:"asset_type"`
+	// Counterparty is the counterparty of a bank transaction (cash flow only)
+	Counterparty string `db:"counterparty"`
 }
 
 // TransactionStatsFilter holds the parameters of the statistics

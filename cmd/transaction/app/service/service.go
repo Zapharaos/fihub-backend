@@ -18,6 +18,8 @@ import (
 // Service is the implementation of the TransactionService interface.
 type Service struct {
 	transactionpb.UnimplementedTransactionServiceServer
+	// Bank manages the bank connections (nil: the bank RPCs answer Unavailable)
+	Bank *BankManager
 }
 
 // CreateTransaction implements the CreateTransaction RPC method.

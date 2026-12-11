@@ -113,6 +113,8 @@ var rules = []rule{
 	{"/import/{id}", []string{http.MethodDelete}, models.AuditTransactionDel, "import"},
 	// Synchronization: the connection test changes nothing, the other writes (settings, credentials, runs) are recorded
 	{"/account/{id}/sync/test", nil, "", ""},
+	// Bank connections (credentials, connections, renewals, manual synchronizations)
+	{"/bank", nil, models.AuditBankChange, "bank_connection"},
 	{"/account/{id}/sync", nil, models.AuditAccountSync, "account"},
 	{"/account", nil, models.AuditAccountChange, "account"},
 

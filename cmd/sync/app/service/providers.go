@@ -20,7 +20,7 @@ type ProvidersConfig struct {
 	EtherscanAPIKey string
 }
 
-// NewRegistry builds the providers registry. The bank aggregator is listed but not implemented yet.
+// NewRegistry builds the providers registry (the bank accounts synchronize through their bank connection instead)
 func NewRegistry(cfg ProvidersConfig) *connector.Registry {
 	var eth connector.Connector
 	if cfg.EtherscanAPIKey != "" {
@@ -47,12 +47,6 @@ func NewRegistry(cfg ProvidersConfig) *connector.Registry {
 				Config: models.SyncProviderConfig{NeedsAddresses: true},
 			},
 			Connector: eth,
-		},
-		connector.ProviderInfo{
-			SyncProvider: models.SyncProvider{
-				ID: connector.ProviderBank, Name: "Bank aggregator (PSD2)", AccountTypes: []models.AccountType{models.AccountTypeBank},
-				Config: models.SyncProviderConfig{},
-			},
 		},
 	)
 }

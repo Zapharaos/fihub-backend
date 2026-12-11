@@ -192,6 +192,15 @@ PRICING_RATE_WINDOW = "1m"
 SYNC_RATE_LIMIT = "6"
 SYNC_RATE_WINDOW = "1m"
 
+# Bank connections: rate limit of the /bank routes calling Enable Banking (per user), and of the public callback (per IP)
+# Default values: "10" per "1m"
+BANK_RATE_LIMIT = "10"
+BANK_RATE_WINDOW = "1m"
+
+# Page of the UI the bank callback redirects to, with ?bank=connected|error (&reason=<error code>)
+# Default value: "http://localhost:4200/dashboard/accounts"
+BANK_UI_REDIRECT_URL = "http://localhost:4200/dashboard/accounts"
+
 # Specify the PostgreSQL username
 # Used to authenticate with the PostgreSQL database
 # Default value: "postgres"
@@ -516,3 +525,37 @@ PORTFOLIO_ALERT_PRICE_MAX_AGE = "168h"
 # The threshold of a strong move is a preference of the user (alert_move_threshold, 5 % by default)
 # Default value: "3"
 PORTFOLIO_ALERT_MOVE_LOOKBACK_DAYS = "3"
+
+# ---- Bank connections (Enable Banking, bring your own key) ----
+# Callback URL of the banks: the public GET /api/v1/bank/callback route of the API gateway.
+# Every user declares this URL in the redirect URLs of their own Enable Banking application.
+# Default value: "http://localhost:8080/api/v1/bank/callback"
+BANK_REDIRECT_URL = "http://localhost:8080/api/v1/bank/callback"
+
+# Base URL of the Enable Banking API (sandbox and production applications share it)
+# Default value: "https://api.enablebanking.com"
+BANK_API_BASE_URL = "https://api.enablebanking.com"
+
+# Timeout of the requests to Enable Banking
+# Default value: "30s"
+BANK_REQUEST_TIMEOUT = "30s"
+
+# Period of the automatic synchronization of the active bank connections
+# Default value: "6h"
+BANK_SYNC_PERIOD = "6h"
+
+# Period of the consent expiry check (reminders and expired status)
+# Default value: "24h"
+BANK_EXPIRY_CHECK_PERIOD = "24h"
+
+# Reminders before the consent expiry, in days (environment variable: space separated, e.g. "14 7 1")
+# Default value: [14, 7, 1]
+BANK_REMINDER_DAYS = [14, 7, 1]
+
+# Lifetime of the authorization state of the bank callback (single use)
+# Default value: "15m"
+BANK_STATE_TTL = "15m"
+
+# Overlap fetched again before the last synchronization (deduplicated on the external ids)
+# Default value: "120h"
+BANK_SYNC_OVERLAP = "120h"

@@ -21,6 +21,9 @@ const (
 	NotificationAlertSyncBroken      = "alert_sync_broken"      // data: account_id, account_name, failures, last_success_at, error_code
 	NotificationAlertMissingPrice    = "alert_missing_price"    // data: asset_id, symbol, name, price_source, last_close
 	NotificationAlertConsentExpiring = "alert_consent_expiring" // data: account_id, account_name, expires_at (phase 4)
+	// Bank connections (Enable Banking consent): data: connectionId, bankName, validUntil (RFC 3339)
+	NotificationBankConsentExpiring = "bank_consent_expiring" // also data.daysLeft and data.threshold (14, 7, 1)
+	NotificationBankConsentExpired  = "bank_consent_expired"
 	// Portfolio analysis: a new critical signal (data: rule, severity, title_key, params, date, signal_id, asset_id)
 	NotificationAnalysisCritical = "analysis_signal_critical"
 )

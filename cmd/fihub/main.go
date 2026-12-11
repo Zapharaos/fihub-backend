@@ -66,7 +66,7 @@ func main() {
 	authboot.Register(s)
 	userboot.Register(s)
 	brokerboot.Register(s)
-	transactionboot.Register(s)
+	startTransaction := transactionboot.Register(s)
 	publicSecurity := securityboot.Register(s)
 	startSync := syncboot.Register(s)
 	startPricing := pricingboot.Register(s)
@@ -108,9 +108,9 @@ func main() {
 	apiboot.InitGrpcClients()
 	security.ReplaceGlobals(security.NewPublicSecurityFacade(publicSecurity))
 
-	// Background workers (synchronization, price refresh, portfolio recomputation)
+	// Background workers (synchronization, price refresh, portfolio recomputation, bank connections)
 	ctx, cancel := context.WithCancel(context.Background())
-	waits := []func(){startSync(ctx), startPricing(ctx), startPortfolio(ctx)}
+	waits := []func(){startSync(ctx), startPricing(ctx), startPortfolio(ctx), startTransaction(ctx)}
 
 	// Serve the HTTP API until a termination signal (SIGINT, SIGTERM)
 	apiboot.ServeHTTP(grpcutil.WaitForShutdown())

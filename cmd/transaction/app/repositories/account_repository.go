@@ -14,7 +14,7 @@ import (
 // accountSelect selects an account with its broker, credentials flag and transactions count.
 // Every query is scoped by the owner (user_id).
 const accountSelect = `SELECT ac.id, ac.user_id, ac.broker_id, ac.name, ac.type, ac.currency, ac.external_ref, ac.archived,
-       ac.opened_at, ac.track_cash, ac.created_at, ac.updated_at,
+       ac.opened_at, ac.track_cash, ac.bank_connection_id, ac.created_at, ac.updated_at,
        EXISTS(SELECT 1 FROM account_credentials c WHERE c.account_id = ac.id) AS has_credentials,
        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = ac.id) AS transactions_count,
        ac.sync_provider, ac.auto_sync,

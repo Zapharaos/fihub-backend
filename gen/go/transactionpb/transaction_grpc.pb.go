@@ -26,6 +26,7 @@ const (
 	TransactionService_DeleteTransactionByBroker_FullMethodName = "/transaction.TransactionService/DeleteTransactionByBroker"
 	TransactionService_ListTransactions_FullMethodName          = "/transaction.TransactionService/ListTransactions"
 	TransactionService_GetTransactionStats_FullMethodName       = "/transaction.TransactionService/GetTransactionStats"
+	TransactionService_GetCashFlow_FullMethodName               = "/transaction.TransactionService/GetCashFlow"
 	TransactionService_CreateAsset_FullMethodName               = "/transaction.TransactionService/CreateAsset"
 	TransactionService_GetAsset_FullMethodName                  = "/transaction.TransactionService/GetAsset"
 	TransactionService_UpdateAsset_FullMethodName               = "/transaction.TransactionService/UpdateAsset"
@@ -45,6 +46,16 @@ const (
 	TransactionService_CommitImport_FullMethodName              = "/transaction.TransactionService/CommitImport"
 	TransactionService_ListImports_FullMethodName               = "/transaction.TransactionService/ListImports"
 	TransactionService_DeleteImport_FullMethodName              = "/transaction.TransactionService/DeleteImport"
+	TransactionService_SetBankCredentials_FullMethodName        = "/transaction.TransactionService/SetBankCredentials"
+	TransactionService_GetBankCredentials_FullMethodName        = "/transaction.TransactionService/GetBankCredentials"
+	TransactionService_DeleteBankCredentials_FullMethodName     = "/transaction.TransactionService/DeleteBankCredentials"
+	TransactionService_ListBankASPSPs_FullMethodName            = "/transaction.TransactionService/ListBankASPSPs"
+	TransactionService_StartBankConnection_FullMethodName       = "/transaction.TransactionService/StartBankConnection"
+	TransactionService_RenewBankConnection_FullMethodName       = "/transaction.TransactionService/RenewBankConnection"
+	TransactionService_CompleteBankConnection_FullMethodName    = "/transaction.TransactionService/CompleteBankConnection"
+	TransactionService_ListBankConnections_FullMethodName       = "/transaction.TransactionService/ListBankConnections"
+	TransactionService_SyncBankConnection_FullMethodName        = "/transaction.TransactionService/SyncBankConnection"
+	TransactionService_DeleteBankConnection_FullMethodName      = "/transaction.TransactionService/DeleteBankConnection"
 )
 
 // TransactionServiceClient is the client API for TransactionService service.
@@ -60,6 +71,7 @@ type TransactionServiceClient interface {
 	DeleteTransactionByBroker(ctx context.Context, in *DeleteTransactionByBrokerRequest, opts ...grpc.CallOption) (*DeleteTransactionByBrokerResponse, error)
 	ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error)
 	GetTransactionStats(ctx context.Context, in *GetTransactionStatsRequest, opts ...grpc.CallOption) (*GetTransactionStatsResponse, error)
+	GetCashFlow(ctx context.Context, in *GetCashFlowRequest, opts ...grpc.CallOption) (*GetCashFlowResponse, error)
 	CreateAsset(ctx context.Context, in *CreateAssetRequest, opts ...grpc.CallOption) (*CreateAssetResponse, error)
 	GetAsset(ctx context.Context, in *GetAssetRequest, opts ...grpc.CallOption) (*GetAssetResponse, error)
 	UpdateAsset(ctx context.Context, in *UpdateAssetRequest, opts ...grpc.CallOption) (*UpdateAssetResponse, error)
@@ -79,6 +91,17 @@ type TransactionServiceClient interface {
 	CommitImport(ctx context.Context, in *CommitImportRequest, opts ...grpc.CallOption) (*CommitImportResponse, error)
 	ListImports(ctx context.Context, in *ListImportsRequest, opts ...grpc.CallOption) (*ListImportsResponse, error)
 	DeleteImport(ctx context.Context, in *DeleteImportRequest, opts ...grpc.CallOption) (*DeleteImportResponse, error)
+	// Bank connections (Enable Banking, bring your own key)
+	SetBankCredentials(ctx context.Context, in *SetBankCredentialsRequest, opts ...grpc.CallOption) (*BankCredentialsResponse, error)
+	GetBankCredentials(ctx context.Context, in *GetBankCredentialsRequest, opts ...grpc.CallOption) (*BankCredentialsResponse, error)
+	DeleteBankCredentials(ctx context.Context, in *DeleteBankCredentialsRequest, opts ...grpc.CallOption) (*DeleteBankCredentialsResponse, error)
+	ListBankASPSPs(ctx context.Context, in *ListBankASPSPsRequest, opts ...grpc.CallOption) (*ListBankASPSPsResponse, error)
+	StartBankConnection(ctx context.Context, in *StartBankConnectionRequest, opts ...grpc.CallOption) (*BankAuthResponse, error)
+	RenewBankConnection(ctx context.Context, in *RenewBankConnectionRequest, opts ...grpc.CallOption) (*BankAuthResponse, error)
+	CompleteBankConnection(ctx context.Context, in *CompleteBankConnectionRequest, opts ...grpc.CallOption) (*CompleteBankConnectionResponse, error)
+	ListBankConnections(ctx context.Context, in *ListBankConnectionsRequest, opts ...grpc.CallOption) (*ListBankConnectionsResponse, error)
+	SyncBankConnection(ctx context.Context, in *SyncBankConnectionRequest, opts ...grpc.CallOption) (*SyncBankConnectionResponse, error)
+	DeleteBankConnection(ctx context.Context, in *DeleteBankConnectionRequest, opts ...grpc.CallOption) (*DeleteBankConnectionResponse, error)
 }
 
 type transactionServiceClient struct {
@@ -153,6 +176,16 @@ func (c *transactionServiceClient) GetTransactionStats(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetTransactionStatsResponse)
 	err := c.cc.Invoke(ctx, TransactionService_GetTransactionStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) GetCashFlow(ctx context.Context, in *GetCashFlowRequest, opts ...grpc.CallOption) (*GetCashFlowResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCashFlowResponse)
+	err := c.cc.Invoke(ctx, TransactionService_GetCashFlow_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -349,6 +382,106 @@ func (c *transactionServiceClient) DeleteImport(ctx context.Context, in *DeleteI
 	return out, nil
 }
 
+func (c *transactionServiceClient) SetBankCredentials(ctx context.Context, in *SetBankCredentialsRequest, opts ...grpc.CallOption) (*BankCredentialsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BankCredentialsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_SetBankCredentials_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) GetBankCredentials(ctx context.Context, in *GetBankCredentialsRequest, opts ...grpc.CallOption) (*BankCredentialsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BankCredentialsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_GetBankCredentials_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) DeleteBankCredentials(ctx context.Context, in *DeleteBankCredentialsRequest, opts ...grpc.CallOption) (*DeleteBankCredentialsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteBankCredentialsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_DeleteBankCredentials_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) ListBankASPSPs(ctx context.Context, in *ListBankASPSPsRequest, opts ...grpc.CallOption) (*ListBankASPSPsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBankASPSPsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_ListBankASPSPs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) StartBankConnection(ctx context.Context, in *StartBankConnectionRequest, opts ...grpc.CallOption) (*BankAuthResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BankAuthResponse)
+	err := c.cc.Invoke(ctx, TransactionService_StartBankConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) RenewBankConnection(ctx context.Context, in *RenewBankConnectionRequest, opts ...grpc.CallOption) (*BankAuthResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BankAuthResponse)
+	err := c.cc.Invoke(ctx, TransactionService_RenewBankConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) CompleteBankConnection(ctx context.Context, in *CompleteBankConnectionRequest, opts ...grpc.CallOption) (*CompleteBankConnectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteBankConnectionResponse)
+	err := c.cc.Invoke(ctx, TransactionService_CompleteBankConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) ListBankConnections(ctx context.Context, in *ListBankConnectionsRequest, opts ...grpc.CallOption) (*ListBankConnectionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBankConnectionsResponse)
+	err := c.cc.Invoke(ctx, TransactionService_ListBankConnections_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) SyncBankConnection(ctx context.Context, in *SyncBankConnectionRequest, opts ...grpc.CallOption) (*SyncBankConnectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncBankConnectionResponse)
+	err := c.cc.Invoke(ctx, TransactionService_SyncBankConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *transactionServiceClient) DeleteBankConnection(ctx context.Context, in *DeleteBankConnectionRequest, opts ...grpc.CallOption) (*DeleteBankConnectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteBankConnectionResponse)
+	err := c.cc.Invoke(ctx, TransactionService_DeleteBankConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TransactionServiceServer is the server API for TransactionService service.
 // All implementations must embed UnimplementedTransactionServiceServer
 // for forward compatibility.
@@ -362,6 +495,7 @@ type TransactionServiceServer interface {
 	DeleteTransactionByBroker(context.Context, *DeleteTransactionByBrokerRequest) (*DeleteTransactionByBrokerResponse, error)
 	ListTransactions(context.Context, *ListTransactionsRequest) (*ListTransactionsResponse, error)
 	GetTransactionStats(context.Context, *GetTransactionStatsRequest) (*GetTransactionStatsResponse, error)
+	GetCashFlow(context.Context, *GetCashFlowRequest) (*GetCashFlowResponse, error)
 	CreateAsset(context.Context, *CreateAssetRequest) (*CreateAssetResponse, error)
 	GetAsset(context.Context, *GetAssetRequest) (*GetAssetResponse, error)
 	UpdateAsset(context.Context, *UpdateAssetRequest) (*UpdateAssetResponse, error)
@@ -381,6 +515,17 @@ type TransactionServiceServer interface {
 	CommitImport(context.Context, *CommitImportRequest) (*CommitImportResponse, error)
 	ListImports(context.Context, *ListImportsRequest) (*ListImportsResponse, error)
 	DeleteImport(context.Context, *DeleteImportRequest) (*DeleteImportResponse, error)
+	// Bank connections (Enable Banking, bring your own key)
+	SetBankCredentials(context.Context, *SetBankCredentialsRequest) (*BankCredentialsResponse, error)
+	GetBankCredentials(context.Context, *GetBankCredentialsRequest) (*BankCredentialsResponse, error)
+	DeleteBankCredentials(context.Context, *DeleteBankCredentialsRequest) (*DeleteBankCredentialsResponse, error)
+	ListBankASPSPs(context.Context, *ListBankASPSPsRequest) (*ListBankASPSPsResponse, error)
+	StartBankConnection(context.Context, *StartBankConnectionRequest) (*BankAuthResponse, error)
+	RenewBankConnection(context.Context, *RenewBankConnectionRequest) (*BankAuthResponse, error)
+	CompleteBankConnection(context.Context, *CompleteBankConnectionRequest) (*CompleteBankConnectionResponse, error)
+	ListBankConnections(context.Context, *ListBankConnectionsRequest) (*ListBankConnectionsResponse, error)
+	SyncBankConnection(context.Context, *SyncBankConnectionRequest) (*SyncBankConnectionResponse, error)
+	DeleteBankConnection(context.Context, *DeleteBankConnectionRequest) (*DeleteBankConnectionResponse, error)
 	mustEmbedUnimplementedTransactionServiceServer()
 }
 
@@ -411,6 +556,9 @@ func (UnimplementedTransactionServiceServer) ListTransactions(context.Context, *
 }
 func (UnimplementedTransactionServiceServer) GetTransactionStats(context.Context, *GetTransactionStatsRequest) (*GetTransactionStatsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionStats not implemented")
+}
+func (UnimplementedTransactionServiceServer) GetCashFlow(context.Context, *GetCashFlowRequest) (*GetCashFlowResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCashFlow not implemented")
 }
 func (UnimplementedTransactionServiceServer) CreateAsset(context.Context, *CreateAssetRequest) (*CreateAssetResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAsset not implemented")
@@ -468,6 +616,36 @@ func (UnimplementedTransactionServiceServer) ListImports(context.Context, *ListI
 }
 func (UnimplementedTransactionServiceServer) DeleteImport(context.Context, *DeleteImportRequest) (*DeleteImportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteImport not implemented")
+}
+func (UnimplementedTransactionServiceServer) SetBankCredentials(context.Context, *SetBankCredentialsRequest) (*BankCredentialsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetBankCredentials not implemented")
+}
+func (UnimplementedTransactionServiceServer) GetBankCredentials(context.Context, *GetBankCredentialsRequest) (*BankCredentialsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBankCredentials not implemented")
+}
+func (UnimplementedTransactionServiceServer) DeleteBankCredentials(context.Context, *DeleteBankCredentialsRequest) (*DeleteBankCredentialsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteBankCredentials not implemented")
+}
+func (UnimplementedTransactionServiceServer) ListBankASPSPs(context.Context, *ListBankASPSPsRequest) (*ListBankASPSPsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBankASPSPs not implemented")
+}
+func (UnimplementedTransactionServiceServer) StartBankConnection(context.Context, *StartBankConnectionRequest) (*BankAuthResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartBankConnection not implemented")
+}
+func (UnimplementedTransactionServiceServer) RenewBankConnection(context.Context, *RenewBankConnectionRequest) (*BankAuthResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RenewBankConnection not implemented")
+}
+func (UnimplementedTransactionServiceServer) CompleteBankConnection(context.Context, *CompleteBankConnectionRequest) (*CompleteBankConnectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CompleteBankConnection not implemented")
+}
+func (UnimplementedTransactionServiceServer) ListBankConnections(context.Context, *ListBankConnectionsRequest) (*ListBankConnectionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBankConnections not implemented")
+}
+func (UnimplementedTransactionServiceServer) SyncBankConnection(context.Context, *SyncBankConnectionRequest) (*SyncBankConnectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SyncBankConnection not implemented")
+}
+func (UnimplementedTransactionServiceServer) DeleteBankConnection(context.Context, *DeleteBankConnectionRequest) (*DeleteBankConnectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteBankConnection not implemented")
 }
 func (UnimplementedTransactionServiceServer) mustEmbedUnimplementedTransactionServiceServer() {}
 func (UnimplementedTransactionServiceServer) testEmbeddedByValue()                            {}
@@ -612,6 +790,24 @@ func _TransactionService_GetTransactionStats_Handler(srv interface{}, ctx contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(TransactionServiceServer).GetTransactionStats(ctx, req.(*GetTransactionStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_GetCashFlow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCashFlowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).GetCashFlow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_GetCashFlow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).GetCashFlow(ctx, req.(*GetCashFlowRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -958,6 +1154,186 @@ func _TransactionService_DeleteImport_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TransactionService_SetBankCredentials_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetBankCredentialsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).SetBankCredentials(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_SetBankCredentials_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).SetBankCredentials(ctx, req.(*SetBankCredentialsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_GetBankCredentials_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBankCredentialsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).GetBankCredentials(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_GetBankCredentials_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).GetBankCredentials(ctx, req.(*GetBankCredentialsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_DeleteBankCredentials_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBankCredentialsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).DeleteBankCredentials(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_DeleteBankCredentials_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).DeleteBankCredentials(ctx, req.(*DeleteBankCredentialsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_ListBankASPSPs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBankASPSPsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).ListBankASPSPs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_ListBankASPSPs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).ListBankASPSPs(ctx, req.(*ListBankASPSPsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_StartBankConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartBankConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).StartBankConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_StartBankConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).StartBankConnection(ctx, req.(*StartBankConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_RenewBankConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenewBankConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).RenewBankConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_RenewBankConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).RenewBankConnection(ctx, req.(*RenewBankConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_CompleteBankConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteBankConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).CompleteBankConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_CompleteBankConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).CompleteBankConnection(ctx, req.(*CompleteBankConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_ListBankConnections_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBankConnectionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).ListBankConnections(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_ListBankConnections_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).ListBankConnections(ctx, req.(*ListBankConnectionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_SyncBankConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncBankConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).SyncBankConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_SyncBankConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).SyncBankConnection(ctx, req.(*SyncBankConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TransactionService_DeleteBankConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBankConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TransactionServiceServer).DeleteBankConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TransactionService_DeleteBankConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TransactionServiceServer).DeleteBankConnection(ctx, req.(*DeleteBankConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TransactionService_ServiceDesc is the grpc.ServiceDesc for TransactionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -992,6 +1368,10 @@ var TransactionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTransactionStats",
 			Handler:    _TransactionService_GetTransactionStats_Handler,
+		},
+		{
+			MethodName: "GetCashFlow",
+			Handler:    _TransactionService_GetCashFlow_Handler,
 		},
 		{
 			MethodName: "CreateAsset",
@@ -1068,6 +1448,46 @@ var TransactionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteImport",
 			Handler:    _TransactionService_DeleteImport_Handler,
+		},
+		{
+			MethodName: "SetBankCredentials",
+			Handler:    _TransactionService_SetBankCredentials_Handler,
+		},
+		{
+			MethodName: "GetBankCredentials",
+			Handler:    _TransactionService_GetBankCredentials_Handler,
+		},
+		{
+			MethodName: "DeleteBankCredentials",
+			Handler:    _TransactionService_DeleteBankCredentials_Handler,
+		},
+		{
+			MethodName: "ListBankASPSPs",
+			Handler:    _TransactionService_ListBankASPSPs_Handler,
+		},
+		{
+			MethodName: "StartBankConnection",
+			Handler:    _TransactionService_StartBankConnection_Handler,
+		},
+		{
+			MethodName: "RenewBankConnection",
+			Handler:    _TransactionService_RenewBankConnection_Handler,
+		},
+		{
+			MethodName: "CompleteBankConnection",
+			Handler:    _TransactionService_CompleteBankConnection_Handler,
+		},
+		{
+			MethodName: "ListBankConnections",
+			Handler:    _TransactionService_ListBankConnections_Handler,
+		},
+		{
+			MethodName: "SyncBankConnection",
+			Handler:    _TransactionService_SyncBankConnection_Handler,
+		},
+		{
+			MethodName: "DeleteBankConnection",
+			Handler:    _TransactionService_DeleteBankConnection_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -192,6 +192,68 @@ Country Lite", CC BY 4.0). Without it the country stays empty and nothing else b
 Loopback and private addresses (every request in local Docker) resolve to `GEOIP_DEV_COUNTRY` (for example
 `FIHUB_GEOIP_DEV_COUNTRY=FR` in `.env`) so that the session map and the audit log can be tried locally.
 
+### Bank connections (Enable Banking, BYOK)
+
+Users can link their bank accounts through [Enable Banking](https://enablebanking.com) (PSD2 aggregator). The model is
+**bring your own key**: each user creates their own Enable Banking application and enters its application ID and private
+key (`.pem`) in the UI (*Settings → Bank connections*, user guide at `/aide/connexions-bancaires`). fihub holds no aggregator contract.
+
+**Overview**
+
+- `PUT/GET/DELETE /api/v1/bank/credentials`: per-user credentials. The private key is checked against Enable Banking,
+  then stored with the envelope encryption of `internal/crypto` (AES-256-GCM) and never returned (only a `hint`).
+- `GET /api/v1/bank/aspsps?country=FR`: banks of a country. `POST /api/v1/bank/connections` returns the bank
+  authorization URL; the bank redirects to the public `GET /api/v1/bank/callback`, which redirects the browser to
+  `BANK_UI_REDIRECT_URL?bank=connected` or `?bank=error&reason=<code>`.
+- `GET /api/v1/bank/connections`, `POST .../{id}/renew`, `POST .../{id}/sync`, `DELETE .../{id}?archive_accounts=bool`.
+- Statuses: `pending`, `active`, `expiring`, `expired`, `revoked`, `error`. PSD2 consents last 90 to 180 days depending on
+  the bank; users get `bank_consent_expiring` notifications at J-14, J-7, J-1 and `bank_consent_expired` afterwards.
+- Error codes: `bank-credentials-invalid`, `bank-credentials-missing`, `bank-private-key-invalid`,
+  `bank-environment-invalid`, `bank-session-expired`, `bank-state-invalid`, `bank-country-invalid`,
+  `bank-aspsp-invalid`; `503` when Enable Banking or the bank fails.
+
+**Migration**: `migrations/20261221100000_bank_connections.sql` (tables `provider_credentials` and `bank_connections`).
+Apply it with goose like the other migrations (see above).
+
+**Encryption**: `ENCRYPTION_KEY` (32 bytes, base64, e.g. `openssl rand -base64 32`) is **required in production** for the
+transaction service (it refuses to start without it). Provide it as `FIHUB_ENCRYPTION_KEY`, never commit it. Rotation:
+bump `ENCRYPTION_KEY_VERSION` and keep the old keys in `FIHUB_ENCRYPTION_PREVIOUS_KEYS`. Losing the key makes the stored
+bank credentials unreadable (users must enter them again).
+
+**Scheduler**: the transaction service runs two jobs, the synchronization of the active connections (`BANK_SYNC_PERIOD`)
+and the consent expiry check with the reminders (`BANK_EXPIRY_CHECK_PERIOD`). Each run takes a Postgres advisory lock
+(`pg_try_advisory_lock`), so with several instances only one runs a job at a time; the others skip that tick.
+
+**Configuration** (TOML keys; override any of them with the `FIHUB_` prefix, e.g. `FIHUB_BANK_REDIRECT_URL`)
+
+| Service | Key | Default | Description |
+|---|---|---|---|
+| transaction | `BANK_REDIRECT_URL` | `http://localhost:8080/api/v1/bank/callback` | Public callback URL of the API gateway. Every user registers it in their Enable Banking application. |
+| transaction | `BANK_API_BASE_URL` | `https://api.enablebanking.com` | Enable Banking API (sandbox and production applications share it). |
+| transaction | `BANK_REQUEST_TIMEOUT` | `30s` | Timeout of the requests to Enable Banking. |
+| transaction | `BANK_SYNC_PERIOD` | `6h` | Period of the automatic synchronization. |
+| transaction | `BANK_EXPIRY_CHECK_PERIOD` | `24h` | Period of the consent expiry check. |
+| transaction | `BANK_REMINDER_DAYS` | `[14, 7, 1]` | Reminder days before expiry (env var: space separated, `"14 7 1"`). |
+| transaction | `BANK_STATE_TTL` | `15m` | Lifetime of the single-use authorization state of the callback. |
+| transaction | `BANK_SYNC_OVERLAP` | `120h` | Window fetched again before the last sync (deduplicated on external ids). |
+| api | `BANK_RATE_LIMIT` | `10` | Requests per window on the `/bank` routes (per user) and the callback (per IP). |
+| api | `BANK_RATE_WINDOW` | `1m` | Rate limit window. |
+| api | `BANK_UI_REDIRECT_URL` | `http://localhost:4200/dashboard/accounts` | UI page the callback redirects to. |
+
+In monolith mode all these keys live in `config/fihub-monolith.toml`.
+
+**Sandbox walkthrough**
+
+1. Start the stack and apply the migrations; set `FIHUB_ENCRYPTION_KEY` (optional outside production).
+2. On the [Enable Banking Control Panel](https://enablebanking.com/cp/applications), register a **Sandbox** application,
+   let it generate the key pair, download the `.pem`, and add `http://localhost:8080/api/v1/bank/callback`
+   (your `BANK_REDIRECT_URL`) to the allowed redirect URLs.
+3. In the UI, open *Settings → Bank connections*, enter the application ID, upload the `.pem`, choose *Sandbox*, save.
+4. Click *Add a bank*, choose a country (e.g. Finland) and a mock bank (e.g. *Mock ASPSP*), and sign in with the
+   sandbox credentials shown by Enable Banking.
+5. You land on `/dashboard/accounts?bank=connected`; the accounts and transactions are imported. *Sync* triggers a
+   synchronization immediately. To test the reminders, lower `BANK_EXPIRY_CHECK_PERIOD` (e.g. `1m`).
+
 ## Production
 
 Work in progress.
