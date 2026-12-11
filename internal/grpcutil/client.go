@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"github.com/spf13/viper"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"strings"
@@ -23,6 +25,18 @@ func GetClientAddress(serviceName string) string {
 	return fmt.Sprintf("%s:%s", host, port)
 }
 
+// clientTransportCredentials returns the TLS credentials configured by GRPC_TLS_*, plaintext by default.
+func clientTransportCredentials() credentials.TransportCredentials {
+	creds, err := LoadTLSConfig().ClientCredentials()
+	if err != nil {
+		zap.L().Fatal("Invalid gRPC TLS configuration", zap.Error(err))
+	}
+	if creds == nil {
+		return insecure.NewCredentials()
+	}
+	return creds
+}
+
 // ConnectToClient creates a gRPC client connection based on service name and returns the connection
 func ConnectToClient(serviceName string) *grpc.ClientConn {
 	address := GetClientAddress(serviceName)
@@ -31,6 +45,7 @@ func ConnectToClient(serviceName string) *grpc.ClientConn {
 		address = "passthrough:///" + strings.ToLower(serviceName)
 		opts := append(append([]grpc.DialOption{
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 			grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxMessageSize), grpc.MaxCallSendMsgSize(MaxMessageSize)),
 		}, inProcess...), internalTokenDialOptions()...)
 		conn, err := grpc.NewClient(address, opts...)
@@ -41,7 +56,8 @@ func ConnectToClient(serviceName string) *grpc.ClientConn {
 		return conn
 	}
 	opts := append([]grpc.DialOption{
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(clientTransportCredentials()),
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(MaxMessageSize), grpc.MaxCallSendMsgSize(MaxMessageSize)),
 	}, internalTokenDialOptions()...)
 	conn, err := grpc.NewClient(address, opts...)

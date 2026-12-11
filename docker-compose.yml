@@ -1,8 +1,28 @@
-# Only the API gateway is published on the host. Databases and gRPC microservices are
-# reachable exclusively through the internal "backend" network (they trust propagated user IDs).
+# Single compose file for every deployment, selected with profiles (docker compose --profile <name> ...):
+#
+#   infra          PostgreSQL + Redis only
+#   monolith       infra + the single "fihub" process (API gateway and every gRPC service)
+#   microservices  infra + one container per service (api, health, auth, user, ...)
+#   dev            infra + PostgreSQL published on 127.0.0.1:5432 (migrations, debugging); combine with the profiles above
+#
+# Development images (Air hot reload) are selected with two variables, set by "make dev*":
+#   FIHUB_BUILD_TARGET=development  FIHUB_SRC_MOUNT=./:/app
+# Only the API gateway is published on the host. Databases and gRPC services are reachable exclusively
+# through the internal "backend" network (they trust propagated user IDs).
+
+x-app: &app
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes:
+    - ${FIHUB_SRC_MOUNT:-./config:/config}
+  networks: # Services on the same network can communicate with each other using their name
+    - backend
+
 services:
 
   postgres:
+    profiles: [infra, monolith, microservices, dev]
     image: postgres:latest
     restart: unless-stopped
     env_file:
@@ -13,6 +33,7 @@ services:
       - backend
 
   redis:
+    profiles: [infra, monolith, microservices, dev]
     image: redis:latest
     restart: unless-stopped
     # Require a password (FIHUB_REDIS_PASSWORD from .env, also used by the auth service)
@@ -24,162 +45,141 @@ services:
     networks:
       - backend
 
+  # Publishes PostgreSQL on the host loopback only (profile "dev")
+  postgres-local:
+    profiles: [dev]
+    image: alpine/socat:latest
+    restart: unless-stopped
+    command: ["TCP-LISTEN:5432,fork,reuseaddr", "TCP:postgres:5432"]
+    ports:
+      - "127.0.0.1:5432:5432"
+    depends_on:
+      - postgres
+    networks:
+      - backend
+
+  # Monolith: the API gateway and every gRPC service in a single process (DEPLOYMENT_MODE = "monolith")
+  fihub:
+    <<: *app
+    profiles: [monolith]
+    build:
+      context: .
+      dockerfile: cmd/fihub/Dockerfile
+      target: ${FIHUB_BUILD_TARGET:-production}
+    ports:
+      - "8080:8080"
+    environment:
+      - FIHUB_DEPLOYMENT_MODE=monolith
+    depends_on:
+      - postgres
+      - redis
+
   api:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/api/Dockerfile
-      target: production
-    restart: unless-stopped
+      target: ${FIHUB_BUILD_TARGET:-production}
     ports:
       - "8080:8080"
-    env_file:
-      - .env
     depends_on:
       - postgres
-    volumes:
-      - ./:/app
-    networks: # Networks to join (Services on the same network can communicate with each other using their name)
-      - backend
 
   health:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/health/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   auth:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/auth/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - redis
       - user
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   user:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/user/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   security:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/security/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   broker:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/broker/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   transaction:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/transaction/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   sync:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/sync/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   pricing:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/pricing/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
   portfolio:
+    <<: *app
+    profiles: [microservices]
     build:
       context: .
       dockerfile: cmd/portfolio/Dockerfile
-      target: production
-    restart: unless-stopped
-    env_file:
-      - .env
+      target: ${FIHUB_BUILD_TARGET:-production}
     depends_on:
       - api
-    volumes:
-      - ./:/app
-    networks:
-      - backend
 
 volumes:
   db-data:
   redis-data:
-    
+
 networks:
   backend:

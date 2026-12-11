@@ -21,13 +21,15 @@
 go.work
 go.work.sum
 
-# env file
+# env files (only the example is tracked)
 .env
+.env.*
+!.env.example
 
 *.prod.toml
 
 # Jetbrains
-.idea
+.idea/
 
 # Swagger doc
 /docs
@@ -40,3 +42,7 @@ data/geoip/*.mmdb
 
 # Monolith binary
 bin/
+
+# Local notes and build/coverage output
+*.local.md
+coverage.out

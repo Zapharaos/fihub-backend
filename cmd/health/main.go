@@ -17,6 +17,7 @@ func main() {
 
 	// Setup Logger
 	app.InitLogger()
+	app.InitTelemetry("health")
 
 	// Setup gRPC microservice
 	serviceName := "HEALTH"

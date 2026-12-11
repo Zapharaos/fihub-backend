@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/viper"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -55,8 +56,26 @@ func checkInternalToken(ctx context.Context, expected string) error {
 	return status.Error(codes.Unauthenticated, "invalid internal token")
 }
 
+// transportServerOptions returns the options shared by every server: OpenTelemetry tracing and, outside the
+// monolith (which serves in memory), the TLS credentials configured by GRPC_TLS_*.
+func transportServerOptions() []grpc.ServerOption {
+	opts := []grpc.ServerOption{grpc.StatsHandler(otelgrpc.NewServerHandler())}
+	if IsMonolith() {
+		return opts
+	}
+	creds, err := LoadTLSConfig().ServerCredentials()
+	if err != nil {
+		zap.L().Fatal("Invalid gRPC TLS configuration", zap.Error(err))
+	}
+	if creds != nil {
+		opts = append(opts, grpc.Creds(creds))
+	}
+	return opts
+}
+
 // NewServer creates a gRPC server that rejects calls lacking the shared internal service token.
 func NewServer(opts ...grpc.ServerOption) *grpc.Server {
+	opts = append(opts, transportServerOptions()...)
 	token := internalToken()
 	if token == "" {
 		return grpc.NewServer(opts...)

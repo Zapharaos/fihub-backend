@@ -133,6 +133,10 @@ func New(config server.Config) *chi.Mux {
 	handlers.ReplaceGlobals(handlers.NewUtils())
 
 	// Declare routes
+	// Probes for orchestrators, outside of the API base path
+	r.Get("/healthz", handlers.LivenessHandler)
+	r.Get("/readyz", handlers.ReadinessHandler)
+
 	apiBasePath := viper.GetString("API_BASE_PATH")
 	r.Route(apiBasePath, func(r chi.Router) {
 

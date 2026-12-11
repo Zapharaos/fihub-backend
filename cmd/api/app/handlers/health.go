@@ -36,3 +36,17 @@ func HealthCheckHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Unable to write response: %v", err)
 	}
 }
+
+// LivenessHandler answers OK as long as the process is running (/healthz). It checks no dependency, so an
+// orchestrator never restarts the gateway because a downstream service or database is down.
+func LivenessHandler(w http.ResponseWriter, _ *http.Request) {
+	if _, err := w.Write([]byte("OK")); err != nil {
+		log.Printf("Unable to write response: %v", err)
+	}
+}
+
+// ReadinessHandler answers OK when the gateway can serve traffic (/readyz): every downstream gRPC service,
+// whose health already reflects its own database, must be serving.
+func ReadinessHandler(w http.ResponseWriter, r *http.Request) {
+	HealthCheckHandler(w, r)
+}

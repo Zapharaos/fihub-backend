@@ -1,7 +1,0 @@
-services:
-
-  fihub:
-    build:
-      target: development
-    volumes:
-      - ./:/app
