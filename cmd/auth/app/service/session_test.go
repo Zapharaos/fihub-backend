@@ -111,6 +111,7 @@ func (f fakeGeoIP) CountryForIP(string) string { return string(f) }
 
 // TestStartSession tests the creation of a session, its country, the new device notification and the audit trail
 func TestStartSession(t *testing.T) {
+	t.Cleanup(alertsWG.Wait)
 	tests := []struct {
 		name            string
 		hasSessions     bool

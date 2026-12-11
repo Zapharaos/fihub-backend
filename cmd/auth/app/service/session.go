@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/alerts"
@@ -81,7 +82,7 @@ func (s *AuthService) startSession(ctx context.Context, user models.User, userAg
 
 	logLogin(user, userAgent, ip, country, suspicious)
 	if suspicious {
-		go sendSuspiciousLoginAlert(user, userAgent, country)
+		alertsWG.Go(func() { sendSuspiciousLoginAlert(user, userAgent, country) })
 	}
 
 	if hasSessions && !known {
@@ -239,6 +240,9 @@ func logLoginFailure(email, userAgent, ip string) {
 		CountryCode:  geoip.R().CountryForIP(ip),
 	})
 }
+
+// alertsWG tracks the alert goroutines so tests can wait for them
+var alertsWG sync.WaitGroup
 
 // sendSuspiciousLoginAlert emails the user that a login came from a new country (best effort)
 func sendSuspiciousLoginAlert(user models.User, userAgent, country string) {
