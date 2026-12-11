@@ -82,6 +82,8 @@ type Account struct {
 	Archived          bool        `json:"archived" db:"archived"`
 	OpenedAt          *time.Time  `json:"opened_at" db:"opened_at" swaggertype:"string" format:"date" example:"2020-01-31"`
 	TrackCash         bool        `json:"track_cash" db:"track_cash"`
+	// BankConnectionID is the bank connection the account is synchronized through (bank accounts linked via Enable Banking)
+	BankConnectionID *uuid.UUID `json:"bank_connection_id" db:"bank_connection_id"`
 	HasCredentials    bool        `json:"has_credentials" db:"has_credentials"`
 	TransactionsCount int64       `json:"transactions_count" db:"transactions_count"`
 	SyncProvider      *string     `json:"sync_provider" db:"sync_provider" example:"binance"`

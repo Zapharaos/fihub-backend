@@ -28,5 +28,6 @@ func TestSyncRunStatusTrigger(t *testing.T) {
 	assert.True(t, SyncRunError.IsValid())
 	assert.False(t, SyncRunStatus("done").IsValid())
 	assert.True(t, SyncTriggerSchedule.IsValid())
+	assert.True(t, SyncTriggerInitial.IsValid())
 	assert.False(t, SyncTrigger("cron").IsValid())
 }

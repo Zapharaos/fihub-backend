@@ -14,6 +14,8 @@ import (
 const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.account_id, t.asset_id, t.date, t.transaction_type,
        t.quantity, t.price, t.price_unit, t.currency, t.fee, t.fee_currency,
        t.source, t.external_id, t.notes, t.created_at, t.updated_at, t.import_id, t.sync_run_id, i.filename AS import_filename,
+       t.counterparty_name, t.counterparty_iban, t.bank_tx_code, t.bank_tx_description, t.merchant_category_code,
+       t.remittance_info, t.type_source, t.paired_transaction_id,
        b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled",
        a.id AS "asset.id", a.symbol AS "asset.symbol", a.name AS "asset.name", a.type AS "asset.type",
        a.isin AS "asset.isin", a.logo_url AS "asset.logo_url", a.country AS "asset.country", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at",
@@ -94,7 +96,9 @@ func (r PostgresRepository) Get(transactionID uuid.UUID) (models.Transaction, bo
 // Update use to update a Transaction (source and external_id are not modified)
 func (r PostgresRepository) Update(input models.TransactionInput) error {
 	query := `UPDATE transactions
-			  SET broker_id = $2,
+			  SET type_source = CASE WHEN transaction_type <> $5 THEN 'manual' ELSE type_source END,
+			      paired_transaction_id = CASE WHEN transaction_type <> $5 THEN NULL ELSE paired_transaction_id END,
+			      broker_id = $2,
 			      asset_id = $3,
 			      date = $4,
 			      transaction_type = $5,
@@ -292,4 +296,30 @@ WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY t.date ASC, t.created_a
 	defer func() { _ = rows.Close() }()
 
 	return utils.ScanAllStruct[models.TransactionStatsRow](rows)
+}
+
+// CashFlowRows implements Repository
+func (r PostgresRepository) CashFlowRows(filter models.CashFlowFilter) ([]models.TransactionStatsRow, int64, error) {
+	var accounts int64
+	if err := r.conn.Get(&accounts, `SELECT COUNT(*) FROM accounts WHERE user_id = $1 AND type = 'bank'`,
+		filter.UserID); err != nil {
+		return nil, 0, err
+	}
+	args := &queryArgs{}
+	conditions := []string{"t.user_id = " + args.add(filter.UserID), "ac.type = 'bank'",
+		"t.date >= " + args.add(filter.From.UTC()), "t.date <= " + args.add(filter.To.UTC())}
+	if filter.AccountID != uuid.Nil {
+		conditions = append(conditions, "t.account_id = "+args.add(filter.AccountID))
+	}
+	rows, err := r.conn.Queryx(`SELECT t.date, t.transaction_type, t.quantity, t.price, t.fee, t.currency, t.fee_currency,
+       t.broker_id, t.asset_id, COALESCE(NULLIF(t.counterparty_name, ''), '') AS counterparty
+FROM transactions AS t
+JOIN accounts AS ac ON t.account_id = ac.id
+WHERE `+strings.Join(conditions, " AND ")+` ORDER BY t.date ASC, t.created_at ASC, t.id ASC`, args.values...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+	list, err := utils.ScanAllStruct[models.TransactionStatsRow](rows)
+	return list, accounts, err
 }

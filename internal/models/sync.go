@@ -26,6 +26,8 @@ type SyncTrigger string
 const (
 	SyncTriggerManual   SyncTrigger = "manual"
 	SyncTriggerSchedule SyncTrigger = "schedule"
+	// SyncTriggerInitial is the first synchronization of a bank connection, right after its authorization
+	SyncTriggerInitial SyncTrigger = "initial"
 )
 
 // DefaultSyncRunPageSize is the default page size of the synchronization runs
@@ -79,7 +81,7 @@ type SyncRun struct {
 	ID          uuid.UUID     `json:"id" db:"id"`
 	AccountID   uuid.UUID     `json:"account_id" db:"account_id"`
 	Status      SyncRunStatus `json:"status" db:"status" enums:"queued,running,success,error"`
-	Trigger     SyncTrigger   `json:"trigger" db:"trigger" enums:"manual,schedule"`
+	Trigger     SyncTrigger   `json:"trigger" db:"trigger" enums:"manual,schedule,initial"`
 	StartedAt   *time.Time    `json:"started_at" db:"started_at"`
 	FinishedAt  *time.Time    `json:"finished_at" db:"finished_at"`
 	Imported    int           `json:"imported" db:"imported"`
@@ -124,7 +126,7 @@ func (s SyncRunStatus) IsValid() bool {
 
 // IsValid checks if a SyncTrigger is valid
 func (t SyncTrigger) IsValid() bool {
-	return t == SyncTriggerManual || t == SyncTriggerSchedule
+	return t == SyncTriggerManual || t == SyncTriggerSchedule || t == SyncTriggerInitial
 }
 
 // SyncRunFilter holds the list parameters of the synchronization runs. From / To bound created_at (inclusive).

@@ -197,6 +197,15 @@ func TransactionToProto(t models.Transaction) *transactionpb.Transaction {
 		ImportId:       uuidPtrToString(t.ImportID),
 		ImportFilename: t.ImportFilename,
 		SyncRunId:      uuidPtrToString(t.SyncRunID),
+
+		CounterpartyName:     t.CounterpartyName,
+		CounterpartyIban:     t.CounterpartyIBAN,
+		BankTxCode:           t.BankTxCode,
+		BankTxDescription:    t.BankTxDescription,
+		MerchantCategoryCode: t.MerchantCategoryCode,
+		RemittanceInfo:       t.RemittanceInfo,
+		TypeSource:           t.TypeSource,
+		PairedTransactionId:  uuidPtrToString(t.PairedTransactionID),
 	}
 }
 
@@ -247,6 +256,15 @@ func TransactionFromProto(t *transactionpb.Transaction) models.Transaction {
 		ImportID:       uuidPtrFromString(t.ImportId),
 		ImportFilename: t.ImportFilename,
 		SyncRunID:      uuidPtrFromString(t.SyncRunId),
+
+		CounterpartyName:     t.CounterpartyName,
+		CounterpartyIBAN:     t.CounterpartyIban,
+		BankTxCode:           t.BankTxCode,
+		BankTxDescription:    t.BankTxDescription,
+		MerchantCategoryCode: t.MerchantCategoryCode,
+		RemittanceInfo:       t.RemittanceInfo,
+		TypeSource:           t.GetTypeSource(),
+		PairedTransactionID:  uuidPtrFromString(t.PairedTransactionId),
 	}
 	if a := t.GetAccount(); a != nil {
 		result.Account = models.AccountSummary{ID: parseUUIDOrNil(a.GetId()), Name: a.GetName(), Type: models.AccountType(a.GetType())}

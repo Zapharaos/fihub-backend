@@ -58,7 +58,7 @@ func TestListProviders(t *testing.T) {
 	for _, p := range resp.GetProviders() {
 		available[p.GetId()] = p.GetAvailable()
 	}
-	assert.Equal(t, map[string]bool{"binance": true, "bitcoin": true, "ethereum": false, "bank": false}, available)
+	assert.Equal(t, map[string]bool{"binance": true, "bitcoin": true, "ethereum": false}, available)
 
 	s, _, _ = setup(t, "key")
 	resp, _ = s.ListProviders(context.Background(), &syncpb.ListProvidersRequest{})
@@ -86,7 +86,7 @@ func TestSetSyncSettingsValidation(t *testing.T) {
 		{set(wallet, "binance"), codes.InvalidArgument, "provider-invalid"},          // wrong account type
 		{set(wallet, "nope", btcAddress), codes.InvalidArgument, "provider-invalid"}, // unknown
 		{set(wallet, "ethereum", "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed"), codes.InvalidArgument, "provider-unavailable"},
-		{set(bank, "bank"), codes.InvalidArgument, "provider-unavailable"},
+		{set(bank, "bank"), codes.InvalidArgument, "provider-invalid"}, // the stub bank provider is gone
 		{set(wallet, "bitcoin", "not-an-address"), codes.InvalidArgument, "address-invalid"},
 		{set(wallet, "bitcoin"), codes.InvalidArgument, "address-invalid"},
 		{set(exchange, "binance"), codes.InvalidArgument, "credentials-required"},

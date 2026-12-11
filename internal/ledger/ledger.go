@@ -102,18 +102,51 @@ type Entry struct {
 	ImportID    *uuid.UUID
 	// SyncRunID is the synchronization run inserting the transaction (nil for the imports)
 	SyncRunID *uuid.UUID
+	// Bank holds the details of a bank transaction (nil otherwise)
+	Bank *BankDetails
+}
+
+// BankDetails are the details of a bank transaction kept apart from the notes (empty values are stored as NULL)
+type BankDetails struct {
+	CounterpartyName     string
+	CounterpartyIBAN     string
+	BankTxCode           string
+	BankTxDescription    string
+	MerchantCategoryCode string
+	Remittance           string
+	Credit               bool
+}
+
+func nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // InsertTransaction inserts a transaction, ignoring it when its external id already exists in the account.
 // It returns whether the transaction was inserted (false: duplicate).
 func InsertTransaction(tx *sqlx.Tx, e Entry) (bool, error) {
+	var b struct{ counterpartyName, counterpartyIBAN, code, description, mcc, remittance, creditDebit *string }
+	if d := e.Bank; d != nil {
+		b.counterpartyName, b.counterpartyIBAN = nullable(d.CounterpartyName), nullable(d.CounterpartyIBAN)
+		b.code, b.description, b.mcc = nullable(d.BankTxCode), nullable(d.BankTxDescription), nullable(d.MerchantCategoryCode)
+		b.remittance = nullable(d.Remittance)
+		b.creditDebit = nullable("DBIT")
+		if d.Credit {
+			b.creditDebit = nullable("CRDT")
+		}
+	}
 	inserted, err := tx.Exec(`INSERT INTO transactions (id, user_id, broker_id, account_id, asset_id, date,
 			transaction_type, quantity, price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id,
-			sync_run_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+			sync_run_id, counterparty_name, counterparty_iban, bank_tx_code, bank_tx_description, merchant_category_code,
+			remittance_info, credit_debit)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
+			$24, $25)
 		ON CONFLICT (account_id, external_id) WHERE external_id IS NOT NULL DO NOTHING`,
 		uuid.New(), e.UserID, e.BrokerID, e.AccountID, e.AssetID, e.Date.UTC(), e.Type, e.Quantity, e.Price,
-		e.PriceUnit, e.Currency, e.Fee, e.FeeCurrency, e.Source, e.ExternalID, e.Notes, e.ImportID, e.SyncRunID)
+		e.PriceUnit, e.Currency, e.Fee, e.FeeCurrency, e.Source, e.ExternalID, e.Notes, e.ImportID, e.SyncRunID,
+		b.counterpartyName, b.counterpartyIBAN, b.code, b.description, b.mcc, b.remittance, b.creditDebit)
 	if err != nil {
 		return false, err
 	}

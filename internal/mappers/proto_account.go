@@ -43,6 +43,10 @@ func AccountToProto(a models.Account) *transactionpb.Account {
 	if a.LastSyncAt != nil {
 		result.LastSyncAt = timestamppb.New(*a.LastSyncAt)
 	}
+	if a.BankConnectionID != nil {
+		id := a.BankConnectionID.String()
+		result.BankConnectionId = &id
+	}
 	return result
 }
 
@@ -66,6 +70,11 @@ func AccountFromProto(a *transactionpb.Account) models.Account {
 		LastSyncStatus:    a.LastSyncStatus,
 		OpenedAt:          DateFromProto(a.OpenedAt),
 		TrackCash:         a.GetTrackCash(),
+	}
+	if a.BankConnectionId != nil {
+		if id, err := uuid.Parse(a.GetBankConnectionId()); err == nil {
+			result.BankConnectionID = &id
+		}
 	}
 	if a.GetLastSyncAt() != nil {
 		lastSyncAt := a.GetLastSyncAt().AsTime().UTC()

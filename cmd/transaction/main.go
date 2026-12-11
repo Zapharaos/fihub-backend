@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/transaction/app/boot"
@@ -9,6 +10,8 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
+	"github.com/Zapharaos/fihub-backend/internal/i18n"
+	"github.com/Zapharaos/fihub-backend/internal/mail"
 	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
 )
@@ -34,6 +37,12 @@ func main() {
 	}
 	crypto.ReplaceGlobals(keyring)
 
+	// Setup the emails of the bank consent reminders (best effort translations)
+	mail.Init()
+	if err := i18n.Init(); err != nil {
+		zap.L().Warn("Load translations", zap.Error(err))
+	}
+
 	// Setup gRPC microservice
 	serviceName := "TRANSACTION"
 	lis, err := grpcutil.SetupServer(serviceName)
@@ -48,7 +57,7 @@ func main() {
 
 	// Register gRPC service
 	s := grpcutil.NewServer(grpcutil.MessageSizeServerOptions()...)
-	boot.Register(s)
+	startBank := boot.Register(s)
 
 	// Setup Database
 	if app.InitPostgres() {
@@ -67,7 +76,14 @@ func main() {
 
 	// Start gRPC server
 	grpcutil.StartServer(s, lis, serviceName)
+
+	// Start the bank scheduler (synchronization, consent expiry reminders)
+	ctx, cancel := context.WithCancel(context.Background())
+	wait := startBank(ctx)
+
 	<-grpcutil.WaitForShutdown()
+	cancel()
+	wait()
 
 	// Shutdown
 	zap.L().Info("Shutdown gRPC server", zap.String("service", serviceName))

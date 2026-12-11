@@ -43,6 +43,22 @@ func (m *TransactionsRepository) EXPECT() *TransactionsRepositoryMockRecorder {
 	return m.recorder
 }
 
+// CashFlowRows mocks base method.
+func (m *TransactionsRepository) CashFlowRows(filter models.CashFlowFilter) ([]models.TransactionStatsRow, int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CashFlowRows", filter)
+	ret0, _ := ret[0].([]models.TransactionStatsRow)
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// CashFlowRows indicates an expected call of CashFlowRows.
+func (mr *TransactionsRepositoryMockRecorder) CashFlowRows(filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CashFlowRows", reflect.TypeOf((*TransactionsRepository)(nil).CashFlowRows), filter)
+}
+
 // Create mocks base method.
 func (m *TransactionsRepository) Create(transactionInput models.TransactionInput) (uuid.UUID, error) {
 	m.ctrl.T.Helper()

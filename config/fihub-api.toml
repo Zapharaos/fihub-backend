@@ -186,6 +186,15 @@ PRICING_RATE_WINDOW = "1m"
 SYNC_RATE_LIMIT = "6"
 SYNC_RATE_WINDOW = "1m"
 
+# Bank connections: rate limit of the /bank routes calling Enable Banking (per user), and of the public callback (per IP)
+# Default values: "10" per "1m"
+BANK_RATE_LIMIT = "10"
+BANK_RATE_WINDOW = "1m"
+
+# Page of the UI the bank callback redirects to, with ?bank=connected|error (&reason=<error code>)
+# Default value: "http://localhost:4200/dashboard/accounts"
+BANK_UI_REDIRECT_URL = "http://localhost:4200/dashboard/accounts"
+
 # Specify the PostgreSQL username
 # Used to authenticate with the PostgreSQL database
 # Default value: "postgres"

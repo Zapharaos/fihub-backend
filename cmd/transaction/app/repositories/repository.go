@@ -20,6 +20,9 @@ type Repository interface {
 	Exists(transactionID uuid.UUID, userID uuid.UUID) (bool, error)
 	List(filter models.TransactionFilter) ([]models.Transaction, int64, error)
 	StatsRows(filter models.TransactionStatsFilter) ([]models.TransactionStatsRow, error)
+	// CashFlowRows returns the transactions of the bank accounts of the filter, chronologically, and the number of
+	// bank accounts of the user
+	CashFlowRows(filter models.CashFlowFilter) ([]models.TransactionStatsRow, int64, error)
 }
 
 var (

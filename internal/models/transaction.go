@@ -144,8 +144,19 @@ type Transaction struct {
 	ImportFilename *string `json:"import_filename" db:"import_filename"`
 	// SyncRunID is the synchronization run which created the transaction (null otherwise)
 	SyncRunID *uuid.UUID `json:"sync_run_id" db:"sync_run_id"`
-	CreatedAt time.Time  `json:"created_at" db:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at" db:"updated_at"`
+	// Bank details (bank transactions only)
+	CounterpartyName     *string `json:"counterparty_name" db:"counterparty_name"`
+	CounterpartyIBAN     *string `json:"counterparty_iban" db:"counterparty_iban"`
+	BankTxCode           *string `json:"bank_tx_code" db:"bank_tx_code"`
+	BankTxDescription    *string `json:"bank_tx_description" db:"bank_tx_description"`
+	MerchantCategoryCode *string `json:"merchant_category_code" db:"merchant_category_code"`
+	RemittanceInfo       *string `json:"remittance_info" db:"remittance_info"`
+	// TypeSource is "auto" (type computed by the bank classification) or "manual" (type chosen by the user)
+	TypeSource string `json:"type_source" db:"type_source" example:"auto"`
+	// PairedTransactionID is the other leg of an internal transfer between two accounts of the user
+	PairedTransactionID *uuid.UUID `json:"paired_transaction_id" db:"paired_transaction_id"`
+	CreatedAt           time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 // TransactionFilter holds the list parameters for transactions
@@ -164,14 +175,14 @@ type TransactionFilter struct {
 	// MinQuantity / MaxQuantity bound the quantity of the transactions (inclusive)
 	MinQuantity *decimal.Decimal
 	MaxQuantity *decimal.Decimal
-	SyncRunID uuid.UUID // uuid.Nil: no filter
-	ImportID  uuid.UUID // uuid.Nil: no filter
-	From      *time.Time
-	To        *time.Time
-	Search    string
-	Sort      string
-	Page      int
-	PageSize  int
+	SyncRunID   uuid.UUID // uuid.Nil: no filter
+	ImportID    uuid.UUID // uuid.Nil: no filter
+	From        *time.Time
+	To          *time.Time
+	Search      string
+	Sort        string
+	Page        int
+	PageSize    int
 }
 
 // IsValid checks if a TransactionType is valid

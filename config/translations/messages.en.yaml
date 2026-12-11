@@ -13,6 +13,10 @@ EmailOtpTitle: "Your OTP code"
 EmailSuspiciousLoginTitle: "New sign-in to your Fihub account from a new country"
 EmailSuspiciousLoginPlainText: "A sign-in to your Fihub account was detected from a new country ({{.Country}}) on {{.Device}}. If it was not you, change your password and revoke your sessions."
 EmailSuspiciousLoginContent: "A sign-in to your Fihub account was detected from a new country ({{.Country}}) on {{.Device}}. If it was you, you can ignore this email. Otherwise, change your password and revoke your sessions from your profile."
+EmailBankConsentExpiringTitle: "Your bank connection {{.BankName}} expires in {{.DaysLeft}} day(s)"
+EmailBankConsentExpiringContent: "The access of Fihub to your bank {{.BankName}} expires on {{.ValidUntil}}. Renew it from Settings > Bank connections to keep your accounts synchronized."
+EmailBankConsentExpiredTitle: "Reconnect your bank {{.BankName}}"
+EmailBankConsentExpiredContent: "The access of Fihub to your bank {{.BankName}} has expired. Reconnect it from Settings > Bank connections to resume the synchronization of your accounts."
 
 # Transactions export / import
 export.sheet.transactions: "Transactions"

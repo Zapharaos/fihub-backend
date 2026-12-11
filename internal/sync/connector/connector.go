@@ -137,7 +137,6 @@ const (
 	ProviderBinance  = "binance"
 	ProviderBitcoin  = "bitcoin"
 	ProviderEthereum = "ethereum"
-	ProviderBank     = "bank"
 )
 
 // ProviderInfo describes a provider. Connector is nil when the provider is unavailable.

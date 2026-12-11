@@ -165,7 +165,7 @@ func runViewSelect(withEmail bool) string {
 	}
 	return `SELECT r.id, r.account_id, r.status, r.trigger, r.started_at, r.finished_at, r.imported, r.duplicates,
 		r.error_code, r.error_detail, r.attempt, r.next_attempt_at, r.created_at,
-		a.name AS account_name, a.broker_id, a.user_id, a.sync_provider AS provider, ` + email + `
+		a.name AS account_name, a.broker_id, a.user_id, COALESCE(a.sync_provider, CASE WHEN a.bank_connection_id IS NOT NULL THEN 'enablebanking' END) AS provider, ` + email + `
 	FROM sync_runs r JOIN accounts a ON a.id = r.account_id` + join
 }
 
@@ -201,7 +201,7 @@ func runWhere(f models.SyncRunFilter, args *[]any) string {
 		conditions = append(conditions, "r.trigger = ANY("+add(strs(values))+"::text[])")
 	}
 	if len(f.Providers) > 0 {
-		conditions = append(conditions, "a.sync_provider = ANY("+add(strs(f.Providers))+"::text[])")
+		conditions = append(conditions, "COALESCE(a.sync_provider, CASE WHEN a.bank_connection_id IS NOT NULL THEN 'enablebanking' END) = ANY("+add(strs(f.Providers))+"::text[])")
 	}
 	if len(f.ErrorCodes) > 0 {
 		conditions = append(conditions, "r.error_code = ANY("+add(strs(f.ErrorCodes))+"::text[])")
@@ -300,7 +300,7 @@ func (r *Postgres) Stats(from, to time.Time) (models.SyncStats, error) {
 	if finished := stats.Success + stats.Error; finished > 0 {
 		stats.SuccessRate = float64(stats.Success) / float64(finished)
 	}
-	if err = r.conn.Select(&stats.ByProvider, `SELECT COALESCE(a.sync_provider, 'none') AS key, `+counts+base+
+	if err = r.conn.Select(&stats.ByProvider, `SELECT COALESCE(a.sync_provider, CASE WHEN a.bank_connection_id IS NOT NULL THEN 'enablebanking' END, 'none') AS key, `+counts+base+
 		` GROUP BY 1 ORDER BY total DESC, key`, from.UTC(), to.UTC()); err != nil {
 		return stats, err
 	}
@@ -551,11 +551,12 @@ func (r *Postgres) ScheduleDue(interval time.Duration) (int64, error) {
 	return result.RowsAffected()
 }
 
-// RecoverStale requeues (or fails after maxAttempts) the runs running for longer than timeout
+// RecoverStale requeues (or fails after maxAttempts) the runs running for longer than timeout; the runs of the
+// accounts without a sync provider (bank connections, recorded by the transaction service) are failed
 func (r *Postgres) RecoverStale(timeout time.Duration, maxAttempts int, retryAt time.Time) (int64, error) {
 	result, err := r.conn.Exec(`UPDATE sync_runs
-		SET status = CASE WHEN attempt >= $2 THEN 'error' ELSE 'queued' END,
-		    finished_at = CASE WHEN attempt >= $2 THEN NOW() END,
+		SET status = CASE WHEN attempt >= $2 OR NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = sync_runs.account_id AND a.sync_provider IS NOT NULL) THEN 'error' ELSE 'queued' END,
+		    finished_at = CASE WHEN attempt >= $2 OR NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = sync_runs.account_id AND a.sync_provider IS NOT NULL) THEN NOW() END,
 		    next_attempt_at = $3, error_code = 'timeout', error_detail = 'the run did not finish in time'
 		WHERE status = 'running' AND started_at < NOW() - make_interval(secs => $1)`,
 		timeout.Seconds(), maxAttempts, retryAt.UTC())

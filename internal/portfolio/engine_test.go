@@ -468,3 +468,18 @@ func TestRun_DepositOfCryptoIsTransfer(t *testing.T) {
 	assertDec(t, "2", lastPosition(t, r, accA, btc).Quantity)
 	assertDec(t, "200", accountOn(t, r, accA, d(0)).NetExternalFlow)
 }
+
+func TestRun_CashTransferBetweenBankAccounts(t *testing.T) {
+	txs := []Tx{
+		tx(0, accA, eur, models.DEPOSIT, "0", "1000", "0"),
+		tx(1, accA, eur, models.TransferOut, "0", "400", "0"),
+		tx(1, accB, eur, models.TransferIn, "0", "400", "0"),
+		tx(2, accB, eur, models.INTEREST, "0", "5", "0"),
+	}
+	acc := []Account{{ID: accA, Type: models.AccountTypeBank}, {ID: accB, Type: models.AccountTypeBank}}
+	r := run(acc, nil, txs, d(0), d(2))
+	assertDec(t, "600", accountOn(t, r, accA, d(2)).MarketValue, "the transfer leaves the cash of the source")
+	assertDec(t, "405", accountOn(t, r, accB, d(2)).MarketValue, "and enters the cash of the target")
+	assertDec(t, "5", accountOn(t, r, accB, d(2)).Interest, "bank interest is income")
+	assert.Empty(t, r.Positions, "no position for the cash asset")
+}

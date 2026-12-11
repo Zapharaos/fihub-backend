@@ -86,3 +86,37 @@ ENCRYPTION_KEY_VERSION = "1"
 # Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
 # Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
 ENCRYPTION_PREVIOUS_KEYS = ""
+
+# ---- Bank connections (Enable Banking, bring your own key) ----
+# Callback URL of the banks: the public GET /api/v1/bank/callback route of the API gateway.
+# Every user declares this URL in the redirect URLs of their own Enable Banking application.
+# Default value: "http://localhost:8080/api/v1/bank/callback"
+BANK_REDIRECT_URL = "http://localhost:8080/api/v1/bank/callback"
+
+# Base URL of the Enable Banking API (sandbox and production applications share it)
+# Default value: "https://api.enablebanking.com"
+BANK_API_BASE_URL = "https://api.enablebanking.com"
+
+# Timeout of the requests to Enable Banking
+# Default value: "30s"
+BANK_REQUEST_TIMEOUT = "30s"
+
+# Period of the automatic synchronization of the active bank connections
+# Default value: "6h"
+BANK_SYNC_PERIOD = "6h"
+
+# Period of the consent expiry check (reminders and expired status)
+# Default value: "24h"
+BANK_EXPIRY_CHECK_PERIOD = "24h"
+
+# Reminders before the consent expiry, in days (environment variable: space separated, e.g. "14 7 1")
+# Default value: [14, 7, 1]
+BANK_REMINDER_DAYS = [14, 7, 1]
+
+# Lifetime of the authorization state of the bank callback (single use)
+# Default value: "15m"
+BANK_STATE_TTL = "15m"
+
+# Overlap fetched again before the last synchronization (deduplicated on the external ids)
+# Default value: "120h"
+BANK_SYNC_OVERLAP = "120h"

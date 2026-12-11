@@ -447,6 +447,14 @@ func (e *engine) apply(t Tx, day time.Time) {
 			typ = models.TransferOut
 		}
 	}
+	// a transfer of cash (e.g. between two bank accounts) moves the cash balance like a deposit / withdrawal
+	if (typ == models.TransferIn || typ == models.TransferOut) && asset.Type == models.AssetCash {
+		if typ == models.TransferIn {
+			typ = models.DEPOSIT
+		} else {
+			typ = models.WITHDRAWAL
+		}
+	}
 
 	switch typ {
 	case models.BUY:

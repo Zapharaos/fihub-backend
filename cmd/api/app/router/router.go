@@ -66,6 +66,19 @@ func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler
 	})
 }
 
+// bankRateLimit returns the rate limit of the bank routes (BANK_RATE_LIMIT per BANK_RATE_WINDOW, 10 per minute by default)
+func bankRateLimit() (int, time.Duration) {
+	limit := viper.GetInt("BANK_RATE_LIMIT")
+	if limit == 0 {
+		limit = 10
+	}
+	window := viper.GetDuration("BANK_RATE_WINDOW")
+	if window == 0 {
+		window = time.Minute
+	}
+	return limit, window
+}
+
 // requestSize limits the request body size (larger for file imports)
 func requestSize(next http.Handler) http.Handler {
 	defaultLimit := mw.RequestSize(maxRequestBodySize)(next)
@@ -125,6 +138,9 @@ func New(config server.Config) *chi.Mux {
 
 		// Health
 		r.Get("/health", handlers.HealthCheckHandler)
+
+		// Bank callback: public redirect target of the banks (the single use state identifies the user), rate limited per IP
+		r.With(limitByClientIP(bankRateLimit())).Get("/bank/callback", handlers.BankCallback)
 
 		// Authentication
 		r.Route("/auth", func(r chi.Router) {
@@ -359,6 +375,7 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			r.Get("/", handlers.ListTransactions)
 			r.Get("/export", handlers.ExportTransactions)
 			r.Get("/stats", handlers.GetTransactionStats)
+			r.Get("/stats/cash-flow", handlers.GetCashFlow)
 
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetTransaction)
@@ -382,6 +399,21 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			r.Get("/events", handlers.ListAuditEvents)
 			r.Get("/suspicious-logins", handlers.ListSuspiciousLogins)
 			r.Get("/logins-by-country", handlers.ListLoginCountries)
+		})
+
+		// Bank connections (Enable Banking, bring your own key): scoped by the userID of the context.
+		// Every route calls Enable Banking or stores secrets: rate limited per user.
+		r.Group(func(r chi.Router) {
+			r.Use(limitByUser(bankRateLimit()))
+			r.Get("/bank/credentials", handlers.GetBankCredentials)
+			r.Put("/bank/credentials", handlers.SetBankCredentials)
+			r.Delete("/bank/credentials", handlers.DeleteBankCredentials)
+			r.Get("/bank/aspsps", handlers.ListBankASPSPs)
+			r.Get("/bank/connections", handlers.ListBankConnections)
+			r.Post("/bank/connections", handlers.StartBankConnection)
+			r.Post("/bank/connections/{id}/renew", handlers.RenewBankConnection)
+			r.Post("/bank/connections/{id}/sync", handlers.SyncBankConnection)
+			r.Delete("/bank/connections/{id}", handlers.DeleteBankConnection)
 		})
 
 		// Accounts : scoped by the userID of the context

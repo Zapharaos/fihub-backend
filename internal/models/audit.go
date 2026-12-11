@@ -33,6 +33,7 @@ const (
 	AuditAssetChange      = "asset_change"
 	AuditAccountChange    = "account_change"
 	AuditAccountSync      = "account_sync" // synchronization settings, credentials and manual runs of an account
+	AuditBankChange       = "bank_change"  // bank credentials (BYOK) and bank connections (create, renew, sync, delete)
 	AuditTransactionAdd   = "transaction_create"
 	AuditTransactionEdit  = "transaction_update"
 	AuditTransactionDel   = "transaction_delete"
@@ -48,7 +49,7 @@ var AuditEventTypes = []string{
 	AuditUserRegister, AuditUserUpdate, AuditUserDelete, AuditUserPreferences, AuditAvatarUpdate, AuditAvatarDelete,
 	AuditSessionRevoke, AuditMCPTokenCreate, AuditMCPTokenRevoke,
 	AuditPermissionChange, AuditRoleChange, AuditBrokerChange, AuditUserBrokerChange, AuditAssetChange, AuditAccountChange,
-	AuditAccountSync,
+	AuditAccountSync, AuditBankChange,
 	AuditTransactionAdd, AuditTransactionEdit, AuditTransactionDel, AuditTransactionImp, AuditTransactionExp,
 	AuditNotification, AuditOther,
 }

@@ -15,6 +15,7 @@ service TransactionService {
   rpc DeleteTransactionByBroker(DeleteTransactionByBrokerRequest) returns (DeleteTransactionByBrokerResponse);
   rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
   rpc GetTransactionStats(GetTransactionStatsRequest) returns (GetTransactionStatsResponse);
+  rpc GetCashFlow(GetCashFlowRequest) returns (GetCashFlowResponse);
 
   rpc CreateAsset(CreateAssetRequest) returns (CreateAssetResponse);
   rpc GetAsset(GetAssetRequest) returns (GetAssetResponse);
@@ -38,6 +39,18 @@ service TransactionService {
   rpc CommitImport(CommitImportRequest) returns (CommitImportResponse);
   rpc ListImports(ListImportsRequest) returns (ListImportsResponse);
   rpc DeleteImport(DeleteImportRequest) returns (DeleteImportResponse);
+
+  // Bank connections (Enable Banking, bring your own key)
+  rpc SetBankCredentials(SetBankCredentialsRequest) returns (BankCredentialsResponse);
+  rpc GetBankCredentials(GetBankCredentialsRequest) returns (BankCredentialsResponse);
+  rpc DeleteBankCredentials(DeleteBankCredentialsRequest) returns (DeleteBankCredentialsResponse);
+  rpc ListBankASPSPs(ListBankASPSPsRequest) returns (ListBankASPSPsResponse);
+  rpc StartBankConnection(StartBankConnectionRequest) returns (BankAuthResponse);
+  rpc RenewBankConnection(RenewBankConnectionRequest) returns (BankAuthResponse);
+  rpc CompleteBankConnection(CompleteBankConnectionRequest) returns (CompleteBankConnectionResponse);
+  rpc ListBankConnections(ListBankConnectionsRequest) returns (ListBankConnectionsResponse);
+  rpc SyncBankConnection(SyncBankConnectionRequest) returns (SyncBankConnectionResponse);
+  rpc DeleteBankConnection(DeleteBankConnectionRequest) returns (DeleteBankConnectionResponse);
 }
 
 // TransactionType enum
@@ -260,6 +273,56 @@ message Transaction {
   optional string import_id = 26;
   optional string import_filename = 27;
   optional string sync_run_id = 28;
+  optional string counterparty_name = 29;
+  optional string counterparty_iban = 30;
+  optional string bank_tx_code = 31;
+  optional string bank_tx_description = 32;
+  optional string merchant_category_code = 33;
+  optional string remittance_info = 34;
+  string type_source = 35;  // auto | manual
+  optional string paired_transaction_id = 36;
+}
+
+// Request message for the monthly cash flow of the bank accounts (currency empty: the most used one)
+message GetCashFlowRequest {
+  string user_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  string currency = 4;
+  optional string account_id = 5;
+}
+
+// Cash flow of a month (decimal amounts are strings; expenses are positive)
+message CashFlowMonth {
+  string month = 1;  // YYYY-MM
+  string income = 2;
+  string expenses = 3;
+  string net = 4;
+  string interest = 5;
+  string fees = 6;
+}
+
+// Total of a counterparty over the period
+message CashFlowCounterparty {
+  string name = 1;
+  string income = 2;
+  string expenses = 3;
+  int64 count = 4;
+}
+
+// Response message for the cash flow
+message GetCashFlowResponse {
+  string currency = 1;
+  repeated string available_currencies = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  repeated CashFlowMonth months = 5;
+  CashFlowMonth totals = 6;
+  repeated CashFlowCounterparty top_counterparties = 7;
+  int64 account_count = 8;  // bank accounts of the user (0: none linked)
+  bool converted = 9;
+  int64 missing_rate_count = 10;
+  int64 transfer_count = 11;  // internal transfers left out
 }
 
 // AccountSummary is the account embedded in a transaction
@@ -402,6 +465,8 @@ message Account {
   // Opening date (YYYY-MM-DD)
   optional string opened_at = 18;
   bool track_cash = 19;
+  // Bank connection (Enable Banking) the account is synchronized through
+  optional string bank_connection_id = 20;
 }
 
 // AccountInput carries the writable fields of an account
@@ -546,3 +611,117 @@ message DeleteImportRequest {
 message DeleteImportResponse {
   int32 deleted = 1;
 }
+
+// ---- Bank connections (Enable Banking) ----
+
+// The private key travels only in this request; it is never returned nor logged
+message SetBankCredentialsRequest {
+  string user_id = 1;
+  string application_id = 2;
+  string private_key_pem = 3;
+  string environment = 4; // sandbox | production
+}
+
+message GetBankCredentialsRequest {
+  string user_id = 1;
+}
+
+message BankCredentialsResponse {
+  bool has_credentials = 1;
+  string application_id = 2;
+  string environment = 3;
+  string hint = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message DeleteBankCredentialsRequest {
+  string user_id = 1;
+}
+
+message DeleteBankCredentialsResponse {}
+
+message ListBankASPSPsRequest {
+  string user_id = 1;
+  string country = 2;
+}
+
+message BankASPSP {
+  string name = 1;
+  string country = 2;
+  string logo = 3;
+  string bic = 4;
+  bool beta = 5;
+  int32 maximum_consent_validity_days = 6;
+  repeated string psu_types = 7;
+}
+
+message ListBankASPSPsResponse {
+  repeated BankASPSP aspsps = 1;
+}
+
+message StartBankConnectionRequest {
+  string user_id = 1;
+  string aspsp_name = 2;
+  string aspsp_country = 3;
+}
+
+message RenewBankConnectionRequest {
+  string user_id = 1;
+  string id = 2;
+}
+
+message BankAuthResponse {
+  string url = 1;
+  string connection_id = 2;
+}
+
+// Callback of the bank: the state identifies the connection (and its user)
+message CompleteBankConnectionRequest {
+  string state = 1;
+  string code = 2;
+  string error = 3;
+}
+
+message CompleteBankConnectionResponse {
+  string connection_id = 1;
+  string user_id = 2;
+}
+
+message BankConnection {
+  string id = 1;
+  string aspsp_name = 2;
+  string aspsp_country = 3;
+  string status = 4;
+  google.protobuf.Timestamp valid_until = 5;
+  google.protobuf.Timestamp last_synced_at = 6;
+  optional string last_error = 7;
+  google.protobuf.Timestamp created_at = 8;
+  int32 accounts_count = 9;
+}
+
+message ListBankConnectionsRequest {
+  string user_id = 1;
+}
+
+message ListBankConnectionsResponse {
+  repeated BankConnection connections = 1;
+}
+
+message SyncBankConnectionRequest {
+  string user_id = 1;
+  string id = 2;
+}
+
+message SyncBankConnectionResponse {
+  int32 imported = 1;
+  int32 duplicates = 2;
+  BankConnection connection = 3;
+}
+
+message DeleteBankConnectionRequest {
+  string user_id = 1;
+  string id = 2;
+  bool archive_accounts = 3;
+}
+
+message DeleteBankConnectionResponse {}
