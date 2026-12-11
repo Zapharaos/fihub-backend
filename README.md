@@ -45,7 +45,7 @@ deployed in two ways, selected by `DEPLOYMENT_MODE`:
 | Processes           | one `fihub` process (`cmd/fihub`)                     | one process / container per service (`cmd/<service>`) |
 | gRPC transport      | in-memory listener (no network)                       | network (`*_MICROSERVICE_HOST` / `*_MICROSERVICE_PORT`) |
 | Configuration       | `config/fihub-monolith.toml`                          | `config/fihub-<service>.toml`                         |
-| Compose files       | `docker-compose.monolith.yml` (+ `.monolith.dev.yml`) | `docker-compose.yml` (+ `.dev.yml`)                   |
+| Compose profile     | `monolith`                                            | `microservices`                                       |
 | Make                | `make <target>` (or `MODE=monolith`)                  | `make <target> MODE=microservices`                    |
 | When to use         | local development, small self-hosted deployments      | scaling / isolating services independently            |
 
@@ -87,37 +87,67 @@ curl http://localhost:8080/api/v1/health
 
 Then start the UI from `fihub-ui` (`npm install && npm start`) and open http://localhost:4200.
 
-PostgreSQL is not published on the host by default. To reach it (migrations, debugging), add the local override
-`docker-compose.local.yml`, which publishes it on `127.0.0.1:5432`:
+PostgreSQL is not published on the host by default. To reach it (migrations, debugging), the `dev` profile publishes
+it on `127.0.0.1:5432` (`make dev*` already enables it):
 
 ```bash
-docker compose -f docker-compose.monolith.yml -f docker-compose.local.yml up -d --build
+docker compose --profile monolith --profile dev up -d --build
 ```
 
-After a backend change without the dev override (production image, no hot reload), rebuild and recreate the container:
+After a backend change without hot reload (production image), rebuild and recreate the container:
 
 ```bash
-docker compose -f docker-compose.monolith.yml -f docker-compose.local.yml up -d --build --force-recreate fihub
+docker compose --profile monolith --profile dev up -d --build --force-recreate fihub
 ```
+
+### Compose profiles
+
+A single `docker-compose.yml` covers every deployment, selected with profiles (`MODE` in the Makefile is the profile):
+
+| Profiles                      | Starts                                              | Command                                                               |
+|-------------------------------|-----------------------------------------------------|-----------------------------------------------------------------------|
+| `infra`                       | PostgreSQL + Redis                                  | `docker compose --profile infra up -d` (`make db`)                    |
+| `monolith`                    | infra + `fihub` (single process)                    | `docker compose --profile monolith up -d` (`make prod-d`)             |
+| `microservices`               | infra + one container per service                   | `docker compose --profile microservices up -d` (`make prod-d MODE=microservices`) |
+| `dev`                         | infra + PostgreSQL published on `127.0.0.1:5432`    | `docker compose --profile dev up -d`                                  |
+| `monolith` + `dev`            | monolith with PostgreSQL published locally          | `docker compose --profile monolith --profile dev up -d`               |
+| `microservices` + `dev`       | microservices with PostgreSQL published locally     | `docker compose --profile microservices --profile dev up -d`          |
+
+Development images (Air hot reload, sources mounted) are selected with `FIHUB_BUILD_TARGET=development
+FIHUB_SRC_MOUNT=./:/app`, which `make dev*` sets, e.g.
+`FIHUB_BUILD_TARGET=development FIHUB_SRC_MOUNT=./:/app docker compose --profile monolith --profile dev up --build`.
+
+### Health, tracing and gRPC TLS
+
+- Every gRPC server exposes the standard `grpc.health.v1.Health` service. The API gateway exposes `GET /healthz`
+  (liveness) and `GET /readyz` (readiness: every downstream service, hence its database, must be serving), next to
+  `/api/v1/health`.
+- OpenTelemetry tracing across gRPC calls is enabled by setting `OTEL_EXPORTER_OTLP_ENDPOINT` (nothing is exported otherwise).
+- gRPC between microservices is plaintext by default. Set `FIHUB_GRPC_TLS_ENABLED=true` with `FIHUB_GRPC_TLS_CERT_FILE`,
+  `FIHUB_GRPC_TLS_KEY_FILE` and `FIHUB_GRPC_TLS_CA_FILE` to enable TLS, `FIHUB_GRPC_TLS_CLIENT_AUTH=true` for mutual TLS
+  and `FIHUB_GRPC_TLS_SERVER_NAME` to override the verified server name. The monolith serves in memory and ignores them.
+- `.env.example` lists every variable; copy it to `.env`.
 
 ### Make targets
 
-Every target uses the monolith by default; add `MODE=microservices` to use the microservices compose files instead
+Every target uses the monolith by default; add `MODE=microservices` to use the `microservices` compose profile instead
 (e.g. `make dev-bd MODE=microservices`).
 
 | Target                                 | What it does                                                     |
 |----------------------------------------|------------------------------------------------------------------|
 | `make build` / `make build-plain`      | Build the images (`build-plain`: verbose output)                  |
-| `make db`                              | Start only PostgreSQL and Redis (detached)                        |
+| `make db`                              | Start only PostgreSQL and Redis (detached, `infra` profile)       |
 | `make dev` / `dev-d` / `dev-b` / `dev-bd` | Development images with [Air](https://github.com/air-verse/air) hot reload (`d`: detached, `b`: build first) |
 | `make prod` / `prod-d` / `prod-b` / `prod-bd` | Production images (same suffixes)                           |
 | `make monolith` / `make monolith-bd`   | Production monolith, whatever `MODE` is                           |
 | `make build-monolith`                  | Build the monolith binary into `bin/fihub`                        |
+| `make build-all`                       | Build every binary into `bin/`                                    |
+| `make clean`                           | Remove `bin/`, `tmp/`, `*.exe` and `coverage.out`                 |
 | `make run-monolith`                    | `go run ./cmd/fihub` (with `config/fihub-monolith.toml`)          |
 
 ### Running without Docker
 
-Start the databases with Docker (`make db`, plus `docker-compose.local.yml` to publish PostgreSQL), then:
+Start the databases with Docker (`docker compose --profile dev up -d` publishes PostgreSQL on `127.0.0.1:5432`), then:
 
 - **Monolith**: run the single process.
   ```bash

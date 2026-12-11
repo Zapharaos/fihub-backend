@@ -1,14 +1,16 @@
 # Variables
-DOCKER_COMPOSE = docker-compose
-# Deployment mode: "monolith" (default, single fihub process) or "microservices" (make prod MODE=microservices)
+DOCKER_COMPOSE = docker compose
+# Deployment mode = compose profile: "monolith" (default, single fihub process) or "microservices"
+# (make prod MODE=microservices). Other profiles: "infra" (databases only), "dev" (publishes PostgreSQL on 127.0.0.1).
 MODE ?= monolith
-ifeq ($(MODE),microservices)
-DOCKER_FILE = docker-compose.yml
-DEV_FILE = docker-compose.dev.yml
-else
-DOCKER_FILE = docker-compose.monolith.yml
-DEV_FILE = docker-compose.monolith.dev.yml
-endif
+COMPOSE = $(DOCKER_COMPOSE) --profile $(MODE)
+# Development images (Air hot reload) and source mount
+DEV_ENV = FIHUB_BUILD_TARGET=development FIHUB_SRC_MOUNT=./:/app
+DEV_COMPOSE = $(DEV_ENV) $(DOCKER_COMPOSE) --profile $(MODE) --profile dev
+
+# Local build output
+BIN_DIR = bin
+SERVICES = api auth broker health portfolio pricing security sync transaction user
 
 # Common commands
 UP = up
@@ -27,53 +29,61 @@ UI_API_DIR ?= ../fihub-ui/src/app/core/api
 
 # Build services
 build:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(BUILD)
+	$(COMPOSE) $(BUILD)
 
 build-plain:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(BUILD) --progress=plain
+	$(COMPOSE) $(BUILD) --progress=plain
 
 # Run Docker only for databases
 db:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) up $(DETACHED) postgres redis
+	$(DOCKER_COMPOSE) --profile infra up $(DETACHED)
 
 # Run Docker for production
 prod:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(UP)
+	$(COMPOSE) $(UP)
 
 prod-d:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(UP) $(DETACHED)
+	$(COMPOSE) $(UP) $(DETACHED)
 
 prod-b:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(UP) $(BUILD_FLAG)
+	$(COMPOSE) $(UP) $(BUILD_FLAG)
 
 prod-bd:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) $(UP) $(BUILD_FLAG) $(DETACHED)
+	$(COMPOSE) $(UP) $(BUILD_FLAG) $(DETACHED)
 
 # Run Docker for development
 dev:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP)
+	$(DEV_COMPOSE) $(UP)
 
 dev-d:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(DETACHED)
+	$(DEV_COMPOSE) $(UP) $(DETACHED)
 
 dev-b:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(BUILD_FLAG)
+	$(DEV_COMPOSE) $(UP) $(BUILD_FLAG)
 
 dev-bd:
-	$(DOCKER_COMPOSE) -f $(DOCKER_FILE) -f $(DEV_FILE) $(UP) $(BUILD_FLAG) $(DETACHED)
+	$(DEV_COMPOSE) $(UP) $(BUILD_FLAG) $(DETACHED)
 
 # Run Docker in monolith mode (API + every gRPC service in one process)
-MONOLITH_FILE = docker-compose.monolith.yml
-
 monolith:
-	$(DOCKER_COMPOSE) -f $(MONOLITH_FILE) $(UP)
+	$(DOCKER_COMPOSE) --profile monolith $(UP)
 
 monolith-bd:
-	$(DOCKER_COMPOSE) -f $(MONOLITH_FILE) $(UP) $(BUILD_FLAG) $(DETACHED)
+	$(DOCKER_COMPOSE) --profile monolith $(UP) $(BUILD_FLAG) $(DETACHED)
 
 # Build and run the monolith locally (databases from "make db", config/fihub-monolith.toml)
 build-monolith:
-	go build -o bin/fihub ./cmd/fihub
+	go build -o $(BIN_DIR)/fihub ./cmd/fihub
+
+# Build every binary (monolith and microservices) into bin/
+build-all: build-monolith
+	@for s in $(SERVICES); do go build -o $(BIN_DIR)/$$s ./cmd/$$s || exit 1; done
+
+# Remove the build and test artifacts
+clean:
+	rm -rf $(BIN_DIR) tmp
+	find . -name '*.exe' -not -path './.git/*' -delete
+	rm -f coverage.out
 
 run-monolith:
 	go run ./cmd/fihub
@@ -112,7 +122,7 @@ swagger-gen:
 
 # Help command to display usage
 help:
-	@echo "Usage: (MODE=monolith by default, MODE=microservices for one container per service)"
+	@echo "Usage: (MODE=monolith by default, MODE=microservices for one container per service; MODE is the compose profile)"
 	@echo "  make build               \- Build all Docker services"
 	@echo "  make build-plain         \- Build all Docker services with plain progress"
 	@echo "  make db         	      \- Run Docker only database services"
@@ -127,6 +137,8 @@ help:
 	@echo "  make monolith            \- Run Docker in monolith mode (single fihub process)"
 	@echo "  make monolith-bd         \- Run Docker in monolith mode with build and detached"
 	@echo "  make build-monolith      \- Build the monolith binary into bin/fihub"
+	@echo "  make build-all           \- Build every binary into bin/"
+	@echo "  make clean               \- Remove bin/, tmp/, *.exe and coverage.out"
 	@echo "  make run-monolith        \- Run the monolith locally (go run)"
 	@echo "  make mocks           	  \- Generate mocks for the project"
 	@echo "  make proto-gen           \- Generate Go code from proto files"

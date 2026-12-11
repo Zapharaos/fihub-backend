@@ -22,6 +22,7 @@ func main() {
 
 	// Setup Logger
 	app.InitLogger()
+	app.InitTelemetry("broker")
 
 	defer app.RecoverPanic()   // Catch and log panics
 	defer app.CleanResources() // Clean up regardless of shutdown cause

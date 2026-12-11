@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"go.uber.org/zap"
 )
@@ -22,5 +24,6 @@ func RecoverPanic() {
 
 // CleanResources is a function that closes all app resources including databases.
 func CleanResources() {
+	_ = shutdownTelemetry(context.Background())
 	database.DB().CloseAll()
 }

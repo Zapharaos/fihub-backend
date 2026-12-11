@@ -46,3 +46,30 @@ func TestNewRouter(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, rr.Code, "Health check route should return status OK")
 }
+
+// TestProbes tests the /healthz and /readyz probes.
+func TestProbes(t *testing.T) {
+	viper.Set("API_BASE_PATH", "/api/v1")
+	r := New(server.Config{})
+
+	// Liveness never depends on the downstream services
+	rr := httptest.NewRecorder()
+	r.ServeHTTP(rr, httptest.NewRequest("GET", "/healthz", nil))
+	assert.Equal(t, http.StatusOK, rr.Code)
+
+	ctrl := gomock.NewController(t)
+	hc := mocks.NewMockHealthServiceClient(ctrl)
+	hc.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(&healthpb.HealthStatus{Status: "NOT_SERVING"}, nil)
+	clients.ReplaceGlobals(clients.NewClients(clients.WithHealthClient(hc)))
+
+	rr = httptest.NewRecorder()
+	r.ServeHTTP(rr, httptest.NewRequest("GET", "/readyz", nil))
+	assert.Equal(t, http.StatusServiceUnavailable, rr.Code)
+
+	hc2 := mocks.NewMockHealthServiceClient(ctrl)
+	hc2.EXPECT().CheckHealth(gomock.Any(), gomock.Any()).Return(&healthpb.HealthStatus{Status: "SERVING"}, nil).AnyTimes()
+	clients.ReplaceGlobals(clients.NewClients(clients.WithHealthClient(hc2)))
+	rr = httptest.NewRecorder()
+	r.ServeHTTP(rr, httptest.NewRequest("GET", "/readyz", nil))
+	assert.Equal(t, http.StatusOK, rr.Code)
+}
