@@ -1,0 +1,4 @@
+.env
+.previous-tags*
+backups/
+compose.override.yml

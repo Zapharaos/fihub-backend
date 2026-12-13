@@ -1,0 +1,111 @@
+# Production stack: prebuilt images from GHCR, nothing is built here.
+# The whole app is served on one port (FIHUB_PORT): the UI forwards /api to the backend.
+# Put a reverse proxy with HTTPS in front of it. Host-specific settings go in compose.override.yml (not versioned).
+# Deploying = ./deploy.sh <tag> (backup, migrate, restart). Rolling back = ./deploy.sh rollback.
+name: fihub
+
+services:
+
+  postgres:
+    # Fixed major version: a major upgrade needs a dump/restore, never an implicit pull
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      # Postgres 18+ images keep their data under /var/lib/postgresql/<major>/docker
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - backend
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$FIHUB_REDIS_PASSWORD\""]
+    environment:
+      FIHUB_REDIS_PASSWORD: ${FIHUB_REDIS_PASSWORD:?}
+      REDISCLI_AUTH: ${FIHUB_REDIS_PASSWORD:?}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  # Runs the migrations of this exact version once, then exits. fihub waits for its success.
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:-zapharaos}/fihub-migrate:${FIHUB_TAG:?}
+    restart: "no"
+    environment:
+      GOOSE_DBSTRING: "host=postgres port=5432 user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DB} sslmode=disable"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  fihub:
+    image: ghcr.io/${GHCR_OWNER:-zapharaos}/fihub:${FIHUB_TAG:?}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FIHUB_APP_ENV: production
+      FIHUB_DEPLOYMENT_MODE: monolith
+      FIHUB_POSTGRES_HOST: postgres
+      FIHUB_POSTGRES_USER: ${POSTGRES_USER}
+      FIHUB_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      FIHUB_POSTGRES_DB: ${POSTGRES_DB}
+      FIHUB_REDIS_ADDR: redis:6379
+      FIHUB_CORS_ALLOWED_ORIGIN: ${FIHUB_PUBLIC_URL:?}
+      FIHUB_BANK_REDIRECT_URL: ${FIHUB_PUBLIC_URL}/api/v1/bank/callback
+      FIHUB_BANK_UI_REDIRECT_URL: ${FIHUB_PUBLIC_URL}/dashboard/accounts
+      # Proxies in front of the API, the UI included (see .env.example)
+      FIHUB_HTTP_SERVER_API_TRUSTED_PROXIES: ${FIHUB_TRUSTED_PROXIES:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+      - default   # outbound access (banks, email, exchange rates)
+
+  fihub-ui:
+    image: ghcr.io/${GHCR_OWNER:-zapharaos}/fihub-ui:${FIHUB_UI_TAG:-${FIHUB_TAG}}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      ALLOWED_HOSTS: ${FIHUB_HOSTNAME:?}
+      API_PROXY_TARGET: http://fihub:8080
+    ports:
+      - "${FIHUB_PORT:-8080}:4000"
+    depends_on:
+      fihub:
+        condition: service_healthy
+    networks:
+      - backend
+      - default
+
+volumes:
+  db-data:
+  redis-data:
+
+networks:
+  backend:
+    internal: true
+  default:
