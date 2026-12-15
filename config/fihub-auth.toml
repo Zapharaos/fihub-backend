@@ -152,3 +152,21 @@ BREVO_SENDER_NAME = "Fihub"
 # Specify the sender email address for emails sent via Brevo
 # Default value: "contact@fihub.com"
 BREVO_SENDER_EMAIL = "contact@fihub.com"
+
+# Master key encrypting secrets at rest (AES-256-GCM envelope encryption), used here for the TOTP secrets of
+# two-factor authentication: 32 bytes, base64 encoded (e.g. `openssl rand -base64 32`), SAME value as the other services.
+# REQUIRED in production (the service refuses to start without it): provide it through the FIHUB_ENCRYPTION_KEY
+# environment variable (.env), never commit it. Outside production, a fixed development key is used when empty.
+ENCRYPTION_KEY = ""
+
+# Version of ENCRYPTION_KEY, stored with every secret (increase it when rotating the key)
+# Default value: "1"
+ENCRYPTION_KEY_VERSION = "1"
+
+# Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
+# Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
+ENCRYPTION_PREVIOUS_KEYS = ""
+
+# Issuer displayed by authenticator apps for the two-factor authentication entry (otpauth URI)
+# Default value: "Fihub"
+TOTP_ISSUER = "Fihub"

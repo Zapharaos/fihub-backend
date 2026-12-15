@@ -27,8 +27,24 @@ func (s *AuthService) GenerateToken(ctx context.Context, req *authpb.GenerateTok
 		return nil, err
 	}
 
-	// Create the session (one per issued token) then the token carrying its ID
 	user := mappers.UserFromProto(response.GetUser())
+
+	// Two-factor authentication: the password alone does not open a session, the client must send a code
+	// with the challenge token (VerifyTwoFactorLogin)
+	enabled, err := IsTwoFactorEnabled(user.ID)
+	if err != nil {
+		zap.L().Error("failed to check two-factor authentication", zap.Error(err))
+		return nil, err
+	}
+	if enabled {
+		challenge, err := startTwoFactorChallenge(ctx, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		return &authpb.GenerateTokenResponse{TwoFactorRequired: true, ChallengeToken: challenge}, nil
+	}
+
+	// Create the session (one per issued token) then the token carrying its ID
 	token, err := s.startSession(ctx, user, req.GetUserAgent(), req.GetIpAddress())
 	if err != nil {
 		zap.L().Error("failed to create token", zap.Error(err))

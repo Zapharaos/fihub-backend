@@ -56,6 +56,19 @@ func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Han
 	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
 }
 
+// twoFactorRateLimit returns the rate limit of the two-factor settings endpoints (default 10 requests per 15 minutes)
+func twoFactorRateLimit() (int, time.Duration) {
+	limit := viper.GetInt("TWO_FACTOR_RATE_LIMIT")
+	if limit == 0 {
+		limit = 10
+	}
+	window := viper.GetDuration("TWO_FACTOR_RATE_WINDOW")
+	if window == 0 {
+		window = 15 * time.Minute
+	}
+	return limit, window
+}
+
 // limitByUser rate limits requests per authenticated user (per client IP when there is none)
 func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler) http.Handler {
 	return httprate.LimitBy(requestLimit, windowLength, func(r *http.Request) (string, error) {
@@ -159,6 +172,8 @@ func New(config server.Config) *chi.Mux {
 				loginRateWindow = 1 * time.Minute
 			}
 			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
+			// Second factor of a login (two-factor authentication enabled): same per IP limit as the password step
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token/2fa", handlers.VerifyTwoFactorLogin)
 			r.With(audit.Middleware).Post("/logout", handlers.Logout)
 
 			// User registration
@@ -249,6 +264,17 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 					r.Get("/", handlers.ListSessions)
 					r.Delete("/", handlers.RevokeOtherSessions)
 					r.Delete("/{id}", handlers.RevokeSession)
+				})
+
+				// Two-factor authentication (TOTP): codes are rate limited per user against brute force
+				r.Route("/2fa", func(r chi.Router) {
+					r.Get("/", handlers.GetTwoFactorStatus)
+					// One limiter shared by every code-checking endpoint (TWO_FACTOR_RATE_LIMIT per TWO_FACTOR_RATE_WINDOW)
+					limitCodes := limitByUser(twoFactorRateLimit())
+					r.With(limitCodes).Post("/setup", handlers.BeginTwoFactorSetup)
+					r.With(limitCodes).Post("/setup/confirm", handlers.ConfirmTwoFactorSetup)
+					r.With(limitCodes).Post("/disable", handlers.DisableTwoFactor)
+					r.With(limitCodes).Post("/recovery-codes", handlers.RegenerateRecoveryCodes)
 				})
 
 				// Personal access tokens (MCP)

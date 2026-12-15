@@ -143,10 +143,12 @@ func (x *GenerateTokenRequest) GetIpAddress() string {
 }
 
 type GenerateTokenResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Token             string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"` // empty when a second factor is required
+	TwoFactorRequired bool                   `protobuf:"varint,2,opt,name=two_factor_required,json=twoFactorRequired,proto3" json:"two_factor_required,omitempty"`
+	ChallengeToken    string                 `protobuf:"bytes,3,opt,name=challenge_token,json=challengeToken,proto3" json:"challenge_token,omitempty"` // short-lived, single login attempt, to send back with the code
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GenerateTokenResponse) Reset() {
@@ -182,6 +184,20 @@ func (*GenerateTokenResponse) Descriptor() ([]byte, []int) {
 func (x *GenerateTokenResponse) GetToken() string {
 	if x != nil {
 		return x.Token
+	}
+	return ""
+}
+
+func (x *GenerateTokenResponse) GetTwoFactorRequired() bool {
+	if x != nil {
+		return x.TwoFactorRequired
+	}
+	return false
+}
+
+func (x *GenerateTokenResponse) GetChallengeToken() string {
+	if x != nil {
+		return x.ChallengeToken
 	}
 	return ""
 }
@@ -443,6 +459,7 @@ type GenerateOTPResponse struct {
 	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Error         *string                `protobuf:"bytes,3,opt,name=error,proto3,oneof" json:"error,omitempty"`
+	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"` // "email" (code sent by email) or "totp" (code from the user's authenticator app)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -494,6 +511,13 @@ func (x *GenerateOTPResponse) GetExpiresAt() *timestamppb.Timestamp {
 func (x *GenerateOTPResponse) GetError() string {
 	if x != nil && x.Error != nil {
 		return *x.Error
+	}
+	return ""
+}
+
+func (x *GenerateOTPResponse) GetMethod() string {
+	if x != nil {
+		return x.Method
 	}
 	return ""
 }
@@ -1738,6 +1762,526 @@ func (x *RevokeMCPTokenResponse) GetSuccess() bool {
 	return false
 }
 
+type VerifyTwoFactorLoginRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ChallengeToken string                 `protobuf:"bytes,1,opt,name=challenge_token,json=challengeToken,proto3" json:"challenge_token,omitempty"`
+	Code           string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"` // authenticator code or recovery code
+	UserAgent      string                 `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	IpAddress      string                 `protobuf:"bytes,4,opt,name=ip_address,json=ipAddress,proto3" json:"ip_address,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *VerifyTwoFactorLoginRequest) Reset() {
+	*x = VerifyTwoFactorLoginRequest{}
+	mi := &file_auth_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyTwoFactorLoginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyTwoFactorLoginRequest) ProtoMessage() {}
+
+func (x *VerifyTwoFactorLoginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyTwoFactorLoginRequest.ProtoReflect.Descriptor instead.
+func (*VerifyTwoFactorLoginRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *VerifyTwoFactorLoginRequest) GetChallengeToken() string {
+	if x != nil {
+		return x.ChallengeToken
+	}
+	return ""
+}
+
+func (x *VerifyTwoFactorLoginRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *VerifyTwoFactorLoginRequest) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
+}
+
+func (x *VerifyTwoFactorLoginRequest) GetIpAddress() string {
+	if x != nil {
+		return x.IpAddress
+	}
+	return ""
+}
+
+type GetTwoFactorStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorStatusRequest) Reset() {
+	*x = GetTwoFactorStatusRequest{}
+	mi := &file_auth_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorStatusRequest) ProtoMessage() {}
+
+func (x *GetTwoFactorStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorStatusRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetTwoFactorStatusRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetTwoFactorStatusResponse struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Enabled                bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	EnabledAt              *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
+	RecoveryCodesRemaining int32                  `protobuf:"varint,3,opt,name=recovery_codes_remaining,json=recoveryCodesRemaining,proto3" json:"recovery_codes_remaining,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorStatusResponse) Reset() {
+	*x = GetTwoFactorStatusResponse{}
+	mi := &file_auth_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorStatusResponse) ProtoMessage() {}
+
+func (x *GetTwoFactorStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorStatusResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *GetTwoFactorStatusResponse) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *GetTwoFactorStatusResponse) GetEnabledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EnabledAt
+	}
+	return nil
+}
+
+func (x *GetTwoFactorStatusResponse) GetRecoveryCodesRemaining() int32 {
+	if x != nil {
+		return x.RecoveryCodesRemaining
+	}
+	return 0
+}
+
+type BeginTwoFactorSetupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginTwoFactorSetupRequest) Reset() {
+	*x = BeginTwoFactorSetupRequest{}
+	mi := &file_auth_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginTwoFactorSetupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginTwoFactorSetupRequest) ProtoMessage() {}
+
+func (x *BeginTwoFactorSetupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginTwoFactorSetupRequest.ProtoReflect.Descriptor instead.
+func (*BeginTwoFactorSetupRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *BeginTwoFactorSetupRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type BeginTwoFactorSetupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Secret        string                 `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`                           // base32, for manual entry
+	OtpauthUri    string                 `protobuf:"bytes,2,opt,name=otpauth_uri,json=otpauthUri,proto3" json:"otpauth_uri,omitempty"` // otpauth://totp/...
+	QrCode        string                 `protobuf:"bytes,3,opt,name=qr_code,json=qrCode,proto3" json:"qr_code,omitempty"`             // data:image/png;base64,...
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginTwoFactorSetupResponse) Reset() {
+	*x = BeginTwoFactorSetupResponse{}
+	mi := &file_auth_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginTwoFactorSetupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginTwoFactorSetupResponse) ProtoMessage() {}
+
+func (x *BeginTwoFactorSetupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginTwoFactorSetupResponse.ProtoReflect.Descriptor instead.
+func (*BeginTwoFactorSetupResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *BeginTwoFactorSetupResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *BeginTwoFactorSetupResponse) GetOtpauthUri() string {
+	if x != nil {
+		return x.OtpauthUri
+	}
+	return ""
+}
+
+func (x *BeginTwoFactorSetupResponse) GetQrCode() string {
+	if x != nil {
+		return x.QrCode
+	}
+	return ""
+}
+
+type ConfirmTwoFactorSetupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmTwoFactorSetupRequest) Reset() {
+	*x = ConfirmTwoFactorSetupRequest{}
+	mi := &file_auth_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmTwoFactorSetupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmTwoFactorSetupRequest) ProtoMessage() {}
+
+func (x *ConfirmTwoFactorSetupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmTwoFactorSetupRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmTwoFactorSetupRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ConfirmTwoFactorSetupRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ConfirmTwoFactorSetupRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type RecoveryCodesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RecoveryCodes []string               `protobuf:"bytes,1,rep,name=recovery_codes,json=recoveryCodes,proto3" json:"recovery_codes,omitempty"` // shown once
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecoveryCodesResponse) Reset() {
+	*x = RecoveryCodesResponse{}
+	mi := &file_auth_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecoveryCodesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecoveryCodesResponse) ProtoMessage() {}
+
+func (x *RecoveryCodesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecoveryCodesResponse.ProtoReflect.Descriptor instead.
+func (*RecoveryCodesResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *RecoveryCodesResponse) GetRecoveryCodes() []string {
+	if x != nil {
+		return x.RecoveryCodes
+	}
+	return nil
+}
+
+type DisableTwoFactorRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"` // authenticator code or recovery code
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableTwoFactorRequest) Reset() {
+	*x = DisableTwoFactorRequest{}
+	mi := &file_auth_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableTwoFactorRequest) ProtoMessage() {}
+
+func (x *DisableTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*DisableTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *DisableTwoFactorRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DisableTwoFactorRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type DisableTwoFactorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableTwoFactorResponse) Reset() {
+	*x = DisableTwoFactorResponse{}
+	mi := &file_auth_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableTwoFactorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableTwoFactorResponse) ProtoMessage() {}
+
+func (x *DisableTwoFactorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableTwoFactorResponse.ProtoReflect.Descriptor instead.
+func (*DisableTwoFactorResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *DisableTwoFactorResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type RegenerateRecoveryCodesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"` // authenticator code
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegenerateRecoveryCodesRequest) Reset() {
+	*x = RegenerateRecoveryCodesRequest{}
+	mi := &file_auth_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegenerateRecoveryCodesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegenerateRecoveryCodesRequest) ProtoMessage() {}
+
+func (x *RegenerateRecoveryCodesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegenerateRecoveryCodesRequest.ProtoReflect.Descriptor instead.
+func (*RegenerateRecoveryCodesRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *RegenerateRecoveryCodesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RegenerateRecoveryCodesRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
 var File_auth_proto protoreflect.FileDescriptor
 
 const file_auth_proto_rawDesc = "" +
@@ -1750,9 +2294,11 @@ const file_auth_proto_rawDesc = "" +
 	"\n" +
 	"user_agent\x18\x03 \x01(\tR\tuserAgent\x12\x1d\n" +
 	"\n" +
-	"ip_address\x18\x04 \x01(\tR\tipAddress\"-\n" +
+	"ip_address\x18\x04 \x01(\tR\tipAddress\"\x86\x01\n" +
 	"\x15GenerateTokenResponse\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\",\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12.\n" +
+	"\x13two_factor_required\x18\x02 \x01(\bR\x11twoFactorRequired\x12'\n" +
+	"\x0fchallenge_token\x18\x03 \x01(\tR\x0echallengeToken\",\n" +
 	"\x14ValidateTokenRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"\x83\x01\n" +
 	"\x15ValidateTokenResponse\x12\x17\n" +
@@ -1769,14 +2315,15 @@ const file_auth_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x12*\n" +
 	"\apurpose\x18\x02 \x01(\x0e2\x10.auth.OtpPurposeR\apurpose\x12\x1a\n" +
-	"\blanguage\x18\x03 \x01(\tR\blanguage\"\x95\x01\n" +
+	"\blanguage\x18\x03 \x01(\tR\blanguage\"\xad\x01\n" +
 	"\x13GenerateOTPResponse\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x129\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x19\n" +
-	"\x05error\x18\x03 \x01(\tH\x00R\x05error\x88\x01\x01B\b\n" +
+	"\x05error\x18\x03 \x01(\tH\x00R\x05error\x88\x01\x01\x12\x16\n" +
+	"\x06method\x18\x04 \x01(\tR\x06methodB\b\n" +
 	"\x06_error\"r\n" +
 	"\x12ValidateOTPRequest\x12\x1e\n" +
 	"\n" +
@@ -1874,13 +2421,47 @@ const file_auth_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"2\n" +
 	"\x16RevokeMCPTokenResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess*W\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x98\x01\n" +
+	"\x1bVerifyTwoFactorLoginRequest\x12'\n" +
+	"\x0fchallenge_token\x18\x01 \x01(\tR\x0echallengeToken\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\x03 \x01(\tR\tuserAgent\x12\x1d\n" +
+	"\n" +
+	"ip_address\x18\x04 \x01(\tR\tipAddress\"4\n" +
+	"\x19GetTwoFactorStatusRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xab\x01\n" +
+	"\x1aGetTwoFactorStatusResponse\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x129\n" +
+	"\n" +
+	"enabled_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tenabledAt\x128\n" +
+	"\x18recovery_codes_remaining\x18\x03 \x01(\x05R\x16recoveryCodesRemaining\"5\n" +
+	"\x1aBeginTwoFactorSetupRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"o\n" +
+	"\x1bBeginTwoFactorSetupResponse\x12\x16\n" +
+	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x1f\n" +
+	"\votpauth_uri\x18\x02 \x01(\tR\n" +
+	"otpauthUri\x12\x17\n" +
+	"\aqr_code\x18\x03 \x01(\tR\x06qrCode\"K\n" +
+	"\x1cConfirmTwoFactorSetupRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\">\n" +
+	"\x15RecoveryCodesResponse\x12%\n" +
+	"\x0erecovery_codes\x18\x01 \x03(\tR\rrecoveryCodes\"F\n" +
+	"\x17DisableTwoFactorRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\"4\n" +
+	"\x18DisableTwoFactorResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"M\n" +
+	"\x1eRegenerateRecoveryCodesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code*W\n" +
 	"\n" +
 	"OtpPurpose\x12\x0f\n" +
 	"\vUNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePASSWORD_RESET\x10\x01\x12\x13\n" +
 	"\x0fPASSWORD_CHANGE\x10\x02\x12\x0f\n" +
-	"\vUSER_SIGNUP\x10\x032\xd2\b\n" +
+	"\vUSER_SIGNUP\x10\x032\xea\f\n" +
 	"\vAuthService\x12H\n" +
 	"\rGenerateToken\x12\x1a.auth.GenerateTokenRequest\x1a\x1b.auth.GenerateTokenResponse\x12H\n" +
 	"\rValidateToken\x12\x1a.auth.ValidateTokenRequest\x1a\x1b.auth.ValidateTokenResponse\x12c\n" +
@@ -1896,7 +2477,13 @@ const file_auth_proto_rawDesc = "" +
 	"\x13RevokeOtherSessions\x12 .auth.RevokeOtherSessionsRequest\x1a!.auth.RevokeOtherSessionsResponse\x12H\n" +
 	"\rListMCPTokens\x12\x1a.auth.ListMCPTokensRequest\x1a\x1b.auth.ListMCPTokensResponse\x12K\n" +
 	"\x0eCreateMCPToken\x12\x1b.auth.CreateMCPTokenRequest\x1a\x1c.auth.CreateMCPTokenResponse\x12K\n" +
-	"\x0eRevokeMCPToken\x12\x1b.auth.RevokeMCPTokenRequest\x1a\x1c.auth.RevokeMCPTokenResponseB\n" +
+	"\x0eRevokeMCPToken\x12\x1b.auth.RevokeMCPTokenRequest\x1a\x1c.auth.RevokeMCPTokenResponse\x12V\n" +
+	"\x14VerifyTwoFactorLogin\x12!.auth.VerifyTwoFactorLoginRequest\x1a\x1b.auth.GenerateTokenResponse\x12W\n" +
+	"\x12GetTwoFactorStatus\x12\x1f.auth.GetTwoFactorStatusRequest\x1a .auth.GetTwoFactorStatusResponse\x12Z\n" +
+	"\x13BeginTwoFactorSetup\x12 .auth.BeginTwoFactorSetupRequest\x1a!.auth.BeginTwoFactorSetupResponse\x12X\n" +
+	"\x15ConfirmTwoFactorSetup\x12\".auth.ConfirmTwoFactorSetupRequest\x1a\x1b.auth.RecoveryCodesResponse\x12Q\n" +
+	"\x10DisableTwoFactor\x12\x1d.auth.DisableTwoFactorRequest\x1a\x1e.auth.DisableTwoFactorResponse\x12\\\n" +
+	"\x17RegenerateRecoveryCodes\x12$.auth.RegenerateRecoveryCodesRequest\x1a\x1b.auth.RecoveryCodesResponseB\n" +
 	"Z\b./authpbb\x06proto3"
 
 var (
@@ -1912,7 +2499,7 @@ func file_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_auth_proto_goTypes = []any{
 	(OtpPurpose)(0),                        // 0: auth.OtpPurpose
 	(*GenerateTokenRequest)(nil),           // 1: auth.GenerateTokenRequest
@@ -1945,56 +2532,79 @@ var file_auth_proto_goTypes = []any{
 	(*CreateMCPTokenResponse)(nil),         // 28: auth.CreateMCPTokenResponse
 	(*RevokeMCPTokenRequest)(nil),          // 29: auth.RevokeMCPTokenRequest
 	(*RevokeMCPTokenResponse)(nil),         // 30: auth.RevokeMCPTokenResponse
-	(*timestamppb.Timestamp)(nil),          // 31: google.protobuf.Timestamp
+	(*VerifyTwoFactorLoginRequest)(nil),    // 31: auth.VerifyTwoFactorLoginRequest
+	(*GetTwoFactorStatusRequest)(nil),      // 32: auth.GetTwoFactorStatusRequest
+	(*GetTwoFactorStatusResponse)(nil),     // 33: auth.GetTwoFactorStatusResponse
+	(*BeginTwoFactorSetupRequest)(nil),     // 34: auth.BeginTwoFactorSetupRequest
+	(*BeginTwoFactorSetupResponse)(nil),    // 35: auth.BeginTwoFactorSetupResponse
+	(*ConfirmTwoFactorSetupRequest)(nil),   // 36: auth.ConfirmTwoFactorSetupRequest
+	(*RecoveryCodesResponse)(nil),          // 37: auth.RecoveryCodesResponse
+	(*DisableTwoFactorRequest)(nil),        // 38: auth.DisableTwoFactorRequest
+	(*DisableTwoFactorResponse)(nil),       // 39: auth.DisableTwoFactorResponse
+	(*RegenerateRecoveryCodesRequest)(nil), // 40: auth.RegenerateRecoveryCodesRequest
+	(*timestamppb.Timestamp)(nil),          // 41: google.protobuf.Timestamp
 }
 var file_auth_proto_depIdxs = []int32{
 	0,  // 0: auth.GenerateOTPRequest.purpose:type_name -> auth.OtpPurpose
-	31, // 1: auth.GenerateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 1: auth.GenerateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: auth.ValidateOTPRequest.purpose:type_name -> auth.OtpPurpose
-	31, // 3: auth.ValidateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
-	31, // 4: auth.Session.created_at:type_name -> google.protobuf.Timestamp
-	31, // 5: auth.Session.last_seen_at:type_name -> google.protobuf.Timestamp
-	31, // 6: auth.Session.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 3: auth.ValidateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 4: auth.Session.created_at:type_name -> google.protobuf.Timestamp
+	41, // 5: auth.Session.last_seen_at:type_name -> google.protobuf.Timestamp
+	41, // 6: auth.Session.expires_at:type_name -> google.protobuf.Timestamp
 	17, // 7: auth.ListSessionsResponse.sessions:type_name -> auth.Session
-	31, // 8: auth.MCPToken.created_at:type_name -> google.protobuf.Timestamp
-	31, // 9: auth.MCPToken.expires_at:type_name -> google.protobuf.Timestamp
-	31, // 10: auth.MCPToken.last_used_at:type_name -> google.protobuf.Timestamp
-	31, // 11: auth.MCPToken.revoked_at:type_name -> google.protobuf.Timestamp
+	41, // 8: auth.MCPToken.created_at:type_name -> google.protobuf.Timestamp
+	41, // 9: auth.MCPToken.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 10: auth.MCPToken.last_used_at:type_name -> google.protobuf.Timestamp
+	41, // 11: auth.MCPToken.revoked_at:type_name -> google.protobuf.Timestamp
 	24, // 12: auth.ListMCPTokensResponse.tokens:type_name -> auth.MCPToken
 	24, // 13: auth.CreateMCPTokenResponse.token:type_name -> auth.MCPToken
-	1,  // 14: auth.AuthService.GenerateToken:input_type -> auth.GenerateTokenRequest
-	3,  // 15: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
-	5,  // 16: auth.AuthService.ExtractUserIDFromToken:input_type -> auth.ExtractUserIDFromTokenRequest
-	7,  // 17: auth.AuthService.GenerateOTP:input_type -> auth.GenerateOTPRequest
-	9,  // 18: auth.AuthService.ValidateOTP:input_type -> auth.ValidateOTPRequest
-	11, // 19: auth.AuthService.ResetForgottenPassword:input_type -> auth.ResetForgottenPasswordRequest
-	13, // 20: auth.AuthService.UpdatePassword:input_type -> auth.UpdatePasswordRequest
-	15, // 21: auth.AuthService.CreateUser:input_type -> auth.CreateUserRequest
-	18, // 22: auth.AuthService.ListSessions:input_type -> auth.ListSessionsRequest
-	20, // 23: auth.AuthService.RevokeSession:input_type -> auth.RevokeSessionRequest
-	22, // 24: auth.AuthService.RevokeOtherSessions:input_type -> auth.RevokeOtherSessionsRequest
-	25, // 25: auth.AuthService.ListMCPTokens:input_type -> auth.ListMCPTokensRequest
-	27, // 26: auth.AuthService.CreateMCPToken:input_type -> auth.CreateMCPTokenRequest
-	29, // 27: auth.AuthService.RevokeMCPToken:input_type -> auth.RevokeMCPTokenRequest
-	2,  // 28: auth.AuthService.GenerateToken:output_type -> auth.GenerateTokenResponse
-	4,  // 29: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
-	6,  // 30: auth.AuthService.ExtractUserIDFromToken:output_type -> auth.ExtractUserIDFromTokenResponse
-	8,  // 31: auth.AuthService.GenerateOTP:output_type -> auth.GenerateOTPResponse
-	10, // 32: auth.AuthService.ValidateOTP:output_type -> auth.ValidateOTPResponse
-	12, // 33: auth.AuthService.ResetForgottenPassword:output_type -> auth.ResetForgottenPasswordResponse
-	14, // 34: auth.AuthService.UpdatePassword:output_type -> auth.UpdatePasswordResponse
-	16, // 35: auth.AuthService.CreateUser:output_type -> auth.CreateUserResponse
-	19, // 36: auth.AuthService.ListSessions:output_type -> auth.ListSessionsResponse
-	21, // 37: auth.AuthService.RevokeSession:output_type -> auth.RevokeSessionResponse
-	23, // 38: auth.AuthService.RevokeOtherSessions:output_type -> auth.RevokeOtherSessionsResponse
-	26, // 39: auth.AuthService.ListMCPTokens:output_type -> auth.ListMCPTokensResponse
-	28, // 40: auth.AuthService.CreateMCPToken:output_type -> auth.CreateMCPTokenResponse
-	30, // 41: auth.AuthService.RevokeMCPToken:output_type -> auth.RevokeMCPTokenResponse
-	28, // [28:42] is the sub-list for method output_type
-	14, // [14:28] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	41, // 14: auth.GetTwoFactorStatusResponse.enabled_at:type_name -> google.protobuf.Timestamp
+	1,  // 15: auth.AuthService.GenerateToken:input_type -> auth.GenerateTokenRequest
+	3,  // 16: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
+	5,  // 17: auth.AuthService.ExtractUserIDFromToken:input_type -> auth.ExtractUserIDFromTokenRequest
+	7,  // 18: auth.AuthService.GenerateOTP:input_type -> auth.GenerateOTPRequest
+	9,  // 19: auth.AuthService.ValidateOTP:input_type -> auth.ValidateOTPRequest
+	11, // 20: auth.AuthService.ResetForgottenPassword:input_type -> auth.ResetForgottenPasswordRequest
+	13, // 21: auth.AuthService.UpdatePassword:input_type -> auth.UpdatePasswordRequest
+	15, // 22: auth.AuthService.CreateUser:input_type -> auth.CreateUserRequest
+	18, // 23: auth.AuthService.ListSessions:input_type -> auth.ListSessionsRequest
+	20, // 24: auth.AuthService.RevokeSession:input_type -> auth.RevokeSessionRequest
+	22, // 25: auth.AuthService.RevokeOtherSessions:input_type -> auth.RevokeOtherSessionsRequest
+	25, // 26: auth.AuthService.ListMCPTokens:input_type -> auth.ListMCPTokensRequest
+	27, // 27: auth.AuthService.CreateMCPToken:input_type -> auth.CreateMCPTokenRequest
+	29, // 28: auth.AuthService.RevokeMCPToken:input_type -> auth.RevokeMCPTokenRequest
+	31, // 29: auth.AuthService.VerifyTwoFactorLogin:input_type -> auth.VerifyTwoFactorLoginRequest
+	32, // 30: auth.AuthService.GetTwoFactorStatus:input_type -> auth.GetTwoFactorStatusRequest
+	34, // 31: auth.AuthService.BeginTwoFactorSetup:input_type -> auth.BeginTwoFactorSetupRequest
+	36, // 32: auth.AuthService.ConfirmTwoFactorSetup:input_type -> auth.ConfirmTwoFactorSetupRequest
+	38, // 33: auth.AuthService.DisableTwoFactor:input_type -> auth.DisableTwoFactorRequest
+	40, // 34: auth.AuthService.RegenerateRecoveryCodes:input_type -> auth.RegenerateRecoveryCodesRequest
+	2,  // 35: auth.AuthService.GenerateToken:output_type -> auth.GenerateTokenResponse
+	4,  // 36: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
+	6,  // 37: auth.AuthService.ExtractUserIDFromToken:output_type -> auth.ExtractUserIDFromTokenResponse
+	8,  // 38: auth.AuthService.GenerateOTP:output_type -> auth.GenerateOTPResponse
+	10, // 39: auth.AuthService.ValidateOTP:output_type -> auth.ValidateOTPResponse
+	12, // 40: auth.AuthService.ResetForgottenPassword:output_type -> auth.ResetForgottenPasswordResponse
+	14, // 41: auth.AuthService.UpdatePassword:output_type -> auth.UpdatePasswordResponse
+	16, // 42: auth.AuthService.CreateUser:output_type -> auth.CreateUserResponse
+	19, // 43: auth.AuthService.ListSessions:output_type -> auth.ListSessionsResponse
+	21, // 44: auth.AuthService.RevokeSession:output_type -> auth.RevokeSessionResponse
+	23, // 45: auth.AuthService.RevokeOtherSessions:output_type -> auth.RevokeOtherSessionsResponse
+	26, // 46: auth.AuthService.ListMCPTokens:output_type -> auth.ListMCPTokensResponse
+	28, // 47: auth.AuthService.CreateMCPToken:output_type -> auth.CreateMCPTokenResponse
+	30, // 48: auth.AuthService.RevokeMCPToken:output_type -> auth.RevokeMCPTokenResponse
+	2,  // 49: auth.AuthService.VerifyTwoFactorLogin:output_type -> auth.GenerateTokenResponse
+	33, // 50: auth.AuthService.GetTwoFactorStatus:output_type -> auth.GetTwoFactorStatusResponse
+	35, // 51: auth.AuthService.BeginTwoFactorSetup:output_type -> auth.BeginTwoFactorSetupResponse
+	37, // 52: auth.AuthService.ConfirmTwoFactorSetup:output_type -> auth.RecoveryCodesResponse
+	39, // 53: auth.AuthService.DisableTwoFactor:output_type -> auth.DisableTwoFactorResponse
+	37, // 54: auth.AuthService.RegenerateRecoveryCodes:output_type -> auth.RecoveryCodesResponse
+	35, // [35:55] is the sub-list for method output_type
+	15, // [15:35] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_auth_proto_init() }
@@ -2010,7 +2620,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   30,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

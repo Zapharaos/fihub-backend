@@ -51,6 +51,9 @@ func TestGenerateToken(t *testing.T) {
 				userClient.EXPECT().AuthenticateUser(gomock.Any(), gomock.Any()).Return(&userpb.AuthenticateUserResponse{
 					User: &userpb.User{Id: uuid.New().String()},
 				}, nil)
+				repository := mocks.NewAuthRepository(ctrl)
+				repository.EXPECT().GetTwoFactor(gomock.Any()).Return(models.TwoFactor{}, false, nil)
+				t.Cleanup(repositories.ReplaceGlobals(repository))
 				service := NewAuthService(userClient)
 				service.signingKey = nil
 				return service
@@ -67,6 +70,7 @@ func TestGenerateToken(t *testing.T) {
 					User: &userpb.User{Id: uuid.New().String()},
 				}, nil)
 				repository := mocks.NewAuthRepository(ctrl)
+				repository.EXPECT().GetTwoFactor(gomock.Any()).Return(models.TwoFactor{}, false, nil)
 				repository.EXPECT().DeviceKnown(gomock.Any(), gomock.Any()).Return(false, false, nil)
 				repository.EXPECT().LastSessionCountry(gomock.Any()).Return("", nil)
 				auditRepository := mocks.NewAuditRepository(ctrl)

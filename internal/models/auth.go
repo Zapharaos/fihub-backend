@@ -12,6 +12,9 @@ type RequestUserOtp struct {
 
 // ResponseRequestUserOtp represents the response for a user otp request
 type ResponseRequestUserOtp struct {
+	// Method is where the code comes from: "email" (sent by email) or "totp" (the user's authenticator app,
+	// when two-factor authentication is enabled; no email is sent and expires_at is empty)
+	Method     string    `json:"method,omitempty" enums:"email,totp"`
 	Error      string    `json:"error,omitempty"`
 	ExpiresAt  time.Time `json:"expires_at,omitempty"`
 	Identifier string    `json:"identifier"`

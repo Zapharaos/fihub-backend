@@ -258,6 +258,16 @@ OTP_INPUT_ATTEMPT_LIMIT = "5"
 # Default value: "30m"
 OTP_INPUT_ATTEMPT_WINDOW = "30m"
 
+# Maximum number of requests to the two-factor settings endpoints (setup, confirm, disable, recovery codes)
+# per user and window: they check codes, so they are limited against brute force.
+# The login second factor (/auth/token/2fa) uses LOGIN_RATE_LIMIT per IP, plus a per user limit in the auth service.
+# Default value: "10"
+TWO_FACTOR_RATE_LIMIT = "10"
+
+# Window of TWO_FACTOR_RATE_LIMIT, expressed as a Golang duration
+# Default value: "15m"
+TWO_FACTOR_RATE_WINDOW = "15m"
+
 # Shared secret authenticating gRPC calls between microservices (at least 32 bytes, same value for every service)
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)
@@ -365,7 +375,7 @@ FX_BASE_URL = "https://api.frankfurter.dev/v1"
 # Timeout (seconds) of the requests to the exchange rates provider
 # Default value: "10"
 FX_REQUEST_TIMEOUT_SECONDS = "10"
-# Master key encrypting the account credentials (AES-256-GCM envelope encryption): 32 bytes, base64 encoded
+# Master key encrypting secrets at rest (account credentials, bank sessions, TOTP secrets) (AES-256-GCM envelope encryption): 32 bytes, base64 encoded
 # (e.g. `openssl rand -base64 32`). REQUIRED in production (the service refuses to start without it):
 # provide it through the FIHUB_ENCRYPTION_KEY environment variable (.env), never commit it.
 # Outside production, a fixed development key is used when empty (with a warning).
@@ -378,6 +388,10 @@ ENCRYPTION_KEY_VERSION = "1"
 # Retired master keys still needed to decrypt existing secrets during a rotation: "version:base64key,..."
 # Provide it through FIHUB_ENCRYPTION_PREVIOUS_KEYS, never commit it
 ENCRYPTION_PREVIOUS_KEYS = ""
+
+# Issuer displayed by authenticator apps for the two-factor authentication entry (otpauth URI)
+# Default value: "Fihub"
+TOTP_ISSUER = "Fihub"
 
 ### From fihub-sync.toml
 

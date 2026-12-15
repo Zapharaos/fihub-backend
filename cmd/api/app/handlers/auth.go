@@ -21,13 +21,14 @@ import (
 //	@Id				GetToken
 //
 //	@Summary		Get a JWT token (authenticate)
-//	@Description	Login and get a JWT token
+//	@Description	Login and get a JWT token. When the user has enabled two-factor authentication, no token is issued:
+//	@Description	the response carries two_factor_required and a challenge_token to send to /auth/token/2fa with a code.
 //	@Tags			Auth
 //	@Accept			json
 //	@Produce		json
 //	@Param			user	body	models.UserWithPassword	true	"login & user (json)"
 //	@Security		Bearer
-//	@Success		200	{object}	string			"jwt token"
+//	@Success		200	{object}	models.TokenResponse	"jwt token, or two-factor challenge"
 //	@Failure		400	{object}	render.ErrorResponse	"Bad PasswordRequest"
 //	@Failure		401	{string}	string					"Permission denied"
 //	@Failure		500	{object}	render.ErrorResponse	"Internal Server Error"
@@ -61,9 +62,15 @@ func GetToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Second factor required: the session is only opened by VerifyTwoFactorLogin
+	if response.GetTwoFactorRequired() {
+		render.JSON(w, r, models.TokenResponse{TwoFactorRequired: true, ChallengeToken: response.GetChallengeToken()})
+		return
+	}
+
 	// Browser clients authenticate with the HttpOnly cookie; the token is still returned for API clients.
 	authcookie.Set(w, response.Token)
-	render.JSON(w, r, response.Token)
+	render.JSON(w, r, models.TokenResponse{Token: response.Token})
 }
 
 // Logout godoc
@@ -121,6 +128,7 @@ func generateOTP(w http.ResponseWriter, r *http.Request, purpose authpb.OtpPurpo
 
 	// Return user ID and expires_at in JSON response
 	render.JSON(w, r, models.ResponseRequestUserOtp{
+		Method:     response.GetMethod(),
 		Error:      response.GetError(),
 		ExpiresAt:  response.GetExpiresAt().AsTime(),
 		Identifier: response.GetIdentifier(),
