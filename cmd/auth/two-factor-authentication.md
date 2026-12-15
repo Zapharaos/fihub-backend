@@ -141,7 +141,7 @@ changes, and later make 2FA mandatory for privileged roles.
 | `ENCRYPTION_KEY` (`FIHUB_ENCRYPTION_KEY`) | auth, monolith | dev key outside production | Master key encrypting the TOTP secrets. **Required in production**, same value for every service. Back it up: without it, users with 2FA cannot log in. |
 | `ENCRYPTION_KEY_VERSION`, `ENCRYPTION_PREVIOUS_KEYS` | auth, monolith | `1`, empty | Key rotation (see `internal/crypto`). |
 | `TOTP_ISSUER` | auth, monolith | `Fihub` | Name displayed by the authenticator apps. |
-| `TWO_FACTOR_RATE_LIMIT` / `TWO_FACTOR_RATE_WINDOW` | api, monolith | `10` / `15m` | Per user limit of the 2FA settings endpoints. |
+| `TWO_FACTOR_RATE_LIMIT` / `TWO_FACTOR_RATE_WINDOW` | api, monolith | `10` / `15m` | Per user limit of the 2FA settings endpoints. Also applies, instead of the email limits `OTP_REQUEST_RATE_*` (3 per day per IP) and `OTP_INPUT_ATTEMPT_*`, to the identity check of the password and email change when 2FA is enabled: no email is sent then. |
 | `LOGIN_RATE_LIMIT` / `LOGIN_RATE_WINDOW` | api, monolith | `10` / `1m` | Per IP limit, shared by `/auth/token` and `/auth/token/2fa`. |
 
 The auth **microservice** now loads the encryption keyring at startup (the monolith already did): in production it

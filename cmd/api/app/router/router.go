@@ -2,14 +2,17 @@ package router
 
 import (
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/audit"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/middleware"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/server"
+	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/go-chi/chi/v5"
 	mw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 	"net"
 	"net/http"
 	"strings"
@@ -77,6 +80,42 @@ func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler
 		}
 		return clientIPKey(r)
 	})
+}
+
+// limitByCodeSource rate limits the verification code endpoints of a logged-in user (password and email change)
+// according to where the code comes from:
+//   - two-factor authentication enabled: the code comes from the authenticator app, nothing is sent, so the per user
+//     limit of the two-factor endpoints applies (TWO_FACTOR_RATE_LIMIT per TWO_FACTOR_RATE_WINDOW);
+//   - otherwise: an email is sent, so the stricter per IP limit of the email codes applies (emailLimiter).
+//
+// When the status cannot be read, the email limit applies (the stricter one).
+func limitByCodeSource(emailLimiter func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	authenticatorLimiter := limitByUser(twoFactorRateLimit())
+	return func(next http.Handler) http.Handler {
+		viaEmail := emailLimiter(next)
+		viaAuthenticator := authenticatorLimiter(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if twoFactorEnabled(r) {
+				viaAuthenticator.ServeHTTP(w, r)
+				return
+			}
+			viaEmail.ServeHTTP(w, r)
+		})
+	}
+}
+
+// twoFactorEnabled reports whether the logged-in user has two-factor authentication enabled
+func twoFactorEnabled(r *http.Request) bool {
+	userID, ok := handlers.U().GetUserIDFromContext(r)
+	if !ok || userID == "" {
+		return false
+	}
+	response, err := clients.C().Auth().GetTwoFactorStatus(r.Context(), &authpb.GetTwoFactorStatusRequest{UserId: userID})
+	if err != nil {
+		zap.L().Warn("rate limit: cannot read the two-factor status, applying the email limit", zap.Error(err))
+		return false
+	}
+	return response.GetEnabled()
 }
 
 // bankRateLimit returns the rate limit of the bank routes (BANK_RATE_LIMIT per BANK_RATE_WINDOW, 10 per minute by default)
@@ -303,8 +342,9 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
-					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
+					// No email is sent when two-factor authentication is enabled: see limitByCodeSource
+					r.With(limitByCodeSource(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow))).Post("/otp", handlers.GenerateChangePasswordOTP)
+					r.With(limitByCodeSource(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow))).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
 					r.Put("/", handlers.SubmitChangePassword)
 				})
 
@@ -321,8 +361,10 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateEmailChangeOTP)
-					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateEmailChangeOTP)
+					// Identity check: no email is sent when two-factor authentication is enabled (see limitByCodeSource)
+					r.With(limitByCodeSource(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow))).Post("/otp", handlers.GenerateEmailChangeOTP)
+					r.With(limitByCodeSource(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow))).Post("/otp/validate", handlers.ValidateEmailChangeOTP)
+					// Always sends an email (to the new address)
 					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/request", handlers.RequestEmailChange)
 					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Put("/", handlers.ConfirmEmailChange)
 				})
