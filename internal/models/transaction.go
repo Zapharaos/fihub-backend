@@ -115,6 +115,8 @@ type TransactionInput struct {
 	Source      TransactionSource   `json:"-"`
 	ExternalID  *string             `json:"-"`
 	Notes       *string             `json:"notes"`
+	// ExcludeFromBalance keeps a historical transaction out of the computed balances
+	ExcludeFromBalance bool `json:"exclude_from_balance"`
 }
 
 // Transaction represents a transaction entity in the system
@@ -155,6 +157,7 @@ type Transaction struct {
 	TypeSource string `json:"type_source" db:"type_source" example:"auto"`
 	// PairedTransactionID is the other leg of an internal transfer between two accounts of the user
 	PairedTransactionID *uuid.UUID `json:"paired_transaction_id" db:"paired_transaction_id"`
+	ExcludeFromBalance  bool       `json:"exclude_from_balance" db:"exclude_from_balance"`
 	CreatedAt           time.Time  `json:"created_at" db:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at" db:"updated_at"`
 }
@@ -267,7 +270,7 @@ func ComputePriceUnit(price, quantity decimal.Decimal) decimal.Decimal {
 const DateFutureTolerance = 14 * time.Hour
 
 // IsValid checks if a TransactionInput is valid (call Normalize first)
-//   - AccountID and AssetID must not be empty (BrokerID is filled from the account)
+//   - AccountID must not be empty (BrokerID is filled from the account; an empty AssetID means the cash of Currency)
 //   - Date must not be empty nor in the future (with a margin of DateFutureTolerance: the time is the local wall
 //     clock stored as UTC, so it may be ahead of the UTC now by the user's offset)
 //   - Type must be valid (see TransactionType)
@@ -278,9 +281,6 @@ const DateFutureTolerance = 14 * time.Hour
 func (t *TransactionInput) IsValid() (bool, error) {
 	if t.AccountID == uuid.Nil {
 		return false, ErrAccountRequired
-	}
-	if t.AssetID == uuid.Nil {
-		return false, ErrAssetInvalid
 	}
 	if t.Date.IsZero() || t.Date.After(time.Now().Add(DateFutureTolerance)) {
 		return false, errDateInvalid

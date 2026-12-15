@@ -57,15 +57,15 @@ func TestPostgresRepository_CreateErrors(t *testing.T) {
 	defer sqlxMock.CleanTestSqlx()
 
 	sqlxMock.Mock.ExpectQuery("INSERT INTO transactions").WillReturnError(pqErr("23505"))
-	_, err := repositories.R().Create(models.TransactionInput{})
+	_, err := repositories.R().Create(models.TransactionInput{AssetID: uuid.New()})
 	assert.Equal(t, models.ErrTransactionDup, err)
 
 	sqlxMock.Mock.ExpectQuery("INSERT INTO transactions").WillReturnError(pqErr("23503"))
-	_, err = repositories.R().Create(models.TransactionInput{})
+	_, err = repositories.R().Create(models.TransactionInput{AssetID: uuid.New()})
 	assert.Equal(t, models.ErrAssetInvalid, err)
 
 	sqlxMock.Mock.ExpectExec("UPDATE transactions").WillReturnError(pqErr("23505"))
-	assert.Equal(t, models.ErrTransactionDup, repositories.R().Update(models.TransactionInput{}))
+	assert.Equal(t, models.ErrTransactionDup, repositories.R().Update(models.TransactionInput{AssetID: uuid.New()}))
 }
 
 func TestPostgresRepository_Get_Decimals(t *testing.T) {

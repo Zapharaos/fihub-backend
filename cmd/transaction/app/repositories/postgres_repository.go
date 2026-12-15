@@ -3,6 +3,7 @@ package repositories
 import (
 	"strings"
 
+	"github.com/Zapharaos/fihub-backend/internal/ledger"
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/Zapharaos/fihub-backend/internal/utils"
 	"github.com/google/uuid"
@@ -15,7 +16,7 @@ const transactionSelect = `SELECT t.id, t.user_id, t.broker_id, t.account_id, t.
        t.quantity, t.price, t.price_unit, t.currency, t.fee, t.fee_currency,
        t.source, t.external_id, t.notes, t.created_at, t.updated_at, t.import_id, t.sync_run_id, i.filename AS import_filename,
        t.counterparty_name, t.counterparty_iban, t.bank_tx_code, t.bank_tx_description, t.merchant_category_code,
-       t.remittance_info, t.type_source, t.paired_transaction_id,
+       t.remittance_info, t.type_source, t.paired_transaction_id, t.exclude_from_balance,
        b.id AS "broker.id", b.name AS "broker.name", b.image_id AS "broker.image_id", b.disabled AS "broker.disabled",
        a.id AS "asset.id", a.symbol AS "asset.symbol", a.name AS "asset.name", a.type AS "asset.type",
        a.isin AS "asset.isin", a.logo_url AS "asset.logo_url", a.country AS "asset.country", a.created_at AS "asset.created_at", a.updated_at AS "asset.updated_at",
@@ -63,11 +64,31 @@ func mapTransactionWriteError(err error) error {
 	return err
 }
 
+// defaultAsset fills an empty asset with the cash asset of the currency (as the bank imports do)
+func (r PostgresRepository) defaultAsset(input *models.TransactionInput) error {
+	if input.AssetID != uuid.Nil {
+		return nil
+	}
+	tx, err := r.conn.Beginx()
+	if err != nil {
+		return err
+	}
+	currency := input.Currency
+	if input.AssetID, _, err = ledger.FindOrCreateAsset(tx, currency, nil, &currency, models.AssetCash); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
 // Create use to create a Transaction
 func (r PostgresRepository) Create(input models.TransactionInput) (uuid.UUID, error) {
+	if err := r.defaultAsset(&input); err != nil {
+		return uuid.Nil, err
+	}
 	query := `INSERT INTO transactions (id, user_id, broker_id, account_id, asset_id, date, transaction_type, quantity,
-                          price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id)
-			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+                          price, price_unit, currency, fee, fee_currency, source, external_id, notes, import_id, exclude_from_balance)
+			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 			  RETURNING id`
 
 	var id uuid.UUID
@@ -75,6 +96,7 @@ func (r PostgresRepository) Create(input models.TransactionInput) (uuid.UUID, er
 		uuid.New(), input.UserID, input.BrokerID, input.AccountID, input.AssetID, input.Date.UTC(), input.Type,
 		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
 		input.Source, input.ExternalID, input.Notes, input.ImportID,
+		input.ExcludeFromBalance,
 	).Scan(&id)
 	if err != nil {
 		return uuid.Nil, mapTransactionWriteError(err)
@@ -95,6 +117,9 @@ func (r PostgresRepository) Get(transactionID uuid.UUID) (models.Transaction, bo
 
 // Update use to update a Transaction (source and external_id are not modified)
 func (r PostgresRepository) Update(input models.TransactionInput) error {
+	if err := r.defaultAsset(&input); err != nil {
+		return err
+	}
 	query := `UPDATE transactions
 			  SET type_source = CASE WHEN transaction_type <> $5 THEN 'manual' ELSE type_source END,
 			      paired_transaction_id = CASE WHEN transaction_type <> $5 THEN NULL ELSE paired_transaction_id END,
@@ -110,13 +135,14 @@ func (r PostgresRepository) Update(input models.TransactionInput) error {
 			      fee_currency = $11,
 			      notes = $12,
 			      account_id = $13,
+			      exclude_from_balance = $14,
 			      updated_at = NOW()
 			  WHERE id = $1`
 
 	result, err := r.conn.Exec(query,
 		input.ID, input.BrokerID, input.AssetID, input.Date.UTC(), input.Type,
 		input.Quantity, input.Price, input.PriceUnit.Decimal, input.Currency, input.Fee, input.FeeCurrency,
-		input.Notes, input.AccountID,
+		input.Notes, input.AccountID, input.ExcludeFromBalance,
 	)
 	if err != nil {
 		return mapTransactionWriteError(err)

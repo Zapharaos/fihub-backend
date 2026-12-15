@@ -95,7 +95,7 @@ func (r *PostgresRepository) GetByEmail(email string) (models.User, bool, error)
 	// Prepare query
 	query := `SELECT ` + userColumns + `
 			  FROM Users as u
-			  WHERE u.email = :email`
+			  WHERE lower(u.email) = lower(:email)`
 	params := map[string]interface{}{
 		"email": email,
 	}
@@ -115,7 +115,7 @@ func (r *PostgresRepository) Exists(email string) (bool, error) {
 	// Prepare query
 	query := `SELECT *
 			  FROM Users as u
-			  WHERE u.email = :email`
+			  WHERE lower(u.email) = lower(:email)`
 	params := map[string]interface{}{
 		"email": email,
 	}
@@ -135,7 +135,7 @@ func (r *PostgresRepository) Authenticate(email string, password string) (models
 	// Prepare query
 	query := `SELECT ` + userColumns + `, u.password
 			  FROM Users as u
-			  WHERE u.email = :email`
+			  WHERE lower(u.email) = lower(:email)`
 	params := map[string]interface{}{
 		"email": email,
 	}

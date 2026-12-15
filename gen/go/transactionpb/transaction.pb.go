@@ -111,23 +111,24 @@ func (TransactionType) EnumDescriptor() ([]byte, []int) {
 // TransactionInput carries the writable fields of a transaction.
 // Decimal amounts are encoded as strings (e.g. "0.00012345").
 type TransactionInput struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	BrokerId        string                 `protobuf:"bytes,1,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
-	AssetId         string                 `protobuf:"bytes,2,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
-	Date            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
-	TransactionType TransactionType        `protobuf:"varint,4,opt,name=transaction_type,json=transactionType,proto3,enum=transaction.TransactionType" json:"transaction_type,omitempty"`
-	Quantity        string                 `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	Price           string                 `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`
-	PriceUnit       string                 `protobuf:"bytes,7,opt,name=price_unit,json=priceUnit,proto3" json:"price_unit,omitempty"` // optional: empty means computed price / quantity
-	Currency        string                 `protobuf:"bytes,8,opt,name=currency,proto3" json:"currency,omitempty"`
-	Fee             string                 `protobuf:"bytes,9,opt,name=fee,proto3" json:"fee,omitempty"`
-	FeeCurrency     string                 `protobuf:"bytes,10,opt,name=fee_currency,json=feeCurrency,proto3" json:"fee_currency,omitempty"` // optional: empty means same as currency
-	Source          string                 `protobuf:"bytes,11,opt,name=source,proto3" json:"source,omitempty"`                              // optional: empty means "manual"
-	ExternalId      *string                `protobuf:"bytes,12,opt,name=external_id,json=externalId,proto3,oneof" json:"external_id,omitempty"`
-	Notes           *string                `protobuf:"bytes,13,opt,name=notes,proto3,oneof" json:"notes,omitempty"`
-	AccountId       string                 `protobuf:"bytes,14,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"` // broker_id is filled from the account by the service
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	BrokerId           string                 `protobuf:"bytes,1,opt,name=broker_id,json=brokerId,proto3" json:"broker_id,omitempty"`
+	AssetId            string                 `protobuf:"bytes,2,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	Date               *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	TransactionType    TransactionType        `protobuf:"varint,4,opt,name=transaction_type,json=transactionType,proto3,enum=transaction.TransactionType" json:"transaction_type,omitempty"`
+	Quantity           string                 `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Price              string                 `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`
+	PriceUnit          string                 `protobuf:"bytes,7,opt,name=price_unit,json=priceUnit,proto3" json:"price_unit,omitempty"` // optional: empty means computed price / quantity
+	Currency           string                 `protobuf:"bytes,8,opt,name=currency,proto3" json:"currency,omitempty"`
+	Fee                string                 `protobuf:"bytes,9,opt,name=fee,proto3" json:"fee,omitempty"`
+	FeeCurrency        string                 `protobuf:"bytes,10,opt,name=fee_currency,json=feeCurrency,proto3" json:"fee_currency,omitempty"` // optional: empty means same as currency
+	Source             string                 `protobuf:"bytes,11,opt,name=source,proto3" json:"source,omitempty"`                              // optional: empty means "manual"
+	ExternalId         *string                `protobuf:"bytes,12,opt,name=external_id,json=externalId,proto3,oneof" json:"external_id,omitempty"`
+	Notes              *string                `protobuf:"bytes,13,opt,name=notes,proto3,oneof" json:"notes,omitempty"`
+	AccountId          string                 `protobuf:"bytes,14,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`                               // broker_id is filled from the account by the service
+	ExcludeFromBalance bool                   `protobuf:"varint,15,opt,name=exclude_from_balance,json=excludeFromBalance,proto3" json:"exclude_from_balance,omitempty"` // historical transaction: not counted in the balances
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *TransactionInput) Reset() {
@@ -256,6 +257,13 @@ func (x *TransactionInput) GetAccountId() string {
 		return x.AccountId
 	}
 	return ""
+}
+
+func (x *TransactionInput) GetExcludeFromBalance() bool {
+	if x != nil {
+		return x.ExcludeFromBalance
+	}
+	return false
 }
 
 // Request message for creating a transaction
@@ -1632,6 +1640,7 @@ type Transaction struct {
 	RemittanceInfo       *string                `protobuf:"bytes,34,opt,name=remittance_info,json=remittanceInfo,proto3,oneof" json:"remittance_info,omitempty"`
 	TypeSource           string                 `protobuf:"bytes,35,opt,name=type_source,json=typeSource,proto3" json:"type_source,omitempty"` // auto | manual
 	PairedTransactionId  *string                `protobuf:"bytes,36,opt,name=paired_transaction_id,json=pairedTransactionId,proto3,oneof" json:"paired_transaction_id,omitempty"`
+	ExcludeFromBalance   bool                   `protobuf:"varint,37,opt,name=exclude_from_balance,json=excludeFromBalance,proto3" json:"exclude_from_balance,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1881,6 +1890,13 @@ func (x *Transaction) GetPairedTransactionId() string {
 		return *x.PairedTransactionId
 	}
 	return ""
+}
+
+func (x *Transaction) GetExcludeFromBalance() bool {
+	if x != nil {
+		return x.ExcludeFromBalance
+	}
+	return false
 }
 
 // Request message for the monthly cash flow of the bank accounts (currency empty: the most used one)
@@ -6086,7 +6102,7 @@ var File_transaction_proto protoreflect.FileDescriptor
 
 const file_transaction_proto_rawDesc = "" +
 	"\n" +
-	"\x11transaction.proto\x12\vtransaction\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x03\n" +
+	"\x11transaction.proto\x12\vtransaction\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa9\x04\n" +
 	"\x10TransactionInput\x12\x1b\n" +
 	"\tbroker_id\x18\x01 \x01(\tR\bbrokerId\x12\x19\n" +
 	"\basset_id\x18\x02 \x01(\tR\aassetId\x12.\n" +
@@ -6105,7 +6121,8 @@ const file_transaction_proto_rawDesc = "" +
 	"externalId\x88\x01\x01\x12\x19\n" +
 	"\x05notes\x18\r \x01(\tH\x01R\x05notes\x88\x01\x01\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x0e \x01(\tR\taccountIdB\x0e\n" +
+	"account_id\x18\x0e \x01(\tR\taccountId\x120\n" +
+	"\x14exclude_from_balance\x18\x0f \x01(\bR\x12excludeFromBalanceB\x0e\n" +
 	"\f_external_idB\b\n" +
 	"\x06_notes\"h\n" +
 	"\x18CreateTransactionRequest\x12\x17\n" +
@@ -6226,7 +6243,7 @@ const file_transaction_proto_rawDesc = "" +
 	"\x06series\x18\t \x03(\v2\".transaction.TransactionStatsPointR\x06series\x12\x1c\n" +
 	"\tconverted\x18\n" +
 	" \x01(\bR\tconverted\x12,\n" +
-	"\x12missing_rate_count\x18\v \x01(\x03R\x10missingRateCount\"\xd8\v\n" +
+	"\x12missing_rate_count\x18\v \x01(\x03R\x10missingRateCount\"\x8a\f\n" +
 	"\vTransaction\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1b\n" +
@@ -6266,7 +6283,8 @@ const file_transaction_proto_rawDesc = "" +
 	"R\x0eremittanceInfo\x88\x01\x01\x12\x1f\n" +
 	"\vtype_source\x18# \x01(\tR\n" +
 	"typeSource\x127\n" +
-	"\x15paired_transaction_id\x18$ \x01(\tH\vR\x13pairedTransactionId\x88\x01\x01B\x0e\n" +
+	"\x15paired_transaction_id\x18$ \x01(\tH\vR\x13pairedTransactionId\x88\x01\x01\x120\n" +
+	"\x14exclude_from_balance\x18% \x01(\bR\x12excludeFromBalanceB\x0e\n" +
 	"\f_external_idB\b\n" +
 	"\x06_notesB\f\n" +
 	"\n" +

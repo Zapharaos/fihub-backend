@@ -48,7 +48,7 @@ func oidcSettings(ctx context.Context) (*authpb.OIDCSettings, error) {
 }
 
 // oidcSetup returns the provider and the OAuth2 configuration of the settings
-func oidcSetup(ctx context.Context, settings *authpb.OIDCSettings) (*oidc.Provider, *oauth2.Config, error) {
+func oidcSetup(ctx context.Context, settings *authpb.OIDCSettings, host string) (*oidc.Provider, *oauth2.Config, error) {
 	issuer := settings.GetIssuerUrl()
 	key := issuer
 	if settings.GetSkipIssuerCheck() {
@@ -82,7 +82,7 @@ func oidcSetup(ctx context.Context, settings *authpb.OIDCSettings) (*oidc.Provid
 	return provider, &oauth2.Config{
 		ClientID:     settings.GetClientId(),
 		ClientSecret: settings.GetClientSecret(),
-		RedirectURL:  settings.GetRedirectUrl(),
+		RedirectURL:  pickURL(settings.GetRedirectUrl(), host),
 		Endpoint:     provider.Endpoint(),
 		Scopes:       scopes,
 	}, nil
@@ -160,10 +160,10 @@ func OIDCLogin(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	_, config, err := oidcSetup(r.Context(), settings)
+	_, config, err := oidcSetup(r.Context(), settings, requestHost(r))
 	if err != nil {
 		zap.L().Error("OIDC discovery", zap.Error(err))
-		http.Redirect(w, r, oidcUIRedirect("provider-unavailable"), http.StatusFound)
+		http.Redirect(w, r, oidcUIRedirect(r, "provider-unavailable"), http.StatusFound)
 		return
 	}
 
@@ -199,7 +199,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	fail := func(reason string, err error) {
 		zap.L().Warn("OIDC callback", zap.String("reason", reason), zap.Error(err))
-		http.Redirect(w, r, oidcUIRedirect(reason), http.StatusFound)
+		http.Redirect(w, r, oidcUIRedirect(r, reason), http.StatusFound)
 	}
 
 	// Single use state cookie
@@ -219,7 +219,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	provider, config, err := oidcSetup(r.Context(), settings)
+	provider, config, err := oidcSetup(r.Context(), settings, requestHost(r))
 	if err != nil {
 		fail("provider-unavailable", err)
 		return
@@ -304,7 +304,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	authcookie.Set(w, response.GetToken())
-	http.Redirect(w, r, oidcUIRedirect(""), http.StatusFound)
+	http.Redirect(w, r, oidcUIRedirect(r, ""), http.StatusFound)
 }
 
 // superadminRole is the fihub role granted by the admin roles of the provider
@@ -396,11 +396,43 @@ func hasAny(list, values []string) bool {
 	return false
 }
 
-// oidcUIRedirect builds the UI page the callback redirects to (with ?sso_error=<reason> on failure)
-func oidcUIRedirect(reason string) string {
-	target := viper.GetString("OIDC_UI_REDIRECT_URL")
+// requestHost is the host the browser used (a proxy may rewrite Host): it only selects among configured URLs
+func requestHost(r *http.Request) string {
+	if h := r.Header.Get("X-Forwarded-Host"); h != "" {
+		return strings.TrimSpace(strings.Split(h, ",")[0])
+	}
+	return r.Host
+}
+
+// pickURL returns the URL of a comma separated list whose host is host, else the first one
+func pickURL(list, host string) string {
+	var first string
+	for _, raw := range strings.Split(list, ",") {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if first == "" {
+			first = raw
+		}
+		if u, err := url.Parse(raw); err == nil && strings.EqualFold(u.Host, host) {
+			return raw
+		}
+	}
+	return first
+}
+
+// oidcUIRedirect builds the UI page the callback redirects to (with ?sso_error=<reason> on failure).
+// OIDC_UI_REDIRECT_URL may list several UIs (comma separated, picked by host); when unset, the dashboard of the
+// CORS origin of the same host (else the first one) is used.
+func oidcUIRedirect(r *http.Request, reason string) string {
+	host := requestHost(r)
+	target := pickURL(viper.GetString("OIDC_UI_REDIRECT_URL"), host)
 	if target == "" {
 		target = "http://localhost:4200/dashboard"
+		if origin := pickURL(viper.GetString("CORS_ALLOWED_ORIGIN"), host); origin != "" && !strings.Contains(origin, "*") {
+			target = strings.TrimSuffix(origin, "/") + "/dashboard"
+		}
 	}
 	if reason == "" {
 		return target
