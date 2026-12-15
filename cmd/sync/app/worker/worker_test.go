@@ -299,6 +299,7 @@ func TestRunNotifiesTheOwner(t *testing.T) {
 	f.repo.Accounts[f.account.ID] = f.account
 	ctrl := gomock.NewController(t)
 	notifier := mocks.NewNotificationRepository(ctrl)
+	notifier.EXPECT().ListRules(gomock.Any()).Return(nil, nil).AnyTimes()
 	t.Cleanup(notifications.ReplaceGlobals(notifier))
 
 	date := f.now.Add(-time.Hour)

@@ -22,6 +22,7 @@ func TestNotificationService(t *testing.T) {
 	userID, id := uuid.New(), uuid.New()
 	ctrl := gomock.NewController(t)
 	repository := mocks.NewNotificationRepository(ctrl)
+	repository.EXPECT().ListRules(gomock.Any()).Return(nil, nil).AnyTimes()
 	t.Cleanup(notifications.ReplaceGlobals(repository))
 	service := &NotificationService{}
 	ctx := context.Background()

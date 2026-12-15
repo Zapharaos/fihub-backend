@@ -62,6 +62,46 @@ func (mr *MockNotificationServiceClientMockRecorder) CountUnreadNotifications(ct
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountUnreadNotifications", reflect.TypeOf((*MockNotificationServiceClient)(nil).CountUnreadNotifications), varargs...)
 }
 
+// CreateChannel mocks base method.
+func (m *MockNotificationServiceClient) CreateChannel(ctx context.Context, in *notificationpb.SaveChannelRequest, opts ...grpc.CallOption) (*notificationpb.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "CreateChannel", varargs...)
+	ret0, _ := ret[0].(*notificationpb.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateChannel indicates an expected call of CreateChannel.
+func (mr *MockNotificationServiceClientMockRecorder) CreateChannel(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannel", reflect.TypeOf((*MockNotificationServiceClient)(nil).CreateChannel), varargs...)
+}
+
+// DeleteChannel mocks base method.
+func (m *MockNotificationServiceClient) DeleteChannel(ctx context.Context, in *notificationpb.ChannelRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteChannel", varargs...)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteChannel indicates an expected call of DeleteChannel.
+func (mr *MockNotificationServiceClientMockRecorder) DeleteChannel(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteChannel", reflect.TypeOf((*MockNotificationServiceClient)(nil).DeleteChannel), varargs...)
+}
+
 // DeleteNotification mocks base method.
 func (m *MockNotificationServiceClient) DeleteNotification(ctx context.Context, in *notificationpb.DeleteNotificationRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
 	m.ctrl.T.Helper()
@@ -82,6 +122,46 @@ func (mr *MockNotificationServiceClientMockRecorder) DeleteNotification(ctx, in 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNotification", reflect.TypeOf((*MockNotificationServiceClient)(nil).DeleteNotification), varargs...)
 }
 
+// GetEmailSettings mocks base method.
+func (m *MockNotificationServiceClient) GetEmailSettings(ctx context.Context, in *notificationpb.EmailSettingsRequest, opts ...grpc.CallOption) (*notificationpb.EmailSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetEmailSettings", varargs...)
+	ret0, _ := ret[0].(*notificationpb.EmailSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetEmailSettings indicates an expected call of GetEmailSettings.
+func (mr *MockNotificationServiceClientMockRecorder) GetEmailSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEmailSettings", reflect.TypeOf((*MockNotificationServiceClient)(nil).GetEmailSettings), varargs...)
+}
+
+// ListChannels mocks base method.
+func (m *MockNotificationServiceClient) ListChannels(ctx context.Context, in *notificationpb.ListChannelsRequest, opts ...grpc.CallOption) (*notificationpb.ListChannelsResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListChannels", varargs...)
+	ret0, _ := ret[0].(*notificationpb.ListChannelsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListChannels indicates an expected call of ListChannels.
+func (mr *MockNotificationServiceClientMockRecorder) ListChannels(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*MockNotificationServiceClient)(nil).ListChannels), varargs...)
+}
+
 // ListNotifications mocks base method.
 func (m *MockNotificationServiceClient) ListNotifications(ctx context.Context, in *notificationpb.ListNotificationsRequest, opts ...grpc.CallOption) (*notificationpb.ListNotificationsResponse, error) {
 	m.ctrl.T.Helper()
@@ -100,6 +180,26 @@ func (mr *MockNotificationServiceClientMockRecorder) ListNotifications(ctx, in a
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNotifications", reflect.TypeOf((*MockNotificationServiceClient)(nil).ListNotifications), varargs...)
+}
+
+// ListRules mocks base method.
+func (m *MockNotificationServiceClient) ListRules(ctx context.Context, in *notificationpb.ListChannelsRequest, opts ...grpc.CallOption) (*notificationpb.RulesResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ListRules", varargs...)
+	ret0, _ := ret[0].(*notificationpb.RulesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRules indicates an expected call of ListRules.
+func (mr *MockNotificationServiceClientMockRecorder) ListRules(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRules", reflect.TypeOf((*MockNotificationServiceClient)(nil).ListRules), varargs...)
 }
 
 // MarkAllNotificationsRead mocks base method.
@@ -142,6 +242,146 @@ func (mr *MockNotificationServiceClientMockRecorder) MarkNotificationRead(ctx, i
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkNotificationRead", reflect.TypeOf((*MockNotificationServiceClient)(nil).MarkNotificationRead), varargs...)
 }
 
+// ReplaceRules mocks base method.
+func (m *MockNotificationServiceClient) ReplaceRules(ctx context.Context, in *notificationpb.ReplaceRulesRequest, opts ...grpc.CallOption) (*notificationpb.RulesResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ReplaceRules", varargs...)
+	ret0, _ := ret[0].(*notificationpb.RulesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReplaceRules indicates an expected call of ReplaceRules.
+func (mr *MockNotificationServiceClientMockRecorder) ReplaceRules(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceRules", reflect.TypeOf((*MockNotificationServiceClient)(nil).ReplaceRules), varargs...)
+}
+
+// SendTestEmail mocks base method.
+func (m *MockNotificationServiceClient) SendTestEmail(ctx context.Context, in *notificationpb.EmailSettingsRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SendTestEmail", varargs...)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendTestEmail indicates an expected call of SendTestEmail.
+func (mr *MockNotificationServiceClientMockRecorder) SendTestEmail(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendTestEmail", reflect.TypeOf((*MockNotificationServiceClient)(nil).SendTestEmail), varargs...)
+}
+
+// SendTestRecap mocks base method.
+func (m *MockNotificationServiceClient) SendTestRecap(ctx context.Context, in *notificationpb.TestRecapRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SendTestRecap", varargs...)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendTestRecap indicates an expected call of SendTestRecap.
+func (mr *MockNotificationServiceClientMockRecorder) SendTestRecap(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendTestRecap", reflect.TypeOf((*MockNotificationServiceClient)(nil).SendTestRecap), varargs...)
+}
+
+// TestChannel mocks base method.
+func (m *MockNotificationServiceClient) TestChannel(ctx context.Context, in *notificationpb.ChannelRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "TestChannel", varargs...)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TestChannel indicates an expected call of TestChannel.
+func (mr *MockNotificationServiceClientMockRecorder) TestChannel(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TestChannel", reflect.TypeOf((*MockNotificationServiceClient)(nil).TestChannel), varargs...)
+}
+
+// TestChannelConfig mocks base method.
+func (m *MockNotificationServiceClient) TestChannelConfig(ctx context.Context, in *notificationpb.SaveChannelRequest, opts ...grpc.CallOption) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "TestChannelConfig", varargs...)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TestChannelConfig indicates an expected call of TestChannelConfig.
+func (mr *MockNotificationServiceClientMockRecorder) TestChannelConfig(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TestChannelConfig", reflect.TypeOf((*MockNotificationServiceClient)(nil).TestChannelConfig), varargs...)
+}
+
+// UpdateChannel mocks base method.
+func (m *MockNotificationServiceClient) UpdateChannel(ctx context.Context, in *notificationpb.SaveChannelRequest, opts ...grpc.CallOption) (*notificationpb.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateChannel", varargs...)
+	ret0, _ := ret[0].(*notificationpb.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateChannel indicates an expected call of UpdateChannel.
+func (mr *MockNotificationServiceClientMockRecorder) UpdateChannel(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannel", reflect.TypeOf((*MockNotificationServiceClient)(nil).UpdateChannel), varargs...)
+}
+
+// UpdateEmailSettings mocks base method.
+func (m *MockNotificationServiceClient) UpdateEmailSettings(ctx context.Context, in *notificationpb.UpdateEmailSettingsRequest, opts ...grpc.CallOption) (*notificationpb.EmailSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "UpdateEmailSettings", varargs...)
+	ret0, _ := ret[0].(*notificationpb.EmailSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateEmailSettings indicates an expected call of UpdateEmailSettings.
+func (mr *MockNotificationServiceClientMockRecorder) UpdateEmailSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEmailSettings", reflect.TypeOf((*MockNotificationServiceClient)(nil).UpdateEmailSettings), varargs...)
+}
+
 // MockNotificationServiceServer is a mock of NotificationServiceServer interface.
 type MockNotificationServiceServer struct {
 	ctrl     *gomock.Controller
@@ -181,6 +421,36 @@ func (mr *MockNotificationServiceServerMockRecorder) CountUnreadNotifications(ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountUnreadNotifications", reflect.TypeOf((*MockNotificationServiceServer)(nil).CountUnreadNotifications), arg0, arg1)
 }
 
+// CreateChannel mocks base method.
+func (m *MockNotificationServiceServer) CreateChannel(arg0 context.Context, arg1 *notificationpb.SaveChannelRequest) (*notificationpb.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateChannel", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateChannel indicates an expected call of CreateChannel.
+func (mr *MockNotificationServiceServerMockRecorder) CreateChannel(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannel", reflect.TypeOf((*MockNotificationServiceServer)(nil).CreateChannel), arg0, arg1)
+}
+
+// DeleteChannel mocks base method.
+func (m *MockNotificationServiceServer) DeleteChannel(arg0 context.Context, arg1 *notificationpb.ChannelRequest) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteChannel", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteChannel indicates an expected call of DeleteChannel.
+func (mr *MockNotificationServiceServerMockRecorder) DeleteChannel(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteChannel", reflect.TypeOf((*MockNotificationServiceServer)(nil).DeleteChannel), arg0, arg1)
+}
+
 // DeleteNotification mocks base method.
 func (m *MockNotificationServiceServer) DeleteNotification(arg0 context.Context, arg1 *notificationpb.DeleteNotificationRequest) (*notificationpb.DeleteNotificationResponse, error) {
 	m.ctrl.T.Helper()
@@ -196,6 +466,36 @@ func (mr *MockNotificationServiceServerMockRecorder) DeleteNotification(arg0, ar
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNotification", reflect.TypeOf((*MockNotificationServiceServer)(nil).DeleteNotification), arg0, arg1)
 }
 
+// GetEmailSettings mocks base method.
+func (m *MockNotificationServiceServer) GetEmailSettings(arg0 context.Context, arg1 *notificationpb.EmailSettingsRequest) (*notificationpb.EmailSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetEmailSettings", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.EmailSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetEmailSettings indicates an expected call of GetEmailSettings.
+func (mr *MockNotificationServiceServerMockRecorder) GetEmailSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEmailSettings", reflect.TypeOf((*MockNotificationServiceServer)(nil).GetEmailSettings), arg0, arg1)
+}
+
+// ListChannels mocks base method.
+func (m *MockNotificationServiceServer) ListChannels(arg0 context.Context, arg1 *notificationpb.ListChannelsRequest) (*notificationpb.ListChannelsResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListChannels", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.ListChannelsResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListChannels indicates an expected call of ListChannels.
+func (mr *MockNotificationServiceServerMockRecorder) ListChannels(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*MockNotificationServiceServer)(nil).ListChannels), arg0, arg1)
+}
+
 // ListNotifications mocks base method.
 func (m *MockNotificationServiceServer) ListNotifications(arg0 context.Context, arg1 *notificationpb.ListNotificationsRequest) (*notificationpb.ListNotificationsResponse, error) {
 	m.ctrl.T.Helper()
@@ -209,6 +509,21 @@ func (m *MockNotificationServiceServer) ListNotifications(arg0 context.Context, 
 func (mr *MockNotificationServiceServerMockRecorder) ListNotifications(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListNotifications", reflect.TypeOf((*MockNotificationServiceServer)(nil).ListNotifications), arg0, arg1)
+}
+
+// ListRules mocks base method.
+func (m *MockNotificationServiceServer) ListRules(arg0 context.Context, arg1 *notificationpb.ListChannelsRequest) (*notificationpb.RulesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRules", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.RulesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRules indicates an expected call of ListRules.
+func (mr *MockNotificationServiceServerMockRecorder) ListRules(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRules", reflect.TypeOf((*MockNotificationServiceServer)(nil).ListRules), arg0, arg1)
 }
 
 // MarkAllNotificationsRead mocks base method.
@@ -239,6 +554,111 @@ func (m *MockNotificationServiceServer) MarkNotificationRead(arg0 context.Contex
 func (mr *MockNotificationServiceServerMockRecorder) MarkNotificationRead(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkNotificationRead", reflect.TypeOf((*MockNotificationServiceServer)(nil).MarkNotificationRead), arg0, arg1)
+}
+
+// ReplaceRules mocks base method.
+func (m *MockNotificationServiceServer) ReplaceRules(arg0 context.Context, arg1 *notificationpb.ReplaceRulesRequest) (*notificationpb.RulesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReplaceRules", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.RulesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReplaceRules indicates an expected call of ReplaceRules.
+func (mr *MockNotificationServiceServerMockRecorder) ReplaceRules(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceRules", reflect.TypeOf((*MockNotificationServiceServer)(nil).ReplaceRules), arg0, arg1)
+}
+
+// SendTestEmail mocks base method.
+func (m *MockNotificationServiceServer) SendTestEmail(arg0 context.Context, arg1 *notificationpb.EmailSettingsRequest) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SendTestEmail", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendTestEmail indicates an expected call of SendTestEmail.
+func (mr *MockNotificationServiceServerMockRecorder) SendTestEmail(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendTestEmail", reflect.TypeOf((*MockNotificationServiceServer)(nil).SendTestEmail), arg0, arg1)
+}
+
+// SendTestRecap mocks base method.
+func (m *MockNotificationServiceServer) SendTestRecap(arg0 context.Context, arg1 *notificationpb.TestRecapRequest) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SendTestRecap", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendTestRecap indicates an expected call of SendTestRecap.
+func (mr *MockNotificationServiceServerMockRecorder) SendTestRecap(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendTestRecap", reflect.TypeOf((*MockNotificationServiceServer)(nil).SendTestRecap), arg0, arg1)
+}
+
+// TestChannel mocks base method.
+func (m *MockNotificationServiceServer) TestChannel(arg0 context.Context, arg1 *notificationpb.ChannelRequest) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TestChannel", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TestChannel indicates an expected call of TestChannel.
+func (mr *MockNotificationServiceServerMockRecorder) TestChannel(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TestChannel", reflect.TypeOf((*MockNotificationServiceServer)(nil).TestChannel), arg0, arg1)
+}
+
+// TestChannelConfig mocks base method.
+func (m *MockNotificationServiceServer) TestChannelConfig(arg0 context.Context, arg1 *notificationpb.SaveChannelRequest) (*notificationpb.DeleteNotificationResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TestChannelConfig", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.DeleteNotificationResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TestChannelConfig indicates an expected call of TestChannelConfig.
+func (mr *MockNotificationServiceServerMockRecorder) TestChannelConfig(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TestChannelConfig", reflect.TypeOf((*MockNotificationServiceServer)(nil).TestChannelConfig), arg0, arg1)
+}
+
+// UpdateChannel mocks base method.
+func (m *MockNotificationServiceServer) UpdateChannel(arg0 context.Context, arg1 *notificationpb.SaveChannelRequest) (*notificationpb.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateChannel", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateChannel indicates an expected call of UpdateChannel.
+func (mr *MockNotificationServiceServerMockRecorder) UpdateChannel(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannel", reflect.TypeOf((*MockNotificationServiceServer)(nil).UpdateChannel), arg0, arg1)
+}
+
+// UpdateEmailSettings mocks base method.
+func (m *MockNotificationServiceServer) UpdateEmailSettings(arg0 context.Context, arg1 *notificationpb.UpdateEmailSettingsRequest) (*notificationpb.EmailSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateEmailSettings", arg0, arg1)
+	ret0, _ := ret[0].(*notificationpb.EmailSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateEmailSettings indicates an expected call of UpdateEmailSettings.
+func (mr *MockNotificationServiceServerMockRecorder) UpdateEmailSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateEmailSettings", reflect.TypeOf((*MockNotificationServiceServer)(nil).UpdateEmailSettings), arg0, arg1)
 }
 
 // mustEmbedUnimplementedNotificationServiceServer mocks base method.

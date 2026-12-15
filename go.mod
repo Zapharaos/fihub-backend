@@ -3,7 +3,7 @@ module github.com/Zapharaos/fihub-backend
 go 1.27.5
 
 require (
-	github.com/Zapharaos/go-at v1.2.2
+	github.com/Zapharaos/go-at v1.3.0
 	github.com/Zapharaos/go-spit v1.2.1
 	github.com/Zapharaos/lingo v1.0.0
 	github.com/alicebob/miniredis/v2 v2.41.0

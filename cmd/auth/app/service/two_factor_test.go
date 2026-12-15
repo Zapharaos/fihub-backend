@@ -56,6 +56,7 @@ func newTwoFactorFixture(t *testing.T, enabled bool) *twoFactorFixture {
 	database.DB().SetRedis(database.RedisDB{Client: redis.NewClient(&redis.Options{Addr: f.redis.Addr()})})
 
 	notificationRepository := mocks.NewNotificationRepository(ctrl)
+	notificationRepository.EXPECT().ListRules(gomock.Any()).Return(nil, nil).AnyTimes()
 	notificationRepository.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	t.Cleanup(notifications.ReplaceGlobals(notificationRepository))
 	auditRepository := mocks.NewAuditRepository(ctrl)

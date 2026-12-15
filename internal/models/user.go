@@ -68,6 +68,11 @@ type User struct {
 	AlertSyncBroken      bool    `json:"alert_sync_broken" db:"alert_sync_broken"`
 	AlertMissingPrice    bool    `json:"alert_missing_price" db:"alert_missing_price"`
 	AlertConsentExpiring bool    `json:"alert_consent_expiring" db:"alert_consent_expiring"`
+	// Periodic portfolio recaps (opt-in)
+	RecapDaily   bool `json:"recap_daily" db:"recap_daily"`
+	RecapWeekly  bool `json:"recap_weekly" db:"recap_weekly"`
+	RecapMonthly bool `json:"recap_monthly" db:"recap_monthly"`
+	RecapYearly  bool `json:"recap_yearly" db:"recap_yearly"`
 
 	// DateFormat is the date display format (see DateFormats)
 	DateFormat string `json:"date_format" db:"date_format" example:"auto"`
@@ -85,6 +90,11 @@ type UserPreferences struct {
 	AlertSyncBroken      *bool `json:"alert_sync_broken"`
 	AlertMissingPrice    *bool `json:"alert_missing_price"`
 	AlertConsentExpiring *bool `json:"alert_consent_expiring"`
+	// Toggles of the periodic portfolio recaps
+	RecapDaily   *bool `json:"recap_daily"`
+	RecapWeekly  *bool `json:"recap_weekly"`
+	RecapMonthly *bool `json:"recap_monthly"`
+	RecapYearly  *bool `json:"recap_yearly"`
 
 	// DateFormat is the date display format: auto (follow the language), dmy, mdy, ymd or long
 	DateFormat *string `json:"date_format" example:"dmy"`

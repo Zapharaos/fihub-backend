@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/Zapharaos/fihub-backend/internal/crypto"
+	"github.com/Zapharaos/fihub-backend/internal/mail"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/user/app/boot"
@@ -27,6 +29,16 @@ func main() {
 
 	defer app.RecoverPanic()   // Catch and log panics
 	defer app.CleanResources() // Clean up regardless of shutdown cause
+
+	// Setup the encryption keyring: notification channel urls and the email api key are encrypted
+	keyring, err := crypto.LoadKeyring()
+	if err != nil {
+		zap.L().Fatal("Load encryption key", zap.Error(err))
+	}
+	crypto.ReplaceGlobals(keyring)
+
+	// Emails (notification channels)
+	mail.Init()
 
 	// Setup gRPC microservice
 	serviceName := "USER"

@@ -12,6 +12,106 @@ service NotificationService {
   rpc MarkNotificationRead(MarkNotificationReadRequest) returns (MarkNotificationReadResponse);
   rpc MarkAllNotificationsRead(MarkAllNotificationsReadRequest) returns (MarkAllNotificationsReadResponse);
   rpc DeleteNotification(DeleteNotificationRequest) returns (DeleteNotificationResponse);
+  // External channels and routing rules of the user
+  rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
+  rpc CreateChannel(SaveChannelRequest) returns (NotificationChannel);
+  rpc UpdateChannel(SaveChannelRequest) returns (NotificationChannel);
+  rpc DeleteChannel(ChannelRequest) returns (DeleteNotificationResponse);
+  rpc TestChannel(ChannelRequest) returns (DeleteNotificationResponse);
+  // Sends a test message to an unsaved channel configuration (id set and empty url: the stored url is used)
+  rpc TestChannelConfig(SaveChannelRequest) returns (DeleteNotificationResponse);
+  rpc ListRules(ListChannelsRequest) returns (RulesResponse);
+  // Sends an example recap now (built from the portfolio, or sample data without any)
+  rpc SendTestRecap(TestRecapRequest) returns (DeleteNotificationResponse);
+  rpc ReplaceRules(ReplaceRulesRequest) returns (RulesResponse);
+  // Admin email settings (permissions admin.settings.read / admin.settings.update)
+  rpc GetEmailSettings(EmailSettingsRequest) returns (EmailSettings);
+  rpc UpdateEmailSettings(UpdateEmailSettingsRequest) returns (EmailSettings);
+  rpc SendTestEmail(EmailSettingsRequest) returns (DeleteNotificationResponse);
+}
+
+message NotificationChannel {
+  string id = 1;
+  string type = 2;
+  string name = 3;
+  string url_masked = 4;
+  string username = 5;
+  string avatar_url = 6;
+  string icon_url = 7;
+  bool enabled = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message ListChannelsRequest {
+  string user_id = 1;
+}
+
+message ListChannelsResponse {
+  repeated NotificationChannel channels = 1;
+}
+
+message SaveChannelRequest {
+  string user_id = 1;
+  string id = 2; // update only
+  string type = 3; // create only
+  string name = 4;
+  string url = 5; // empty on update: unchanged
+  string username = 6;
+  string avatar_url = 7;
+  string icon_url = 8;
+  bool enabled = 9;
+}
+
+message ChannelRequest {
+  string user_id = 1;
+  string id = 2;
+}
+
+message TestRecapRequest {
+  string user_id = 1;
+  string period = 2;
+}
+
+message NotificationRule {
+  string scope_kind = 1;
+  string scope_key = 2;
+  string channel_id = 3;
+  bool enabled = 4;
+  string frequency = 5;
+}
+
+message RulesResponse {
+  repeated NotificationRule rules = 1;
+}
+
+message ReplaceRulesRequest {
+  string user_id = 1;
+  repeated NotificationRule rules = 2;
+}
+
+message EmailSettingsRequest {
+  string user_id = 1;
+}
+
+message EmailSettings {
+  bool emails_enabled = 1;
+  string provider = 2;
+  string sender_name = 3;
+  string sender_email = 4;
+  bool api_key_set = 5;
+  string effective_provider = 6;
+  string source = 7;
+  string app_env = 8;
+  bool sending_enabled = 9;
+}
+
+message UpdateEmailSettingsRequest {
+  string user_id = 1;
+  bool emails_enabled = 2;
+  string provider = 3;
+  string sender_name = 4;
+  string sender_email = 5;
+  string api_key = 6; // empty: unchanged
 }
 
 message Notification {

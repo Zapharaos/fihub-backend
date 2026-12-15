@@ -11,8 +11,10 @@ package mocks
 
 import (
 	reflect "reflect"
+	time "time"
 
 	models "github.com/Zapharaos/fihub-backend/internal/models"
+	notifications "github.com/Zapharaos/fihub-backend/internal/notifications"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -70,6 +72,20 @@ func (mr *NotificationRepositoryMockRecorder) Create(userID, notificationType, d
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*NotificationRepository)(nil).Create), userID, notificationType, data)
 }
 
+// CreateChannel mocks base method.
+func (m *NotificationRepository) CreateChannel(channel models.NotificationChannel) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateChannel", channel)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateChannel indicates an expected call of CreateChannel.
+func (mr *NotificationRepositoryMockRecorder) CreateChannel(channel any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateChannel", reflect.TypeOf((*NotificationRepository)(nil).CreateChannel), channel)
+}
+
 // Delete mocks base method.
 func (m *NotificationRepository) Delete(userID, id uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -82,6 +98,49 @@ func (m *NotificationRepository) Delete(userID, id uuid.UUID) error {
 func (mr *NotificationRepositoryMockRecorder) Delete(userID, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*NotificationRepository)(nil).Delete), userID, id)
+}
+
+// DeleteChannel mocks base method.
+func (m *NotificationRepository) DeleteChannel(userID, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteChannel", userID, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteChannel indicates an expected call of DeleteChannel.
+func (mr *NotificationRepositoryMockRecorder) DeleteChannel(userID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteChannel", reflect.TypeOf((*NotificationRepository)(nil).DeleteChannel), userID, id)
+}
+
+// Enqueue mocks base method.
+func (m *NotificationRepository) Enqueue(item notifications.QueuedNotification) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Enqueue", item)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Enqueue indicates an expected call of Enqueue.
+func (mr *NotificationRepositoryMockRecorder) Enqueue(item any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Enqueue", reflect.TypeOf((*NotificationRepository)(nil).Enqueue), item)
+}
+
+// GetChannel mocks base method.
+func (m *NotificationRepository) GetChannel(userID, id uuid.UUID) (models.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetChannel", userID, id)
+	ret0, _ := ret[0].(models.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetChannel indicates an expected call of GetChannel.
+func (mr *NotificationRepositoryMockRecorder) GetChannel(userID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetChannel", reflect.TypeOf((*NotificationRepository)(nil).GetChannel), userID, id)
 }
 
 // List mocks base method.
@@ -98,6 +157,36 @@ func (m *NotificationRepository) List(userID uuid.UUID, onlyUnread bool, limit, 
 func (mr *NotificationRepositoryMockRecorder) List(userID, onlyUnread, limit, offset any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*NotificationRepository)(nil).List), userID, onlyUnread, limit, offset)
+}
+
+// ListChannels mocks base method.
+func (m *NotificationRepository) ListChannels(userID uuid.UUID) ([]models.NotificationChannel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListChannels", userID)
+	ret0, _ := ret[0].([]models.NotificationChannel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListChannels indicates an expected call of ListChannels.
+func (mr *NotificationRepositoryMockRecorder) ListChannels(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListChannels", reflect.TypeOf((*NotificationRepository)(nil).ListChannels), userID)
+}
+
+// ListRules mocks base method.
+func (m *NotificationRepository) ListRules(userID uuid.UUID) ([]models.NotificationRule, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRules", userID)
+	ret0, _ := ret[0].([]models.NotificationRule)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRules indicates an expected call of ListRules.
+func (mr *NotificationRepositoryMockRecorder) ListRules(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRules", reflect.TypeOf((*NotificationRepository)(nil).ListRules), userID)
 }
 
 // MarkAllRead mocks base method.
@@ -127,4 +216,62 @@ func (m *NotificationRepository) MarkRead(userID, id uuid.UUID) error {
 func (mr *NotificationRepositoryMockRecorder) MarkRead(userID, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MarkRead", reflect.TypeOf((*NotificationRepository)(nil).MarkRead), userID, id)
+}
+
+// PopDue mocks base method.
+func (m *NotificationRepository) PopDue(now time.Time) ([]notifications.QueuedNotification, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PopDue", now)
+	ret0, _ := ret[0].([]notifications.QueuedNotification)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PopDue indicates an expected call of PopDue.
+func (mr *NotificationRepositoryMockRecorder) PopDue(now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PopDue", reflect.TypeOf((*NotificationRepository)(nil).PopDue), now)
+}
+
+// ReplaceRules mocks base method.
+func (m *NotificationRepository) ReplaceRules(userID uuid.UUID, rules []models.NotificationRule) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReplaceRules", userID, rules)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ReplaceRules indicates an expected call of ReplaceRules.
+func (mr *NotificationRepositoryMockRecorder) ReplaceRules(userID, rules any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceRules", reflect.TypeOf((*NotificationRepository)(nil).ReplaceRules), userID, rules)
+}
+
+// UpdateChannel mocks base method.
+func (m *NotificationRepository) UpdateChannel(channel models.NotificationChannel) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateChannel", channel)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateChannel indicates an expected call of UpdateChannel.
+func (mr *NotificationRepositoryMockRecorder) UpdateChannel(channel any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateChannel", reflect.TypeOf((*NotificationRepository)(nil).UpdateChannel), channel)
+}
+
+// UserEmail mocks base method.
+func (m *NotificationRepository) UserEmail(userID uuid.UUID) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UserEmail", userID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UserEmail indicates an expected call of UserEmail.
+func (mr *NotificationRepositoryMockRecorder) UserEmail(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserEmail", reflect.TypeOf((*NotificationRepository)(nil).UserEmail), userID)
 }

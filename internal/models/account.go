@@ -71,27 +71,27 @@ type AccountSummary struct {
 
 // Account is a user account held at a provider (broker)
 type Account struct {
-	ID                uuid.UUID   `json:"id" db:"id"`
-	UserID            uuid.UUID   `json:"user_id" db:"user_id"`
-	BrokerID          uuid.UUID   `json:"broker_id" db:"broker_id"`
-	Broker            Broker      `json:"broker" db:"broker"`
-	Name              string      `json:"name" db:"name"`
-	Type              AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other,pea,pea_pme,cto,assurance_vie,per,savings"`
-	Currency          string      `json:"currency" db:"currency" example:"EUR"`
-	ExternalRef       *string     `json:"external_ref" db:"external_ref"`
-	Archived          bool        `json:"archived" db:"archived"`
-	OpenedAt          *time.Time  `json:"opened_at" db:"opened_at" swaggertype:"string" format:"date" example:"2020-01-31"`
-	TrackCash         bool        `json:"track_cash" db:"track_cash"`
+	ID          uuid.UUID   `json:"id" db:"id"`
+	UserID      uuid.UUID   `json:"user_id" db:"user_id"`
+	BrokerID    uuid.UUID   `json:"broker_id" db:"broker_id"`
+	Broker      Broker      `json:"broker" db:"broker"`
+	Name        string      `json:"name" db:"name"`
+	Type        AccountType `json:"type" db:"type" enums:"bank,brokerage,exchange,wallet,other,pea,pea_pme,cto,assurance_vie,per,savings"`
+	Currency    string      `json:"currency" db:"currency" example:"EUR"`
+	ExternalRef *string     `json:"external_ref" db:"external_ref"`
+	Archived    bool        `json:"archived" db:"archived"`
+	OpenedAt    *time.Time  `json:"opened_at" db:"opened_at" swaggertype:"string" format:"date" example:"2020-01-31"`
+	TrackCash   bool        `json:"track_cash" db:"track_cash"`
 	// BankConnectionID is the bank connection the account is synchronized through (bank accounts linked via Enable Banking)
-	BankConnectionID *uuid.UUID `json:"bank_connection_id" db:"bank_connection_id"`
-	HasCredentials    bool        `json:"has_credentials" db:"has_credentials"`
-	TransactionsCount int64       `json:"transactions_count" db:"transactions_count"`
-	SyncProvider      *string     `json:"sync_provider" db:"sync_provider" example:"binance"`
-	AutoSync          bool        `json:"auto_sync" db:"auto_sync"`
-	LastSyncAt        *time.Time  `json:"last_sync_at" db:"last_sync_at"`
-	LastSyncStatus    *string     `json:"last_sync_status" db:"last_sync_status" enums:"queued,running,success,error"`
-	CreatedAt         time.Time   `json:"created_at" db:"created_at"`
-	UpdatedAt         time.Time   `json:"updated_at" db:"updated_at"`
+	BankConnectionID  *uuid.UUID `json:"bank_connection_id" db:"bank_connection_id"`
+	HasCredentials    bool       `json:"has_credentials" db:"has_credentials"`
+	TransactionsCount int64      `json:"transactions_count" db:"transactions_count"`
+	SyncProvider      *string    `json:"sync_provider" db:"sync_provider" example:"binance"`
+	AutoSync          bool       `json:"auto_sync" db:"auto_sync"`
+	LastSyncAt        *time.Time `json:"last_sync_at" db:"last_sync_at"`
+	LastSyncStatus    *string    `json:"last_sync_status" db:"last_sync_status" enums:"queued,running,success,error"`
+	CreatedAt         time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 // AccountInput holds the writable fields of an account (POST and PUT /account)
