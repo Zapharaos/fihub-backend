@@ -560,6 +560,8 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 
 		// Instance settings (permission admin.settings.update checked by the handler)
 		r.With(audit.Middleware).Put("/admin/settings/signup", handlers.SetSignupEnabled)
+		r.Get("/admin/settings/oidc", handlers.GetOIDCSettings)
+		r.With(audit.Middleware).Put("/admin/settings/oidc", handlers.SetOIDCSettings)
 
 		// Admin synchronization history (permission checked by the sync service)
 		r.Route("/admin/sync", func(r chi.Router) {

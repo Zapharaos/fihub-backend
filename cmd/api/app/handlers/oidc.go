@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -30,36 +31,59 @@ import (
 const oidcStateCookie = "fihub_oidc"
 
 var (
-	oidcMu       sync.Mutex
-	oidcProvider *oidc.Provider
+	oidcMu        sync.Mutex
+	oidcProviders = map[string]*oidc.Provider{} // by issuer, discovered once (retried after a failure)
 )
 
-// oidcEnabled reports whether an OpenID Connect provider is configured
-func oidcEnabled() bool {
-	return viper.GetString("OIDC_ISSUER_URL") != "" && viper.GetString("OIDC_CLIENT_ID") != ""
+// oidcSettings returns the single sign-on settings (admin panel, environment as defaults), nil when disabled
+func oidcSettings(ctx context.Context) (*authpb.OIDCSettings, error) {
+	settings, err := clients.C().Auth().GetOIDCSettings(ctx, &authpb.GetOIDCSettingsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if !settings.GetEnabled() || settings.GetIssuerUrl() == "" || settings.GetClientId() == "" {
+		return nil, nil
+	}
+	return settings, nil
 }
 
-// oidcSetup returns the provider (discovered once, retried after a failure) and the OAuth2 configuration
-func oidcSetup(ctx context.Context) (*oidc.Provider, *oauth2.Config, error) {
+// oidcSetup returns the provider and the OAuth2 configuration of the settings
+func oidcSetup(ctx context.Context, settings *authpb.OIDCSettings) (*oidc.Provider, *oauth2.Config, error) {
+	issuer := settings.GetIssuerUrl()
+	key := issuer
+	if settings.GetSkipIssuerCheck() {
+		key += "|skip-issuer"
+	}
+
 	oidcMu.Lock()
-	defer oidcMu.Unlock()
-	if oidcProvider == nil {
+	provider := oidcProviders[key]
+	oidcMu.Unlock()
+	if provider == nil {
 		// Discovery must outlive the request: the provider keeps the context to refresh its keys
-		provider, err := oidc.NewProvider(context.WithoutCancel(ctx), viper.GetString("OIDC_ISSUER_URL"))
-		if err != nil {
+		discoveryCtx := context.WithoutCancel(ctx)
+		if settings.GetSkipIssuerCheck() {
+			discoveryCtx = oidc.InsecureIssuerURLContext(discoveryCtx, issuer)
+		}
+		var err error
+		if provider, err = oidc.NewProvider(discoveryCtx, issuer); err != nil {
 			return nil, nil, err
 		}
-		oidcProvider = provider
+		oidcMu.Lock()
+		oidcProviders[key] = provider
+		oidcMu.Unlock()
 	}
-	scopes := strings.Fields(strings.ReplaceAll(viper.GetString("OIDC_SCOPES"), ",", " "))
-	if len(scopes) == 0 {
-		scopes = []string{oidc.ScopeOpenID, "email", "profile", "groups"}
+
+	scopes := []string{oidc.ScopeOpenID, "email", "profile"}
+	for _, scope := range settings.GetAdditionalScopes() {
+		if !slices.Contains(scopes, scope) {
+			scopes = append(scopes, scope)
+		}
 	}
-	return oidcProvider, &oauth2.Config{
-		ClientID:     viper.GetString("OIDC_CLIENT_ID"),
-		ClientSecret: viper.GetString("OIDC_CLIENT_SECRET"),
-		RedirectURL:  viper.GetString("OIDC_REDIRECT_URL"),
-		Endpoint:     oidcProvider.Endpoint(),
+	return provider, &oauth2.Config{
+		ClientID:     settings.GetClientId(),
+		ClientSecret: settings.GetClientSecret(),
+		RedirectURL:  settings.GetRedirectUrl(),
+		Endpoint:     provider.Endpoint(),
 		Scopes:       scopes,
 	}, nil
 }
@@ -80,12 +104,11 @@ func AuthConfig(w http.ResponseWriter, r *http.Request) {
 		render.ErrorCodesCodeToHttpCode(w, r, err)
 		return
 	}
-	render.JSON(w, r, models.AuthConfig{
-		SignupEnabled:    settings.GetEnabled(),
-		SignupLocked:     settings.GetLocked(),
-		OIDCEnabled:      oidcEnabled(),
-		OIDCProviderName: viper.GetString("OIDC_PROVIDER_NAME"),
-	})
+	config := models.AuthConfig{SignupEnabled: settings.GetEnabled(), SignupLocked: settings.GetLocked()}
+	if sso, err := oidcSettings(r.Context()); err == nil && sso != nil {
+		config.OIDCEnabled, config.OIDCProviderName = true, sso.GetProviderName()
+	}
+	render.JSON(w, r, config)
 }
 
 // SetSignupEnabled godoc
@@ -132,11 +155,12 @@ func SetSignupEnabled(w http.ResponseWriter, r *http.Request) {
 //	@Success		302	"Redirect to the identity provider"
 //	@Router			/api/v1/auth/oidc/login [get]
 func OIDCLogin(w http.ResponseWriter, r *http.Request) {
-	if !oidcEnabled() {
+	settings, err := oidcSettings(r.Context())
+	if err != nil || settings == nil {
 		http.NotFound(w, r)
 		return
 	}
-	_, config, err := oidcSetup(r.Context())
+	_, config, err := oidcSetup(r.Context(), settings)
 	if err != nil {
 		zap.L().Error("OIDC discovery", zap.Error(err))
 		http.Redirect(w, r, oidcUIRedirect("provider-unavailable"), http.StatusFound)
@@ -168,7 +192,8 @@ func OIDCLogin(w http.ResponseWriter, r *http.Request) {
 //	@Success		302	"Redirect to the UI"
 //	@Router			/api/v1/auth/oidc/callback [get]
 func OIDCCallback(w http.ResponseWriter, r *http.Request) {
-	if !oidcEnabled() {
+	settings, err := oidcSettings(r.Context())
+	if err != nil || settings == nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -194,7 +219,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	provider, config, err := oidcSetup(r.Context())
+	provider, config, err := oidcSetup(r.Context(), settings)
 	if err != nil {
 		fail("provider-unavailable", err)
 		return
@@ -205,7 +230,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rawIDToken, _ := oauthToken.Extra("id_token").(string)
-	idToken, err := provider.Verifier(&oidc.Config{ClientID: config.ClientID}).Verify(r.Context(), rawIDToken)
+	idToken, err := provider.Verifier(&oidc.Config{ClientID: config.ClientID, SkipIssuerCheck: settings.GetSkipIssuerCheck()}).Verify(r.Context(), rawIDToken)
 	if err != nil || idToken.Nonce != parts[1] {
 		fail("token-invalid", err)
 		return
@@ -234,9 +259,15 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// An unverified email could take over the local account using it
-	viper.SetDefault("OIDC_REQUIRE_VERIFIED_EMAIL", true)
-	if verified, _ := claims["email_verified"].(bool); !verified && viper.GetBool("OIDC_REQUIRE_VERIFIED_EMAIL") {
+	if verified, _ := claims["email_verified"].(bool); !verified && !settings.GetSkipEmailVerified() {
 		fail("email-unverified", nil)
+		return
+	}
+
+	// Access restricted to some provider roles
+	roles := claimRoles(claims, settings.GetRoleClaim())
+	if len(settings.GetAllowedRoles()) > 0 && !hasAny(roles, settings.GetAllowedRoles()) {
+		fail("role-denied", nil)
 		return
 	}
 
@@ -262,7 +293,7 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Role sync: the provider is the source of truth for the mapped roles
-	if managed, granted := mapRoles(claims); len(managed) > 0 {
+	if managed, granted := mapRoles(roles, settings); len(managed) > 0 {
 		_, err := clients.C().Security().SyncUserRoles(r.Context(), &securitypb.SyncUserRolesRequest{
 			UserId: response.GetUserId(), ManagedRoles: managed, GrantedRoles: granted,
 		})
@@ -276,38 +307,93 @@ func OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, oidcUIRedirect(""), http.StatusFound)
 }
 
-// mapRoles reads OIDC_ROLE_MAPPING ("group:role,group:role") and returns every mapped role and those granted
-// by the groups claim (OIDC_ROLES_CLAIM, default "groups": a list or a comma separated string)
-func mapRoles(claims map[string]any) (managed, granted []string) {
-	claimName := viper.GetString("OIDC_ROLES_CLAIM")
-	if claimName == "" {
-		claimName = "groups"
+// superadminRole is the fihub role granted by the admin roles of the provider
+const superadminRole = "superadmin"
+
+// claimRoles reads the roles at a claim path ("groups", "realm_access.roles", "\\." for a literal dot):
+// a list of strings or a comma separated string
+func claimRoles(claims map[string]any, path string) []string {
+	if path == "" {
+		path = "groups"
 	}
-	groups := map[string]bool{}
-	switch v := claims[claimName].(type) {
+	var value any = claims
+	for _, key := range splitClaimPath(path) {
+		object, ok := value.(map[string]any)
+		if !ok {
+			return nil
+		}
+		value = object[key]
+	}
+
+	roles := []string{}
+	switch v := value.(type) {
 	case []any:
-		for _, g := range v {
-			if s, ok := g.(string); ok {
-				groups[s] = true
+		for _, item := range v {
+			if role, ok := item.(string); ok {
+				roles = append(roles, role)
 			}
 		}
 	case string:
-		for _, g := range strings.Split(v, ",") {
-			groups[strings.TrimSpace(g)] = true
+		for _, role := range strings.Split(v, ",") {
+			if role = strings.TrimSpace(role); role != "" {
+				roles = append(roles, role)
+			}
 		}
 	}
+	return roles
+}
 
-	for _, pair := range strings.Split(viper.GetString("OIDC_ROLE_MAPPING"), ",") {
-		group, role, ok := strings.Cut(strings.TrimSpace(pair), ":")
-		if !ok || group == "" || role == "" {
+// splitClaimPath splits a claim path on the dots not escaped by a backslash
+func splitClaimPath(path string) []string {
+	parts, current := []string{}, strings.Builder{}
+	for i := 0; i < len(path); i++ {
+		switch {
+		case path[i] == '\\' && i+1 < len(path) && path[i+1] == '.':
+			current.WriteByte('.')
+			i++
+		case path[i] == '.':
+			parts = append(parts, current.String())
+			current.Reset()
+		default:
+			current.WriteByte(path[i])
+		}
+	}
+	return append(parts, current.String())
+}
+
+// mapRoles returns the fihub roles driven by the provider (managed) and those the user must have (granted):
+// the admin roles grant superadmin, the role mapping lines ("provider role:fihub role") grant any role
+func mapRoles(roles []string, settings *authpb.OIDCSettings) (managed, granted []string) {
+	if len(settings.GetAdminRoles()) > 0 {
+		managed = append(managed, superadminRole)
+		if hasAny(roles, settings.GetAdminRoles()) {
+			granted = append(granted, superadminRole)
+		}
+	}
+	for _, line := range settings.GetRoleMapping() {
+		from, to, ok := strings.Cut(line, ":")
+		from, to = strings.TrimSpace(from), strings.TrimSpace(to)
+		if !ok || from == "" || to == "" {
 			continue
 		}
-		managed = append(managed, role)
-		if groups[group] {
-			granted = append(granted, role)
+		if !slices.Contains(managed, to) {
+			managed = append(managed, to)
+		}
+		if slices.Contains(roles, from) && !slices.Contains(granted, to) {
+			granted = append(granted, to)
 		}
 	}
 	return managed, granted
+}
+
+// hasAny reports whether one of the values is in the list
+func hasAny(list, values []string) bool {
+	for _, v := range values {
+		if slices.Contains(list, v) {
+			return true
+		}
+	}
+	return false
 }
 
 // oidcUIRedirect builds the UI page the callback redirects to (with ?sso_error=<reason> on failure)
@@ -341,4 +427,73 @@ func truncateRunes(s string, n int) string {
 		return string(r[:n])
 	}
 	return strings.TrimSpace(s)
+}
+
+func oidcSettingsToModel(s *authpb.OIDCSettings) models.OIDCSettings {
+	return models.OIDCSettings{
+		Enabled: s.GetEnabled(), ProviderName: s.GetProviderName(), IssuerURL: s.GetIssuerUrl(), ClientID: s.GetClientId(),
+		ClientSecretSet: s.GetClientSecretSet(), RedirectURL: s.GetRedirectUrl(), AdditionalScopes: s.GetAdditionalScopes(),
+		RoleClaim: s.GetRoleClaim(), AllowedRoles: s.GetAllowedRoles(), AdminRoles: s.GetAdminRoles(),
+		RoleMapping: s.GetRoleMapping(), SkipEmailVerified: s.GetSkipEmailVerified(), SkipIssuerCheck: s.GetSkipIssuerCheck(),
+	}
+}
+
+// GetOIDCSettings godoc
+//
+//	@Id				GetOIDCSettings
+//
+//	@Summary		Single sign-on settings
+//	@Description	Settings of the OpenID Connect provider (the client secret is never returned).
+//	@Tags			Admin
+//	@Produce		json
+//	@Security		Bearer
+//	@Success		200	{object}	models.OIDCSettings
+//	@Failure		403	{string}	string	"Permission denied"
+//	@Router			/api/v1/admin/settings/oidc [get]
+func GetOIDCSettings(w http.ResponseWriter, r *http.Request) {
+	// Permission admin.settings.update: checked by the auth service
+	settings, err := clients.C().Auth().GetOIDCAdminSettings(r.Context(), &authpb.GetOIDCSettingsRequest{})
+	if err != nil {
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+	render.JSON(w, r, oidcSettingsToModel(settings))
+}
+
+// SetOIDCSettings godoc
+//
+//	@Id				SetOIDCSettings
+//
+//	@Summary		Update the single sign-on settings
+//	@Description	Replaces the settings. An empty client_secret keeps the stored one.
+//	@Tags			Admin
+//	@Accept			json
+//	@Produce		json
+//	@Param			settings	body	models.OIDCSettings	true	"single sign-on settings"
+//	@Security		Bearer
+//	@Success		200	{object}	models.OIDCSettings
+//	@Failure		400	{object}	render.ErrorResponse	"oidc-settings-incomplete, oidc-role-mapping-invalid"
+//	@Failure		403	{string}	string	"Permission denied"
+//	@Router			/api/v1/admin/settings/oidc [put]
+func SetOIDCSettings(w http.ResponseWriter, r *http.Request) {
+	var in models.OIDCSettings
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		render.BadRequest(w, r, errors.New("oidc-settings-invalid"))
+		return
+	}
+	settings, err := clients.C().Auth().SetOIDCSettings(r.Context(), &authpb.OIDCSettings{
+		Enabled: in.Enabled, ProviderName: in.ProviderName, IssuerUrl: in.IssuerURL, ClientId: in.ClientID,
+		ClientSecret: in.ClientSecret, RedirectUrl: in.RedirectURL, AdditionalScopes: in.AdditionalScopes,
+		RoleClaim: in.RoleClaim, AllowedRoles: in.AllowedRoles, AdminRoles: in.AdminRoles, RoleMapping: in.RoleMapping,
+		SkipEmailVerified: in.SkipEmailVerified, SkipIssuerCheck: in.SkipIssuerCheck,
+	})
+	if err != nil {
+		if status.Code(err) == codes.InvalidArgument {
+			render.BadRequest(w, r, errors.New(status.Convert(err).Message()))
+			return
+		}
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+	render.JSON(w, r, oidcSettingsToModel(settings))
 }

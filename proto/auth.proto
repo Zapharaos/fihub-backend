@@ -20,6 +20,10 @@ service AuthService {
   // Signups: the SIGNUP_ENABLED configuration disables them for good, otherwise the admin setting decides
   rpc GetSignupSettings (GetSignupSettingsRequest) returns (SignupSettings);
   rpc SetSignupEnabled (SetSignupEnabledRequest) returns (SignupSettings);
+  // Single sign-on settings (admin panel, environment variables as defaults until first saved)
+  rpc GetOIDCSettings (GetOIDCSettingsRequest) returns (OIDCSettings);        // internal (login flow): includes the secret
+  rpc GetOIDCAdminSettings (GetOIDCSettingsRequest) returns (OIDCSettings);   // admin.settings.update, secret omitted
+  rpc SetOIDCSettings (OIDCSettings) returns (OIDCSettings);                  // admin.settings.update, empty secret keeps the stored one
   rpc ListSessions (ListSessionsRequest) returns (ListSessionsResponse);
   rpc RevokeSession (RevokeSessionRequest) returns (RevokeSessionResponse);
   rpc RevokeOtherSessions (RevokeOtherSessionsRequest) returns (RevokeOtherSessionsResponse);
@@ -316,4 +320,23 @@ message SetSignupEnabledRequest {
 message SignupSettings {
   bool enabled = 1; // effective value
   bool locked = 2;  // disabled by the configuration: the admin setting has no effect
+}
+
+message GetOIDCSettingsRequest {}
+
+message OIDCSettings {
+  bool enabled = 1;
+  string provider_name = 2;
+  string issuer_url = 3;
+  string client_id = 4;
+  string client_secret = 5;        // never returned to the admin panel
+  bool client_secret_set = 6;      // read only
+  string redirect_url = 7;         // API callback registered at the provider
+  repeated string additional_scopes = 8;
+  string role_claim = 9;           // path in the claims, "." separated ("\\." for a literal dot), e.g. groups, realm_access.roles
+  repeated string allowed_roles = 10; // any of them is required to log in (empty: no check)
+  repeated string admin_roles = 11;   // any of them grants the superadmin role (empty: admin not managed)
+  repeated string role_mapping = 12;  // "provider role:fihub role" lines, synced at every login
+  bool skip_email_verified = 13;   // insecure: trust unverified emails
+  bool skip_issuer_check = 14;     // insecure: accept a different issuer name than the discovery URL
 }

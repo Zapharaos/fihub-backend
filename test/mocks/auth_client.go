@@ -242,6 +242,46 @@ func (mr *MockAuthServiceClientMockRecorder) GenerateToken(ctx, in any, opts ...
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceClient)(nil).GenerateToken), varargs...)
 }
 
+// GetOIDCAdminSettings mocks base method.
+func (m *MockAuthServiceClient) GetOIDCAdminSettings(ctx context.Context, in *authpb.GetOIDCSettingsRequest, opts ...grpc.CallOption) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetOIDCAdminSettings", varargs...)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOIDCAdminSettings indicates an expected call of GetOIDCAdminSettings.
+func (mr *MockAuthServiceClientMockRecorder) GetOIDCAdminSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOIDCAdminSettings", reflect.TypeOf((*MockAuthServiceClient)(nil).GetOIDCAdminSettings), varargs...)
+}
+
+// GetOIDCSettings mocks base method.
+func (m *MockAuthServiceClient) GetOIDCSettings(ctx context.Context, in *authpb.GetOIDCSettingsRequest, opts ...grpc.CallOption) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetOIDCSettings", varargs...)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOIDCSettings indicates an expected call of GetOIDCSettings.
+func (mr *MockAuthServiceClientMockRecorder) GetOIDCSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOIDCSettings", reflect.TypeOf((*MockAuthServiceClient)(nil).GetOIDCSettings), varargs...)
+}
+
 // GetSignupSettings mocks base method.
 func (m *MockAuthServiceClient) GetSignupSettings(ctx context.Context, in *authpb.GetSignupSettingsRequest, opts ...grpc.CallOption) (*authpb.SignupSettings, error) {
 	m.ctrl.T.Helper()
@@ -440,6 +480,26 @@ func (mr *MockAuthServiceClientMockRecorder) RevokeSession(ctx, in any, opts ...
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceClient)(nil).RevokeSession), varargs...)
+}
+
+// SetOIDCSettings mocks base method.
+func (m *MockAuthServiceClient) SetOIDCSettings(ctx context.Context, in *authpb.OIDCSettings, opts ...grpc.CallOption) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetOIDCSettings", varargs...)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetOIDCSettings indicates an expected call of SetOIDCSettings.
+func (mr *MockAuthServiceClientMockRecorder) SetOIDCSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetOIDCSettings", reflect.TypeOf((*MockAuthServiceClient)(nil).SetOIDCSettings), varargs...)
 }
 
 // SetSignupEnabled mocks base method.
@@ -736,6 +796,36 @@ func (mr *MockAuthServiceServerMockRecorder) GenerateToken(arg0, arg1 any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceServer)(nil).GenerateToken), arg0, arg1)
 }
 
+// GetOIDCAdminSettings mocks base method.
+func (m *MockAuthServiceServer) GetOIDCAdminSettings(arg0 context.Context, arg1 *authpb.GetOIDCSettingsRequest) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOIDCAdminSettings", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOIDCAdminSettings indicates an expected call of GetOIDCAdminSettings.
+func (mr *MockAuthServiceServerMockRecorder) GetOIDCAdminSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOIDCAdminSettings", reflect.TypeOf((*MockAuthServiceServer)(nil).GetOIDCAdminSettings), arg0, arg1)
+}
+
+// GetOIDCSettings mocks base method.
+func (m *MockAuthServiceServer) GetOIDCSettings(arg0 context.Context, arg1 *authpb.GetOIDCSettingsRequest) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOIDCSettings", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOIDCSettings indicates an expected call of GetOIDCSettings.
+func (mr *MockAuthServiceServerMockRecorder) GetOIDCSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOIDCSettings", reflect.TypeOf((*MockAuthServiceServer)(nil).GetOIDCSettings), arg0, arg1)
+}
+
 // GetSignupSettings mocks base method.
 func (m *MockAuthServiceServer) GetSignupSettings(arg0 context.Context, arg1 *authpb.GetSignupSettingsRequest) (*authpb.SignupSettings, error) {
 	m.ctrl.T.Helper()
@@ -884,6 +974,21 @@ func (m *MockAuthServiceServer) RevokeSession(arg0 context.Context, arg1 *authpb
 func (mr *MockAuthServiceServerMockRecorder) RevokeSession(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceServer)(nil).RevokeSession), arg0, arg1)
+}
+
+// SetOIDCSettings mocks base method.
+func (m *MockAuthServiceServer) SetOIDCSettings(arg0 context.Context, arg1 *authpb.OIDCSettings) (*authpb.OIDCSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetOIDCSettings", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.OIDCSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetOIDCSettings indicates an expected call of SetOIDCSettings.
+func (mr *MockAuthServiceServerMockRecorder) SetOIDCSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetOIDCSettings", reflect.TypeOf((*MockAuthServiceServer)(nil).SetOIDCSettings), arg0, arg1)
 }
 
 // SetSignupEnabled mocks base method.

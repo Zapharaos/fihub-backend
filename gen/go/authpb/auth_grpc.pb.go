@@ -30,6 +30,9 @@ const (
 	AuthService_GenerateExternalToken_FullMethodName        = "/auth.AuthService/GenerateExternalToken"
 	AuthService_GetSignupSettings_FullMethodName            = "/auth.AuthService/GetSignupSettings"
 	AuthService_SetSignupEnabled_FullMethodName             = "/auth.AuthService/SetSignupEnabled"
+	AuthService_GetOIDCSettings_FullMethodName              = "/auth.AuthService/GetOIDCSettings"
+	AuthService_GetOIDCAdminSettings_FullMethodName         = "/auth.AuthService/GetOIDCAdminSettings"
+	AuthService_SetOIDCSettings_FullMethodName              = "/auth.AuthService/SetOIDCSettings"
 	AuthService_ListSessions_FullMethodName                 = "/auth.AuthService/ListSessions"
 	AuthService_RevokeSession_FullMethodName                = "/auth.AuthService/RevokeSession"
 	AuthService_RevokeOtherSessions_FullMethodName          = "/auth.AuthService/RevokeOtherSessions"
@@ -64,6 +67,10 @@ type AuthServiceClient interface {
 	// Signups: the SIGNUP_ENABLED configuration disables them for good, otherwise the admin setting decides
 	GetSignupSettings(ctx context.Context, in *GetSignupSettingsRequest, opts ...grpc.CallOption) (*SignupSettings, error)
 	SetSignupEnabled(ctx context.Context, in *SetSignupEnabledRequest, opts ...grpc.CallOption) (*SignupSettings, error)
+	// Single sign-on settings (admin panel, environment variables as defaults until first saved)
+	GetOIDCSettings(ctx context.Context, in *GetOIDCSettingsRequest, opts ...grpc.CallOption) (*OIDCSettings, error)
+	GetOIDCAdminSettings(ctx context.Context, in *GetOIDCSettingsRequest, opts ...grpc.CallOption) (*OIDCSettings, error)
+	SetOIDCSettings(ctx context.Context, in *OIDCSettings, opts ...grpc.CallOption) (*OIDCSettings, error)
 	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*RevokeSessionResponse, error)
 	RevokeOtherSessions(ctx context.Context, in *RevokeOtherSessionsRequest, opts ...grpc.CallOption) (*RevokeOtherSessionsResponse, error)
@@ -196,6 +203,36 @@ func (c *authServiceClient) SetSignupEnabled(ctx context.Context, in *SetSignupE
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SignupSettings)
 	err := c.cc.Invoke(ctx, AuthService_SetSignupEnabled_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) GetOIDCSettings(ctx context.Context, in *GetOIDCSettingsRequest, opts ...grpc.CallOption) (*OIDCSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OIDCSettings)
+	err := c.cc.Invoke(ctx, AuthService_GetOIDCSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) GetOIDCAdminSettings(ctx context.Context, in *GetOIDCSettingsRequest, opts ...grpc.CallOption) (*OIDCSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OIDCSettings)
+	err := c.cc.Invoke(ctx, AuthService_GetOIDCAdminSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) SetOIDCSettings(ctx context.Context, in *OIDCSettings, opts ...grpc.CallOption) (*OIDCSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OIDCSettings)
+	err := c.cc.Invoke(ctx, AuthService_SetOIDCSettings_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -369,6 +406,10 @@ type AuthServiceServer interface {
 	// Signups: the SIGNUP_ENABLED configuration disables them for good, otherwise the admin setting decides
 	GetSignupSettings(context.Context, *GetSignupSettingsRequest) (*SignupSettings, error)
 	SetSignupEnabled(context.Context, *SetSignupEnabledRequest) (*SignupSettings, error)
+	// Single sign-on settings (admin panel, environment variables as defaults until first saved)
+	GetOIDCSettings(context.Context, *GetOIDCSettingsRequest) (*OIDCSettings, error)
+	GetOIDCAdminSettings(context.Context, *GetOIDCSettingsRequest) (*OIDCSettings, error)
+	SetOIDCSettings(context.Context, *OIDCSettings) (*OIDCSettings, error)
 	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
 	RevokeOtherSessions(context.Context, *RevokeOtherSessionsRequest) (*RevokeOtherSessionsResponse, error)
@@ -429,6 +470,15 @@ func (UnimplementedAuthServiceServer) GetSignupSettings(context.Context, *GetSig
 }
 func (UnimplementedAuthServiceServer) SetSignupEnabled(context.Context, *SetSignupEnabledRequest) (*SignupSettings, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetSignupEnabled not implemented")
+}
+func (UnimplementedAuthServiceServer) GetOIDCSettings(context.Context, *GetOIDCSettingsRequest) (*OIDCSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetOIDCSettings not implemented")
+}
+func (UnimplementedAuthServiceServer) GetOIDCAdminSettings(context.Context, *GetOIDCSettingsRequest) (*OIDCSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetOIDCAdminSettings not implemented")
+}
+func (UnimplementedAuthServiceServer) SetOIDCSettings(context.Context, *OIDCSettings) (*OIDCSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetOIDCSettings not implemented")
 }
 func (UnimplementedAuthServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListSessions not implemented")
@@ -690,6 +740,60 @@ func _AuthService_SetSignupEnabled_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AuthServiceServer).SetSignupEnabled(ctx, req.(*SetSignupEnabledRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_GetOIDCSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOIDCSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GetOIDCSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GetOIDCSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GetOIDCSettings(ctx, req.(*GetOIDCSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_GetOIDCAdminSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOIDCSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GetOIDCAdminSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GetOIDCAdminSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GetOIDCAdminSettings(ctx, req.(*GetOIDCSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_SetOIDCSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OIDCSettings)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).SetOIDCSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_SetOIDCSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).SetOIDCSettings(ctx, req.(*OIDCSettings))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1014,6 +1118,18 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetSignupEnabled",
 			Handler:    _AuthService_SetSignupEnabled_Handler,
+		},
+		{
+			MethodName: "GetOIDCSettings",
+			Handler:    _AuthService_GetOIDCSettings_Handler,
+		},
+		{
+			MethodName: "GetOIDCAdminSettings",
+			Handler:    _AuthService_GetOIDCAdminSettings_Handler,
+		},
+		{
+			MethodName: "SetOIDCSettings",
+			Handler:    _AuthService_SetOIDCSettings_Handler,
 		},
 		{
 			MethodName: "ListSessions",

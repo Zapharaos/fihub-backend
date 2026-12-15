@@ -575,6 +575,8 @@ BANK_STATE_TTL = "15m"
 BANK_SYNC_OVERLAP = "120h"
 
 # Single sign-on with an OpenID Connect provider (Authelia, Authentik, Keycloak, tinyauth, ...). Disabled when OIDC_ISSUER_URL is empty.
+# These keys are only defaults: once saved from the admin panel (Administration > Single sign-on), the stored settings win.
+# OIDC_UI_REDIRECT_URL stays a configuration key. Read by the auth service (FIHUB_OIDC_* in .env reaches every container).
 # Register the client at the provider with the redirect URL OIDC_REDIRECT_URL (the API callback).
 # Provide the secret through the FIHUB_OIDC_CLIENT_SECRET environment variable (.env), never commit it.
 OIDC_ISSUER_URL = ""
@@ -584,7 +586,7 @@ OIDC_CLIENT_SECRET = ""
 OIDC_REDIRECT_URL = ""
 # Name shown on the login button. Default value: ""
 OIDC_PROVIDER_NAME = ""
-# Default value: "openid email profile groups"
+# Additional scopes ("openid email profile" are always requested). Default value: "groups"
 OIDC_SCOPES = ""
 # UI page opened after a successful login (failures go to /auth?sso_error=<reason> of the same host)
 # Default value: "http://localhost:4200/dashboard"
