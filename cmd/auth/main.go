@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/boot"
+	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/internal/app"
 	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
@@ -11,6 +12,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/i18n"
 	"github.com/Zapharaos/fihub-backend/internal/mail"
+	"github.com/Zapharaos/fihub-backend/internal/security"
 	"go.uber.org/zap"
 )
 
@@ -53,6 +55,10 @@ func main() {
 	if err != nil {
 		return
 	}
+
+	// Setup gRPC clients: the admin settings check their permission with the security service
+	securityConn := grpcutil.ConnectToClient("SECURITY")
+	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(securitypb.NewPublicSecurityServiceClient(securityConn)))
 
 	// Register gRPC service
 	s := grpcutil.NewServer()

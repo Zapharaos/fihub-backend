@@ -62,6 +62,10 @@ func (s *AuthService) findUserIdentifiers(ctx context.Context, req *authpb.Gener
 		return response.GetUser().GetEmail(), response.GetUser().GetId(), nil
 
 	case authpb.OtpPurpose_USER_SIGNUP:
+		if err := requireSignupEnabled(); err != nil {
+			return "", "", err
+		}
+
 		// Must assure that the provided email is not already associated with a user
 
 		// Verify if the user exists

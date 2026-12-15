@@ -35,6 +35,7 @@ const (
 	SecurityService_RemoveUsersFromRole_FullMethodName             = "/security.SecurityService/RemoveUsersFromRole"
 	SecurityService_ListUsersForRole_FullMethodName                = "/security.SecurityService/ListUsersForRole"
 	SecurityService_SetRolesForUser_FullMethodName                 = "/security.SecurityService/SetRolesForUser"
+	SecurityService_SyncUserRoles_FullMethodName                   = "/security.SecurityService/SyncUserRoles"
 	SecurityService_ListRolesForUser_FullMethodName                = "/security.SecurityService/ListRolesForUser"
 	SecurityService_ListRolesWithPermissionsForUser_FullMethodName = "/security.SecurityService/ListRolesWithPermissionsForUser"
 	SecurityService_ListUsersFull_FullMethodName                   = "/security.SecurityService/ListUsersFull"
@@ -65,6 +66,8 @@ type SecurityServiceClient interface {
 	ListUsersForRole(ctx context.Context, in *ListUsersForRoleRequest, opts ...grpc.CallOption) (*ListUsersForRoleResponse, error)
 	// User-Roles management
 	SetRolesForUser(ctx context.Context, in *SetRolesForUserRequest, opts ...grpc.CallOption) (*SetRolesForUserResponse, error)
+	// Internal (no permission check, not exposed over HTTP): sets the roles granted by an identity provider
+	SyncUserRoles(ctx context.Context, in *SyncUserRolesRequest, opts ...grpc.CallOption) (*SyncUserRolesResponse, error)
 	ListRolesForUser(ctx context.Context, in *ListRolesForUserRequest, opts ...grpc.CallOption) (*ListRolesForUserResponse, error)
 	ListRolesWithPermissionsForUser(ctx context.Context, in *ListRolesWithPermissionsForUserRequest, opts ...grpc.CallOption) (*ListRolesWithPermissionsForUserResponse, error)
 	// Users-Roles management
@@ -239,6 +242,16 @@ func (c *securityServiceClient) SetRolesForUser(ctx context.Context, in *SetRole
 	return out, nil
 }
 
+func (c *securityServiceClient) SyncUserRoles(ctx context.Context, in *SyncUserRolesRequest, opts ...grpc.CallOption) (*SyncUserRolesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncUserRolesResponse)
+	err := c.cc.Invoke(ctx, SecurityService_SyncUserRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *securityServiceClient) ListRolesForUser(ctx context.Context, in *ListRolesForUserRequest, opts ...grpc.CallOption) (*ListRolesForUserResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListRolesForUserResponse)
@@ -294,6 +307,8 @@ type SecurityServiceServer interface {
 	ListUsersForRole(context.Context, *ListUsersForRoleRequest) (*ListUsersForRoleResponse, error)
 	// User-Roles management
 	SetRolesForUser(context.Context, *SetRolesForUserRequest) (*SetRolesForUserResponse, error)
+	// Internal (no permission check, not exposed over HTTP): sets the roles granted by an identity provider
+	SyncUserRoles(context.Context, *SyncUserRolesRequest) (*SyncUserRolesResponse, error)
 	ListRolesForUser(context.Context, *ListRolesForUserRequest) (*ListRolesForUserResponse, error)
 	ListRolesWithPermissionsForUser(context.Context, *ListRolesWithPermissionsForUserRequest) (*ListRolesWithPermissionsForUserResponse, error)
 	// Users-Roles management
@@ -355,6 +370,9 @@ func (UnimplementedSecurityServiceServer) ListUsersForRole(context.Context, *Lis
 }
 func (UnimplementedSecurityServiceServer) SetRolesForUser(context.Context, *SetRolesForUserRequest) (*SetRolesForUserResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetRolesForUser not implemented")
+}
+func (UnimplementedSecurityServiceServer) SyncUserRoles(context.Context, *SyncUserRolesRequest) (*SyncUserRolesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SyncUserRoles not implemented")
 }
 func (UnimplementedSecurityServiceServer) ListRolesForUser(context.Context, *ListRolesForUserRequest) (*ListRolesForUserResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRolesForUser not implemented")
@@ -674,6 +692,24 @@ func _SecurityService_SetRolesForUser_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SecurityService_SyncUserRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncUserRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).SyncUserRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_SyncUserRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).SyncUserRoles(ctx, req.(*SyncUserRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SecurityService_ListRolesForUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListRolesForUserRequest)
 	if err := dec(in); err != nil {
@@ -798,6 +834,10 @@ var SecurityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetRolesForUser",
 			Handler:    _SecurityService_SetRolesForUser_Handler,
+		},
+		{
+			MethodName: "SyncUserRoles",
+			Handler:    _SecurityService_SyncUserRoles_Handler,
 		},
 		{
 			MethodName: "ListRolesForUser",

@@ -382,6 +382,26 @@ func (mr *MockSecurityServiceClientMockRecorder) SetRolesForUser(ctx, in any, op
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetRolesForUser", reflect.TypeOf((*MockSecurityServiceClient)(nil).SetRolesForUser), varargs...)
 }
 
+// SyncUserRoles mocks base method.
+func (m *MockSecurityServiceClient) SyncUserRoles(ctx context.Context, in *securitypb.SyncUserRolesRequest, opts ...grpc.CallOption) (*securitypb.SyncUserRolesResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SyncUserRoles", varargs...)
+	ret0, _ := ret[0].(*securitypb.SyncUserRolesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SyncUserRoles indicates an expected call of SyncUserRoles.
+func (mr *MockSecurityServiceClientMockRecorder) SyncUserRoles(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SyncUserRoles", reflect.TypeOf((*MockSecurityServiceClient)(nil).SyncUserRoles), varargs...)
+}
+
 // UpdatePermission mocks base method.
 func (m *MockSecurityServiceClient) UpdatePermission(ctx context.Context, in *securitypb.UpdatePermissionRequest, opts ...grpc.CallOption) (*securitypb.UpdatePermissionResponse, error) {
 	m.ctrl.T.Helper()
@@ -699,6 +719,21 @@ func (m *MockSecurityServiceServer) SetRolesForUser(arg0 context.Context, arg1 *
 func (mr *MockSecurityServiceServerMockRecorder) SetRolesForUser(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetRolesForUser", reflect.TypeOf((*MockSecurityServiceServer)(nil).SetRolesForUser), arg0, arg1)
+}
+
+// SyncUserRoles mocks base method.
+func (m *MockSecurityServiceServer) SyncUserRoles(arg0 context.Context, arg1 *securitypb.SyncUserRolesRequest) (*securitypb.SyncUserRolesResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SyncUserRoles", arg0, arg1)
+	ret0, _ := ret[0].(*securitypb.SyncUserRolesResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SyncUserRoles indicates an expected call of SyncUserRoles.
+func (mr *MockSecurityServiceServerMockRecorder) SyncUserRoles(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SyncUserRoles", reflect.TypeOf((*MockSecurityServiceServer)(nil).SyncUserRoles), arg0, arg1)
 }
 
 // UpdatePermission mocks base method.

@@ -106,6 +106,7 @@ services:
     depends_on:
       - redis
       - user
+      - security
 
   user:
     <<: *app

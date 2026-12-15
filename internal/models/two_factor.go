@@ -82,3 +82,37 @@ type TokenResponse struct {
 	TwoFactorRequired bool   `json:"two_factor_required"`
 	ChallengeToken    string `json:"challenge_token,omitempty"`
 }
+
+// AuthConfig are the public authentication settings shown by the login page
+type AuthConfig struct {
+	SignupEnabled    bool   `json:"signup_enabled"`
+	SignupLocked     bool   `json:"signup_locked"` // disabled by the configuration: the admin setting has no effect
+	OIDCEnabled      bool   `json:"oidc_enabled"`
+	OIDCProviderName string `json:"oidc_provider_name"`
+	OIDCIconURL      string `json:"oidc_icon_url"`
+}
+
+// SignupSettingsInput is the admin signup setting
+type SignupSettingsInput struct {
+	Enabled *bool `json:"enabled"`
+}
+
+// OIDCSettings are the single sign-on settings of the admin panel. ClientSecret is write only: empty keeps the
+// stored one, ClientSecretSet tells whether one is stored.
+type OIDCSettings struct {
+	Enabled           bool     `json:"enabled"`
+	ProviderName      string   `json:"provider_name"`
+	IssuerURL         string   `json:"issuer_url"`
+	ClientID          string   `json:"client_id"`
+	ClientSecret      string   `json:"client_secret,omitempty"`
+	ClientSecretSet   bool     `json:"client_secret_set"`
+	RedirectURL       string   `json:"redirect_url"`
+	AdditionalScopes  []string `json:"additional_scopes"`
+	RoleClaim         string   `json:"role_claim"`
+	AllowedRoles      []string `json:"allowed_roles"`
+	AdminRoles        []string `json:"admin_roles"`
+	RoleMapping       []string `json:"role_mapping"`
+	SkipEmailVerified bool     `json:"skip_email_verified"`
+	SkipIssuerCheck   bool     `json:"skip_issuer_check"`
+	IconURL           string   `json:"icon_url"`
+}

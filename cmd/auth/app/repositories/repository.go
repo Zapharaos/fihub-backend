@@ -28,6 +28,11 @@ type Repository interface {
 	// RevokeOtherSessions revokes every active session of a user but the given one (uuid.Nil revokes all)
 	RevokeOtherSessions(userID, keepID uuid.UUID) (int64, error)
 
+	// GetSetting returns an instance setting (app_settings)
+	GetSetting(key string) (string, bool, error)
+	// SetSetting creates or replaces an instance setting
+	SetSetting(key, value string) error
+
 	// CreateMCPToken stores a new token (hash only)
 	CreateMCPToken(token models.MCPToken) error
 	// GetMCPTokenByHash returns a token by its hash, whatever its state

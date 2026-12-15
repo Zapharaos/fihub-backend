@@ -1989,6 +1989,102 @@ func (x *ListUsersFullResponse) GetUsers() []*UserWithRoles {
 	return nil
 }
 
+type SyncUserRolesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ManagedRoles  []string               `protobuf:"bytes,2,rep,name=managed_roles,json=managedRoles,proto3" json:"managed_roles,omitempty"` // role names driven by the identity provider, the other roles are left untouched
+	GrantedRoles  []string               `protobuf:"bytes,3,rep,name=granted_roles,json=grantedRoles,proto3" json:"granted_roles,omitempty"` // subset of managed_roles the user must have
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncUserRolesRequest) Reset() {
+	*x = SyncUserRolesRequest{}
+	mi := &file_security_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncUserRolesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncUserRolesRequest) ProtoMessage() {}
+
+func (x *SyncUserRolesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_security_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncUserRolesRequest.ProtoReflect.Descriptor instead.
+func (*SyncUserRolesRequest) Descriptor() ([]byte, []int) {
+	return file_security_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *SyncUserRolesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SyncUserRolesRequest) GetManagedRoles() []string {
+	if x != nil {
+		return x.ManagedRoles
+	}
+	return nil
+}
+
+func (x *SyncUserRolesRequest) GetGrantedRoles() []string {
+	if x != nil {
+		return x.GrantedRoles
+	}
+	return nil
+}
+
+type SyncUserRolesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncUserRolesResponse) Reset() {
+	*x = SyncUserRolesResponse{}
+	mi := &file_security_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncUserRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncUserRolesResponse) ProtoMessage() {}
+
+func (x *SyncUserRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_security_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncUserRolesResponse.ProtoReflect.Descriptor instead.
+func (*SyncUserRolesResponse) Descriptor() ([]byte, []int) {
+	return file_security_proto_rawDescGZIP(), []int{43}
+}
+
 var File_security_proto protoreflect.FileDescriptor
 
 const file_security_proto_rawDesc = "" +
@@ -2099,7 +2195,12 @@ const file_security_proto_rawDesc = "" +
 	"\x05roles\x18\x02 \x03(\v2\x0e.security.RoleR\x05roles\"\x16\n" +
 	"\x14ListUsersFullRequest\"F\n" +
 	"\x15ListUsersFullResponse\x12-\n" +
-	"\x05users\x18\x01 \x03(\v2\x17.security.UserWithRolesR\x05users2\x94\r\n" +
+	"\x05users\x18\x01 \x03(\v2\x17.security.UserWithRolesR\x05users\"y\n" +
+	"\x14SyncUserRolesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12#\n" +
+	"\rmanaged_roles\x18\x02 \x03(\tR\fmanagedRoles\x12#\n" +
+	"\rgranted_roles\x18\x03 \x03(\tR\fgrantedRoles\"\x17\n" +
+	"\x15SyncUserRolesResponse2\xe6\r\n" +
 	"\x0fSecurityService\x12Y\n" +
 	"\x10CreatePermission\x12!.security.CreatePermissionRequest\x1a\".security.CreatePermissionResponse\x12P\n" +
 	"\rGetPermission\x12\x1e.security.GetPermissionRequest\x1a\x1f.security.GetPermissionResponse\x12Y\n" +
@@ -2119,7 +2220,8 @@ const file_security_proto_rawDesc = "" +
 	"\x0eAddUsersToRole\x12\x1f.security.AddUsersToRoleRequest\x1a .security.AddUsersToRoleResponse\x12b\n" +
 	"\x13RemoveUsersFromRole\x12$.security.RemoveUsersFromRoleRequest\x1a%.security.RemoveUsersFromRoleResponse\x12Y\n" +
 	"\x10ListUsersForRole\x12!.security.ListUsersForRoleRequest\x1a\".security.ListUsersForRoleResponse\x12V\n" +
-	"\x0fSetRolesForUser\x12 .security.SetRolesForUserRequest\x1a!.security.SetRolesForUserResponse\x12Y\n" +
+	"\x0fSetRolesForUser\x12 .security.SetRolesForUserRequest\x1a!.security.SetRolesForUserResponse\x12P\n" +
+	"\rSyncUserRoles\x12\x1e.security.SyncUserRolesRequest\x1a\x1f.security.SyncUserRolesResponse\x12Y\n" +
 	"\x10ListRolesForUser\x12!.security.ListRolesForUserRequest\x1a\".security.ListRolesForUserResponse\x12\x86\x01\n" +
 	"\x1fListRolesWithPermissionsForUser\x120.security.ListRolesWithPermissionsForUserRequest\x1a1.security.ListRolesWithPermissionsForUserResponse\x12P\n" +
 	"\rListUsersFull\x12\x1e.security.ListUsersFullRequest\x1a\x1f.security.ListUsersFullResponseB\x0eZ\f./securitypbb\x06proto3"
@@ -2136,7 +2238,7 @@ func file_security_proto_rawDescGZIP() []byte {
 	return file_security_proto_rawDescData
 }
 
-var file_security_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_security_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_security_proto_goTypes = []any{
 	(*Permission)(nil),                              // 0: security.Permission
 	(*CreatePermissionRequest)(nil),                 // 1: security.CreatePermissionRequest
@@ -2180,6 +2282,8 @@ var file_security_proto_goTypes = []any{
 	(*UserWithRoles)(nil),                           // 39: security.UserWithRoles
 	(*ListUsersFullRequest)(nil),                    // 40: security.ListUsersFullRequest
 	(*ListUsersFullResponse)(nil),                   // 41: security.ListUsersFullResponse
+	(*SyncUserRolesRequest)(nil),                    // 42: security.SyncUserRolesRequest
+	(*SyncUserRolesResponse)(nil),                   // 43: security.SyncUserRolesResponse
 }
 var file_security_proto_depIdxs = []int32{
 	0,  // 0: security.CreatePermissionResponse.permission:type_name -> security.Permission
@@ -2215,30 +2319,32 @@ var file_security_proto_depIdxs = []int32{
 	29, // 30: security.SecurityService.RemoveUsersFromRole:input_type -> security.RemoveUsersFromRoleRequest
 	31, // 31: security.SecurityService.ListUsersForRole:input_type -> security.ListUsersForRoleRequest
 	33, // 32: security.SecurityService.SetRolesForUser:input_type -> security.SetRolesForUserRequest
-	35, // 33: security.SecurityService.ListRolesForUser:input_type -> security.ListRolesForUserRequest
-	37, // 34: security.SecurityService.ListRolesWithPermissionsForUser:input_type -> security.ListRolesWithPermissionsForUserRequest
-	40, // 35: security.SecurityService.ListUsersFull:input_type -> security.ListUsersFullRequest
-	2,  // 36: security.SecurityService.CreatePermission:output_type -> security.CreatePermissionResponse
-	4,  // 37: security.SecurityService.GetPermission:output_type -> security.GetPermissionResponse
-	6,  // 38: security.SecurityService.UpdatePermission:output_type -> security.UpdatePermissionResponse
-	8,  // 39: security.SecurityService.DeletePermission:output_type -> security.DeletePermissionResponse
-	10, // 40: security.SecurityService.ListPermissions:output_type -> security.ListPermissionsResponse
-	14, // 41: security.SecurityService.CreateRole:output_type -> security.CreateRoleResponse
-	16, // 42: security.SecurityService.GetRole:output_type -> security.GetRoleResponse
-	18, // 43: security.SecurityService.UpdateRole:output_type -> security.UpdateRoleResponse
-	20, // 44: security.SecurityService.DeleteRole:output_type -> security.DeleteRoleResponse
-	22, // 45: security.SecurityService.ListRoles:output_type -> security.ListRolesResponse
-	24, // 46: security.SecurityService.ListRolePermissions:output_type -> security.ListRolePermissionsResponse
-	26, // 47: security.SecurityService.SetRolePermissions:output_type -> security.SetRolePermissionsResponse
-	28, // 48: security.SecurityService.AddUsersToRole:output_type -> security.AddUsersToRoleResponse
-	30, // 49: security.SecurityService.RemoveUsersFromRole:output_type -> security.RemoveUsersFromRoleResponse
-	32, // 50: security.SecurityService.ListUsersForRole:output_type -> security.ListUsersForRoleResponse
-	34, // 51: security.SecurityService.SetRolesForUser:output_type -> security.SetRolesForUserResponse
-	36, // 52: security.SecurityService.ListRolesForUser:output_type -> security.ListRolesForUserResponse
-	38, // 53: security.SecurityService.ListRolesWithPermissionsForUser:output_type -> security.ListRolesWithPermissionsForUserResponse
-	41, // 54: security.SecurityService.ListUsersFull:output_type -> security.ListUsersFullResponse
-	36, // [36:55] is the sub-list for method output_type
-	17, // [17:36] is the sub-list for method input_type
+	42, // 33: security.SecurityService.SyncUserRoles:input_type -> security.SyncUserRolesRequest
+	35, // 34: security.SecurityService.ListRolesForUser:input_type -> security.ListRolesForUserRequest
+	37, // 35: security.SecurityService.ListRolesWithPermissionsForUser:input_type -> security.ListRolesWithPermissionsForUserRequest
+	40, // 36: security.SecurityService.ListUsersFull:input_type -> security.ListUsersFullRequest
+	2,  // 37: security.SecurityService.CreatePermission:output_type -> security.CreatePermissionResponse
+	4,  // 38: security.SecurityService.GetPermission:output_type -> security.GetPermissionResponse
+	6,  // 39: security.SecurityService.UpdatePermission:output_type -> security.UpdatePermissionResponse
+	8,  // 40: security.SecurityService.DeletePermission:output_type -> security.DeletePermissionResponse
+	10, // 41: security.SecurityService.ListPermissions:output_type -> security.ListPermissionsResponse
+	14, // 42: security.SecurityService.CreateRole:output_type -> security.CreateRoleResponse
+	16, // 43: security.SecurityService.GetRole:output_type -> security.GetRoleResponse
+	18, // 44: security.SecurityService.UpdateRole:output_type -> security.UpdateRoleResponse
+	20, // 45: security.SecurityService.DeleteRole:output_type -> security.DeleteRoleResponse
+	22, // 46: security.SecurityService.ListRoles:output_type -> security.ListRolesResponse
+	24, // 47: security.SecurityService.ListRolePermissions:output_type -> security.ListRolePermissionsResponse
+	26, // 48: security.SecurityService.SetRolePermissions:output_type -> security.SetRolePermissionsResponse
+	28, // 49: security.SecurityService.AddUsersToRole:output_type -> security.AddUsersToRoleResponse
+	30, // 50: security.SecurityService.RemoveUsersFromRole:output_type -> security.RemoveUsersFromRoleResponse
+	32, // 51: security.SecurityService.ListUsersForRole:output_type -> security.ListUsersForRoleResponse
+	34, // 52: security.SecurityService.SetRolesForUser:output_type -> security.SetRolesForUserResponse
+	43, // 53: security.SecurityService.SyncUserRoles:output_type -> security.SyncUserRolesResponse
+	36, // 54: security.SecurityService.ListRolesForUser:output_type -> security.ListRolesForUserResponse
+	38, // 55: security.SecurityService.ListRolesWithPermissionsForUser:output_type -> security.ListRolesWithPermissionsForUserResponse
+	41, // 56: security.SecurityService.ListUsersFull:output_type -> security.ListUsersFullResponse
+	37, // [37:57] is the sub-list for method output_type
+	17, // [17:37] is the sub-list for method input_type
 	17, // [17:17] is the sub-list for extension type_name
 	17, // [17:17] is the sub-list for extension extendee
 	0,  // [0:17] is the sub-list for field type_name
@@ -2255,7 +2361,7 @@ func file_security_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_security_proto_rawDesc), len(file_security_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   42,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
