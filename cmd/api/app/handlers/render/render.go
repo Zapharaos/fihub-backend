@@ -145,6 +145,9 @@ func ErrorCodesCodeToHttpCode(w http.ResponseWriter, r *http.Request, err error)
 		case codes.Unavailable:
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
+		case codes.ResourceExhausted:
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
 		case codes.Internal:
 			w.WriteHeader(http.StatusInternalServerError)
 			return

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/boot"
 	"github.com/Zapharaos/fihub-backend/internal/app"
+	"github.com/Zapharaos/fihub-backend/internal/crypto"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/geoip"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
@@ -38,6 +39,13 @@ func main() {
 	if err := i18n.Init(); err != nil {
 		zap.L().Fatal("Failed to initialize translation service", zap.Error(err))
 	}
+
+	// Setup the encryption keyring: TOTP secrets are stored encrypted (refuses to start without key in production)
+	keyring, err := crypto.LoadKeyring()
+	if err != nil {
+		zap.L().Fatal("Load encryption key", zap.Error(err))
+	}
+	crypto.ReplaceGlobals(keyring)
 
 	// Setup gRPC microservice
 	serviceName := "AUTH"

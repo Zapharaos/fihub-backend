@@ -21,6 +21,20 @@ service AuthService {
   rpc ListMCPTokens (ListMCPTokensRequest) returns (ListMCPTokensResponse);
   rpc CreateMCPToken (CreateMCPTokenRequest) returns (CreateMCPTokenResponse);
   rpc RevokeMCPToken (RevokeMCPTokenRequest) returns (RevokeMCPTokenResponse);
+
+  // Two-factor authentication (TOTP, RFC 6238)
+  rpc VerifyTwoFactorLogin (VerifyTwoFactorLoginRequest) returns (GenerateTokenResponse);
+  rpc GetTwoFactorStatus (GetTwoFactorStatusRequest) returns (GetTwoFactorStatusResponse);
+  rpc BeginTwoFactorSetup (BeginTwoFactorSetupRequest) returns (BeginTwoFactorSetupResponse);
+  rpc ConfirmTwoFactorSetup (ConfirmTwoFactorSetupRequest) returns (RecoveryCodesResponse);
+  rpc DisableTwoFactor (DisableTwoFactorRequest) returns (DisableTwoFactorResponse);
+  rpc RegenerateRecoveryCodes (RegenerateRecoveryCodesRequest) returns (RecoveryCodesResponse);
+  // Forgotten password of a user having two-factor authentication enabled: second step after the email code
+  rpc VerifyPasswordResetTwoFactor (VerifyPasswordResetTwoFactorRequest) returns (ValidateOTPResponse);
+
+  // Email change: identity checked first (EMAIL_CHANGE OTP), then a code sent to the new address
+  rpc RequestEmailChange (RequestEmailChangeRequest) returns (RequestEmailChangeResponse);
+  rpc ConfirmEmailChange (ConfirmEmailChangeRequest) returns (ConfirmEmailChangeResponse);
 }
 
 enum OtpPurpose {
@@ -28,6 +42,7 @@ enum OtpPurpose {
   PASSWORD_RESET = 1;
   PASSWORD_CHANGE = 2;
   USER_SIGNUP = 3;
+  EMAIL_CHANGE = 4; // identity check of an authenticated user before changing the email
 }
 
 message GenerateTokenRequest {
@@ -38,7 +53,9 @@ message GenerateTokenRequest {
 }
 
 message GenerateTokenResponse {
-  string token = 1;
+  string token = 1; // empty when a second factor is required
+  bool two_factor_required = 2;
+  string challenge_token = 3; // short-lived, single login attempt, to send back with the code
 }
 
 message ValidateTokenRequest {
@@ -69,6 +86,7 @@ message GenerateOTPResponse {
   string identifier = 1;
   google.protobuf.Timestamp expires_at = 2;
   optional string error = 3;
+  string method = 4; // "email" (code sent by email) or "totp" (code from the user's authenticator app)
 }
 
 message ValidateOTPRequest {
@@ -80,6 +98,8 @@ message ValidateOTPRequest {
 message ValidateOTPResponse {
   string request_id = 1;
   google.protobuf.Timestamp expires_at = 2;
+  // Forgotten password with two-factor authentication enabled: request_id only allows VerifyPasswordResetTwoFactor
+  bool two_factor_required = 3;
 }
 
 message ResetForgottenPasswordRequest {
@@ -191,4 +211,80 @@ message RevokeMCPTokenRequest {
 
 message RevokeMCPTokenResponse {
   bool success = 1;
+}
+
+message VerifyTwoFactorLoginRequest {
+  string challenge_token = 1;
+  string code = 2; // authenticator code or recovery code
+  string user_agent = 3;
+  string ip_address = 4;
+}
+
+message GetTwoFactorStatusRequest {
+  string user_id = 1;
+}
+
+message GetTwoFactorStatusResponse {
+  bool enabled = 1;
+  google.protobuf.Timestamp enabled_at = 2;
+  int32 recovery_codes_remaining = 3;
+}
+
+message BeginTwoFactorSetupRequest {
+  string user_id = 1;
+}
+
+message BeginTwoFactorSetupResponse {
+  string secret = 1;      // base32, for manual entry
+  string otpauth_uri = 2; // otpauth://totp/...
+  string qr_code = 3;     // data:image/png;base64,...
+}
+
+message ConfirmTwoFactorSetupRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message RecoveryCodesResponse {
+  repeated string recovery_codes = 1; // shown once
+}
+
+message DisableTwoFactorRequest {
+  string user_id = 1;
+  string code = 2; // authenticator code or recovery code
+}
+
+message DisableTwoFactorResponse {
+  bool success = 1;
+}
+
+message RegenerateRecoveryCodesRequest {
+  string user_id = 1;
+  string code = 2; // authenticator code
+}
+
+message VerifyPasswordResetTwoFactorRequest {
+  string user_id = 1;
+  string request_id = 2; // from ValidateOTP (two_factor_required)
+  string code = 3;       // authenticator code or recovery code
+}
+
+message RequestEmailChangeRequest {
+  string user_id = 1;
+  string request_id = 2; // from ValidateOTP (EMAIL_CHANGE)
+  string email = 3;      // new address, receives the confirmation code
+  string language = 4;
+}
+
+message RequestEmailChangeResponse {
+  google.protobuf.Timestamp expires_at = 1;
+}
+
+message ConfirmEmailChangeRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message ConfirmEmailChangeResponse {
+  string email = 1;
 }

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"errors"
 	"sync"
 	"time"
 
@@ -37,7 +38,31 @@ type Repository interface {
 	RevokeMCPToken(userID, id uuid.UUID) error
 	// TouchMCPToken records the usage of a token (throttled to one write per minute)
 	TouchMCPToken(id uuid.UUID) error
+
+	// GetTwoFactor returns the TOTP configuration of a user (pending or enabled)
+	GetTwoFactor(userID uuid.UUID) (models.TwoFactor, bool, error)
+	// SavePendingTwoFactor stores (or replaces) a pending secret; ErrTwoFactorAlreadyEnabled when 2FA is enabled
+	SavePendingTwoFactor(tf models.TwoFactor) error
+	// EnableTwoFactor confirms a pending configuration and stores its recovery codes (hashes)
+	EnableTwoFactor(userID uuid.UUID, step int64, recoveryCodeHashes []string) error
+	// ConsumeTwoFactorStep records an accepted time step; false when it was already used (replay)
+	ConsumeTwoFactorStep(userID uuid.UUID, step int64) (bool, error)
+	// DeleteTwoFactor disables two-factor authentication and removes the recovery codes
+	DeleteTwoFactor(userID uuid.UUID) error
+	// ReplaceRecoveryCodes invalidates every recovery code of a user and stores new ones (hashes)
+	ReplaceRecoveryCodes(userID uuid.UUID, hashes []string) error
+	// ConsumeRecoveryCode marks an unused recovery code as used; false when none matches
+	ConsumeRecoveryCode(userID uuid.UUID, hash string) (bool, error)
+	// CountRecoveryCodes returns the number of unused recovery codes of a user
+	CountRecoveryCodes(userID uuid.UUID) (int, error)
 }
+
+var (
+	// ErrTwoFactorAlreadyEnabled is returned when a setup is started while 2FA is already enabled
+	ErrTwoFactorAlreadyEnabled = errors.New("two-factor-already-enabled")
+	// ErrTwoFactorNotFound is returned when no pending configuration exists
+	ErrTwoFactorNotFound = errors.New("two-factor-not-found")
+)
 
 // TouchInterval is the minimum delay between two "last seen" writes
 const TouchInterval = time.Minute

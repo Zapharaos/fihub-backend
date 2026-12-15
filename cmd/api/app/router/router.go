@@ -2,14 +2,17 @@ package router
 
 import (
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/audit"
+	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/middleware"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/server"
+	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/go-chi/chi/v5"
 	mw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httprate"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 	"net"
 	"net/http"
 	"strings"
@@ -56,6 +59,19 @@ func limitByClientIP(requestLimit int, windowLength time.Duration) func(http.Han
 	return httprate.LimitBy(requestLimit, windowLength, clientIPKey)
 }
 
+// twoFactorRateLimit returns the rate limit of the two-factor settings endpoints (default 10 requests per 15 minutes)
+func twoFactorRateLimit() (int, time.Duration) {
+	limit := viper.GetInt("TWO_FACTOR_RATE_LIMIT")
+	if limit == 0 {
+		limit = 10
+	}
+	window := viper.GetDuration("TWO_FACTOR_RATE_WINDOW")
+	if window == 0 {
+		window = 15 * time.Minute
+	}
+	return limit, window
+}
+
 // limitByUser rate limits requests per authenticated user (per client IP when there is none)
 func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler) http.Handler {
 	return httprate.LimitBy(requestLimit, windowLength, func(r *http.Request) (string, error) {
@@ -64,6 +80,42 @@ func limitByUser(requestLimit int, windowLength time.Duration) func(http.Handler
 		}
 		return clientIPKey(r)
 	})
+}
+
+// limitByCodeSource rate limits the verification code endpoints of a logged-in user (password and email change)
+// according to where the code comes from:
+//   - two-factor authentication enabled: the code comes from the authenticator app, nothing is sent, so the per user
+//     limit of the two-factor endpoints applies (TWO_FACTOR_RATE_LIMIT per TWO_FACTOR_RATE_WINDOW);
+//   - otherwise: an email is sent, so the stricter per IP limit of the email codes applies (emailLimiter).
+//
+// When the status cannot be read, the email limit applies (the stricter one).
+func limitByCodeSource(emailLimiter func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	authenticatorLimiter := limitByUser(twoFactorRateLimit())
+	return func(next http.Handler) http.Handler {
+		viaEmail := emailLimiter(next)
+		viaAuthenticator := authenticatorLimiter(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if twoFactorEnabled(r) {
+				viaAuthenticator.ServeHTTP(w, r)
+				return
+			}
+			viaEmail.ServeHTTP(w, r)
+		})
+	}
+}
+
+// twoFactorEnabled reports whether the logged-in user has two-factor authentication enabled
+func twoFactorEnabled(r *http.Request) bool {
+	userID, ok := handlers.U().GetUserIDFromContext(r)
+	if !ok || userID == "" {
+		return false
+	}
+	response, err := clients.C().Auth().GetTwoFactorStatus(r.Context(), &authpb.GetTwoFactorStatusRequest{UserId: userID})
+	if err != nil {
+		zap.L().Warn("rate limit: cannot read the two-factor status, applying the email limit", zap.Error(err))
+		return false
+	}
+	return response.GetEnabled()
 }
 
 // bankRateLimit returns the rate limit of the bank routes (BANK_RATE_LIMIT per BANK_RATE_WINDOW, 10 per minute by default)
@@ -159,6 +211,8 @@ func New(config server.Config) *chi.Mux {
 				loginRateWindow = 1 * time.Minute
 			}
 			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token", handlers.GetToken)
+			// Second factor of a login (two-factor authentication enabled): same per IP limit as the password step
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token/2fa", handlers.VerifyTwoFactorLogin)
 			r.With(audit.Middleware).Post("/logout", handlers.Logout)
 
 			// User registration
@@ -205,6 +259,8 @@ func New(config server.Config) *chi.Mux {
 
 					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
 					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
+					// Second factor when two-factor authentication is enabled (also limited per user by the auth service)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/2fa", handlers.VerifyPasswordResetTwoFactor)
 					r.With(audit.Middleware).Put("/", handlers.ResetForgottenPassword)
 				})
 			})
@@ -251,6 +307,17 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 					r.Delete("/{id}", handlers.RevokeSession)
 				})
 
+				// Two-factor authentication (TOTP): codes are rate limited per user against brute force
+				r.Route("/2fa", func(r chi.Router) {
+					r.Get("/", handlers.GetTwoFactorStatus)
+					// One limiter shared by every code-checking endpoint (TWO_FACTOR_RATE_LIMIT per TWO_FACTOR_RATE_WINDOW)
+					limitCodes := limitByUser(twoFactorRateLimit())
+					r.With(limitCodes).Post("/setup", handlers.BeginTwoFactorSetup)
+					r.With(limitCodes).Post("/setup/confirm", handlers.ConfirmTwoFactorSetup)
+					r.With(limitCodes).Post("/disable", handlers.DisableTwoFactor)
+					r.With(limitCodes).Post("/recovery-codes", handlers.RegenerateRecoveryCodes)
+				})
+
 				// Personal access tokens (MCP)
 				r.Route("/mcp/tokens", func(r chi.Router) {
 					r.Get("/", handlers.ListMCPTokens)
@@ -275,9 +342,31 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 						otpInputAttemptWindow = 1 * time.Hour
 					}
 
-					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
-					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
+					// No email is sent when two-factor authentication is enabled: see limitByCodeSource
+					r.With(limitByCodeSource(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow))).Post("/otp", handlers.GenerateChangePasswordOTP)
+					r.With(limitByCodeSource(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow))).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
 					r.Put("/", handlers.SubmitChangePassword)
+				})
+
+				// Logged-in user changing email: identity check, then a code sent to the new address
+				r.Route("/email", func(r chi.Router) {
+					otpRequestRateLimit := viper.GetInt("OTP_REQUEST_RATE_LIMIT")
+					otpRequestRateWindow := viper.GetDuration("OTP_REQUEST_RATE_WINDOW")
+					if otpRequestRateWindow == 0 {
+						otpRequestRateWindow = 24 * time.Hour
+					}
+					otpInputAttemptLimit := viper.GetInt("OTP_INPUT_ATTEMPT_LIMIT")
+					otpInputAttemptWindow := viper.GetDuration("OTP_INPUT_ATTEMPT_WINDOW")
+					if otpInputAttemptWindow == 0 {
+						otpInputAttemptWindow = 1 * time.Hour
+					}
+
+					// Identity check: no email is sent when two-factor authentication is enabled (see limitByCodeSource)
+					r.With(limitByCodeSource(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow))).Post("/otp", handlers.GenerateEmailChangeOTP)
+					r.With(limitByCodeSource(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow))).Post("/otp/validate", handlers.ValidateEmailChangeOTP)
+					// Always sends an email (to the new address)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/request", handlers.RequestEmailChange)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Put("/", handlers.ConfirmEmailChange)
 				})
 			})
 

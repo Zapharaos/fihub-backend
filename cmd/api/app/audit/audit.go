@@ -85,12 +85,15 @@ var rules = []rule{
 	// OTP requests and validations are not meaningful actions (an empty event type ignores the request)
 	{"/auth/register/otp", nil, "", ""},
 	{"/user/me/password/otp", nil, "", ""},
+	{"/user/me/email/otp", nil, "", ""},
+	{"/user/me/email/request", nil, "", ""},
 
 	{"/auth/register", nil, models.AuditUserRegister, "user"},
 	{"/auth/password/reset", []string{http.MethodPut}, models.AuditPasswordReset, "user"},
 	{"/auth/logout", []string{http.MethodPost}, models.AuditLogout, "session"},
 
 	{"/user/me/password", []string{http.MethodPut}, models.AuditPasswordChange, "user"},
+	{"/user/me/email", []string{http.MethodPut}, models.AuditUserUpdate, "user"},
 	{"/user/me/avatar", []string{http.MethodDelete}, models.AuditAvatarDelete, "user"},
 	{"/user/me/avatar", nil, models.AuditAvatarUpdate, "user"},
 	{"/user/me/preferences", nil, models.AuditUserPreferences, "user"},

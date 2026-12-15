@@ -14,8 +14,13 @@ const (
 	NotificationPasswordChange = "password_changed"
 	NotificationBrokerLinked   = "broker_linked"
 	NotificationMCPTokenNew    = "mcp_token_created"
-	NotificationSyncCompleted  = "sync_completed" // data: account_name, imported
-	NotificationSyncFailed     = "sync_failed"    // data: account_name, error_code
+	// Two-factor authentication (TOTP)
+	NotificationTwoFactorEnabled      = "two_factor_enabled"
+	NotificationTwoFactorDisabled     = "two_factor_disabled"
+	NotificationTwoFactorRecoveryUsed = "two_factor_recovery_used" // a recovery code was used to log in
+	NotificationEmailChanged          = "email_changed"            // data: old_email, new_email
+	NotificationSyncCompleted         = "sync_completed"           // data: account_name, imported
+	NotificationSyncFailed            = "sync_failed"              // data: account_name, error_code
 	// Alerts (evaluated by the portfolio service, at most one per kind, target and day; data always carries "date")
 	NotificationAlertStrongMove      = "alert_strong_move"      // data: target (portfolio|asset), change_percent, threshold, value|price, currency, asset_id, symbol, name
 	NotificationAlertSyncBroken      = "alert_sync_broken"      // data: account_id, account_name, failures, last_success_at, error_code

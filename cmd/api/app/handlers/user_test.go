@@ -226,6 +226,22 @@ func TestUpdateUserSelf(t *testing.T) {
 			expectedStatus: http.StatusBadRequest,
 		},
 		{
+			name: "Fails to get the current user",
+			user: validUserBody,
+			mockSetup: func(ctrl *gomock.Controller) {
+				m := mocks.NewMockApiUtils(ctrl)
+				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
+				handlers.ReplaceGlobals(m)
+				uc := mocks.NewMockUserServiceClient(ctrl)
+				uc.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(nil, errors.New("error"))
+				uc.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Times(0)
+				clients.ReplaceGlobals(clients.NewClients(
+					clients.WithUserClient(uc),
+				))
+			},
+			expectedStatus: http.StatusInternalServerError,
+		},
+		{
 			name: "Fail at update",
 			user: validUserBody,
 			mockSetup: func(ctrl *gomock.Controller) {
@@ -233,6 +249,7 @@ func TestUpdateUserSelf(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				uc := mocks.NewMockUserServiceClient(ctrl)
+				uc.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(&userpb.GetUserResponse{User: &userpb.User{Email: "stored@test.ut"}}, nil)
 				uc.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Return(nil, errors.New("error"))
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithUserClient(uc),
@@ -248,7 +265,11 @@ func TestUpdateUserSelf(t *testing.T) {
 				m.EXPECT().GetUserIDFromContext(gomock.Any()).Return(uuid.New().String(), true)
 				handlers.ReplaceGlobals(m)
 				uc := mocks.NewMockUserServiceClient(ctrl)
-				uc.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Return(validResponse, nil)
+				uc.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(&userpb.GetUserResponse{User: &userpb.User{Email: "stored@test.ut"}}, nil)
+				// The email of the body is ignored: it only changes through the verified flow
+				uc.EXPECT().UpdateUser(gomock.Any(), gomock.Cond(func(x any) bool {
+					return x.(*userpb.UpdateUserRequest).GetEmail() == "stored@test.ut"
+				})).Return(validResponse, nil)
 				clients.ReplaceGlobals(clients.NewClients(
 					clients.WithUserClient(uc),
 				))

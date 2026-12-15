@@ -40,7 +40,7 @@ func (s *AuthService) findUserIdentifiers(ctx context.Context, req *authpb.Gener
 		// Return the identifiers as user email and user ID
 		return response.GetUser().GetEmail(), response.GetUser().GetId(), nil
 
-	case authpb.OtpPurpose_PASSWORD_CHANGE:
+	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_EMAIL_CHANGE:
 		// Must retrieve user email using his ID, should be provided by API service context as identifier here
 
 		// Propagate metadata from the incoming context to the outgoing context
@@ -117,6 +117,26 @@ func (s *AuthService) setupForFinalRequest(ctx context.Context, purpose authpb.O
 	}, nil
 }
 
+// usesAuthenticator reports whether the verification code of a purpose comes from the authenticator app instead of an email.
+// It applies to the operations of an authenticated user (identifier = user ID) having two-factor authentication enabled.
+// Purposes where the user cannot prove a session (signup, forgotten password) keep the email code
+// (the forgotten password asks for the authenticator code afterwards, see VerifyPasswordResetTwoFactor).
+func (s *AuthService) usesAuthenticator(purpose authpb.OtpPurpose, identifier string) bool {
+	if purpose != authpb.OtpPurpose_PASSWORD_CHANGE && purpose != authpb.OtpPurpose_EMAIL_CHANGE {
+		return false
+	}
+	userID, err := uuid.Parse(identifier)
+	if err != nil {
+		return false
+	}
+	enabled, err := IsTwoFactorEnabled(userID)
+	if err != nil {
+		zap.L().Warn("failed to check two-factor authentication, falling back to the email code", zap.Error(err))
+		return false
+	}
+	return enabled
+}
+
 // GenerateOTP generates a one-time password (OTP) for the user
 func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRequest) (*authpb.GenerateOTPResponse, error) {
 	// Retrieve the user identifiers based on the request purpose
@@ -128,6 +148,11 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 			return &authpb.GenerateOTPResponse{}, nil
 		}
 		return nil, err
+	}
+
+	// Two-factor authentication replaces the email code for an authenticated user: the code comes from the authenticator app
+	if s.usesAuthenticator(req.GetPurpose(), identifier) {
+		return &authpb.GenerateOTPResponse{Identifier: identifier, Method: OTPMethodTOTP}, nil
 	}
 
 	// Check for existing OTP with identifier and purpose
@@ -143,6 +168,7 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 			Identifier: identifier,
 			ExpiresAt:  timestamppb.New(time.Now().Add(ttl)),
 			Error:      proto.String(otp.ErrRequestActive),
+			Method:     OTPMethodEmail,
 		}, nil
 	}
 
@@ -175,6 +201,7 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 		return &authpb.GenerateOTPResponse{
 			Identifier: identifier,
 			ExpiresAt:  expiresAt,
+			Method:     OTPMethodEmail,
 		}, nil
 	}
 
@@ -191,6 +218,7 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 	return &authpb.GenerateOTPResponse{
 		Identifier: identifier,
 		ExpiresAt:  expiresAt,
+		Method:     OTPMethodEmail,
 	}, nil
 }
 
@@ -198,17 +226,37 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 func (s *AuthService) ValidateOTP(ctx context.Context, req *authpb.ValidateOTPRequest) (*authpb.ValidateOTPResponse, error) {
 	var identifier string
 	switch req.Purpose {
-	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_PASSWORD_RESET, authpb.OtpPurpose_USER_SIGNUP:
+	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_PASSWORD_RESET, authpb.OtpPurpose_USER_SIGNUP, authpb.OtpPurpose_EMAIL_CHANGE:
 		// User must include his identifier in request
 		identifier = req.GetIdentifier()
 	default:
 		return nil, status.Error(codes.InvalidArgument, otp.ErrArgumentInvalid.Error())
 	}
 
-	// Validate the OTP
-	err := otp.IsOtpValid(ctx, req.GetPurpose(), identifier, req.GetOtp())
-	if err != nil {
+	// Validate the code: from the authenticator app when two-factor authentication replaces the email code
+	if s.usesAuthenticator(req.GetPurpose(), identifier) {
+		userID, _ := uuid.Parse(identifier)
+		if err := verifyTOTP(userID, req.GetOtp()); err != nil {
+			if status.Code(err) == codes.InvalidArgument {
+				return nil, status.Error(codes.InvalidArgument, otp.ErrOtpInvalid.Error())
+			}
+			return nil, err
+		}
+	} else if err := otp.IsOtpValid(ctx, req.GetPurpose(), identifier, req.GetOtp()); err != nil {
 		return nil, err
+	}
+
+	// Forgotten password: the email code alone is not enough when two-factor authentication is enabled
+	if req.GetPurpose() == authpb.OtpPurpose_PASSWORD_RESET {
+		if userID, err := uuid.Parse(identifier); err == nil {
+			enabled, err := IsTwoFactorEnabled(userID)
+			if err != nil {
+				return nil, err
+			}
+			if enabled {
+				return startPasswordResetTwoFactor(ctx, identifier)
+			}
+		}
 	}
 
 	// Setup for the final request

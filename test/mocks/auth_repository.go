@@ -41,6 +41,51 @@ func (m *AuthRepository) EXPECT() *AuthRepositoryMockRecorder {
 	return m.recorder
 }
 
+// ConsumeRecoveryCode mocks base method.
+func (m *AuthRepository) ConsumeRecoveryCode(userID uuid.UUID, hash string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConsumeRecoveryCode", userID, hash)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConsumeRecoveryCode indicates an expected call of ConsumeRecoveryCode.
+func (mr *AuthRepositoryMockRecorder) ConsumeRecoveryCode(userID, hash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumeRecoveryCode", reflect.TypeOf((*AuthRepository)(nil).ConsumeRecoveryCode), userID, hash)
+}
+
+// ConsumeTwoFactorStep mocks base method.
+func (m *AuthRepository) ConsumeTwoFactorStep(userID uuid.UUID, step int64) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConsumeTwoFactorStep", userID, step)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConsumeTwoFactorStep indicates an expected call of ConsumeTwoFactorStep.
+func (mr *AuthRepositoryMockRecorder) ConsumeTwoFactorStep(userID, step any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConsumeTwoFactorStep", reflect.TypeOf((*AuthRepository)(nil).ConsumeTwoFactorStep), userID, step)
+}
+
+// CountRecoveryCodes mocks base method.
+func (m *AuthRepository) CountRecoveryCodes(userID uuid.UUID) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountRecoveryCodes", userID)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountRecoveryCodes indicates an expected call of CountRecoveryCodes.
+func (mr *AuthRepositoryMockRecorder) CountRecoveryCodes(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountRecoveryCodes", reflect.TypeOf((*AuthRepository)(nil).CountRecoveryCodes), userID)
+}
+
 // CreateMCPToken mocks base method.
 func (m *AuthRepository) CreateMCPToken(token models.MCPToken) error {
 	m.ctrl.T.Helper()
@@ -69,6 +114,20 @@ func (mr *AuthRepositoryMockRecorder) CreateSession(session any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateSession", reflect.TypeOf((*AuthRepository)(nil).CreateSession), session)
 }
 
+// DeleteTwoFactor mocks base method.
+func (m *AuthRepository) DeleteTwoFactor(userID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteTwoFactor", userID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteTwoFactor indicates an expected call of DeleteTwoFactor.
+func (mr *AuthRepositoryMockRecorder) DeleteTwoFactor(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteTwoFactor", reflect.TypeOf((*AuthRepository)(nil).DeleteTwoFactor), userID)
+}
+
 // DeviceKnown mocks base method.
 func (m *AuthRepository) DeviceKnown(userID uuid.UUID, userAgent string) (bool, bool, error) {
 	m.ctrl.T.Helper()
@@ -83,6 +142,20 @@ func (m *AuthRepository) DeviceKnown(userID uuid.UUID, userAgent string) (bool, 
 func (mr *AuthRepositoryMockRecorder) DeviceKnown(userID, userAgent any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeviceKnown", reflect.TypeOf((*AuthRepository)(nil).DeviceKnown), userID, userAgent)
+}
+
+// EnableTwoFactor mocks base method.
+func (m *AuthRepository) EnableTwoFactor(userID uuid.UUID, step int64, recoveryCodeHashes []string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EnableTwoFactor", userID, step, recoveryCodeHashes)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// EnableTwoFactor indicates an expected call of EnableTwoFactor.
+func (mr *AuthRepositoryMockRecorder) EnableTwoFactor(userID, step, recoveryCodeHashes any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnableTwoFactor", reflect.TypeOf((*AuthRepository)(nil).EnableTwoFactor), userID, step, recoveryCodeHashes)
 }
 
 // GetMCPTokenByHash mocks base method.
@@ -115,6 +188,22 @@ func (m *AuthRepository) GetSession(id uuid.UUID) (models.Session, bool, error) 
 func (mr *AuthRepositoryMockRecorder) GetSession(id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSession", reflect.TypeOf((*AuthRepository)(nil).GetSession), id)
+}
+
+// GetTwoFactor mocks base method.
+func (m *AuthRepository) GetTwoFactor(userID uuid.UUID) (models.TwoFactor, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetTwoFactor", userID)
+	ret0, _ := ret[0].(models.TwoFactor)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetTwoFactor indicates an expected call of GetTwoFactor.
+func (mr *AuthRepositoryMockRecorder) GetTwoFactor(userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTwoFactor", reflect.TypeOf((*AuthRepository)(nil).GetTwoFactor), userID)
 }
 
 // LastSessionCountry mocks base method.
@@ -162,6 +251,20 @@ func (mr *AuthRepositoryMockRecorder) ListSessions(userID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListSessions", reflect.TypeOf((*AuthRepository)(nil).ListSessions), userID)
 }
 
+// ReplaceRecoveryCodes mocks base method.
+func (m *AuthRepository) ReplaceRecoveryCodes(userID uuid.UUID, hashes []string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReplaceRecoveryCodes", userID, hashes)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ReplaceRecoveryCodes indicates an expected call of ReplaceRecoveryCodes.
+func (mr *AuthRepositoryMockRecorder) ReplaceRecoveryCodes(userID, hashes any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceRecoveryCodes", reflect.TypeOf((*AuthRepository)(nil).ReplaceRecoveryCodes), userID, hashes)
+}
+
 // RevokeMCPToken mocks base method.
 func (m *AuthRepository) RevokeMCPToken(userID, id uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -203,6 +306,20 @@ func (m *AuthRepository) RevokeSession(userID, id uuid.UUID) error {
 func (mr *AuthRepositoryMockRecorder) RevokeSession(userID, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*AuthRepository)(nil).RevokeSession), userID, id)
+}
+
+// SavePendingTwoFactor mocks base method.
+func (m *AuthRepository) SavePendingTwoFactor(tf models.TwoFactor) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SavePendingTwoFactor", tf)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SavePendingTwoFactor indicates an expected call of SavePendingTwoFactor.
+func (mr *AuthRepositoryMockRecorder) SavePendingTwoFactor(tf any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SavePendingTwoFactor", reflect.TypeOf((*AuthRepository)(nil).SavePendingTwoFactor), tf)
 }
 
 // TouchMCPToken mocks base method.

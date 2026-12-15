@@ -109,7 +109,7 @@ proto-gen:
 swagger: swagger-init swagger-ui swagger-gen
 
 swagger-init:
-	docker run --rm -v `pwd`:/code -v fihub-gomod:/go/pkg/mod -w /code $(GO_IMAGE) \
+	docker run --rm -e GOTOOLCHAIN=auto -v `pwd`:/code -v fihub-gomod:/go/pkg/mod -w /code $(GO_IMAGE) \
 		sh -c "go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) && swag init -d cmd/api,internal -ot yaml"
 
 swagger-ui:
