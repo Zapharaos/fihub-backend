@@ -89,6 +89,7 @@ message TransactionInput {
   optional string external_id = 12;
   optional string notes = 13;
   string account_id = 14; // broker_id is filled from the account by the service
+  bool exclude_from_balance = 15; // historical transaction: not counted in the balances
 }
 
 // Request message for creating a transaction
@@ -281,6 +282,7 @@ message Transaction {
   optional string remittance_info = 34;
   string type_source = 35;  // auto | manual
   optional string paired_transaction_id = 36;
+  bool exclude_from_balance = 37;
 }
 
 // Request message for the monthly cash flow of the bank accounts (currency empty: the most used one)

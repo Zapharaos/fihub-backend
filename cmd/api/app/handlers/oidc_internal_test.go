@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
@@ -44,6 +46,31 @@ func TestMapRoles(t *testing.T) {
 func TestOIDCUIRedirect(t *testing.T) {
 	viper.Set("OIDC_UI_REDIRECT_URL", "https://fihub.example/dashboard")
 	t.Cleanup(func() { viper.Set("OIDC_UI_REDIRECT_URL", "") })
-	assert.Equal(t, "https://fihub.example/dashboard", oidcUIRedirect(""))
-	assert.Equal(t, "https://fihub.example/auth?sso_error=signup-disabled", oidcUIRedirect("signup-disabled"))
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/auth/oidc/callback", nil)
+	assert.Equal(t, "https://fihub.example/dashboard", oidcUIRedirect(r, ""))
+	assert.Equal(t, "https://fihub.example/auth?sso_error=signup-disabled", oidcUIRedirect(r, "signup-disabled"))
+}
+
+func TestOIDCMultipleURLs(t *testing.T) {
+	callbacks := "http://localhost:8080/api/v1/auth/oidc/callback, https://fihub.local.example/api/v1/auth/oidc/callback"
+	assert.Equal(t, "https://fihub.local.example/api/v1/auth/oidc/callback", pickURL(callbacks, "fihub.local.example"))
+	assert.Equal(t, "http://localhost:8080/api/v1/auth/oidc/callback", pickURL(callbacks, "unknown.example"))
+	assert.Equal(t, "", pickURL("", "x"))
+
+	viper.Set("CORS_ALLOWED_ORIGIN", "http://localhost:4200,https://fihub.local.example")
+	t.Cleanup(func() { viper.Set("CORS_ALLOWED_ORIGIN", "") })
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/auth/oidc/callback", nil)
+	r.Host = "internal:8080"
+	r.Header.Set("X-Forwarded-Host", "fihub.local.example")
+	// no UI configured: the CORS origin of the same host
+	assert.Equal(t, "https://fihub.local.example/dashboard", oidcUIRedirect(r, ""))
+
+	r.Header.Del("X-Forwarded-Host")
+	r.Host = "localhost:8080"
+	assert.Equal(t, "http://localhost:4200/dashboard", oidcUIRedirect(r, ""))
+
+	viper.Set("OIDC_UI_REDIRECT_URL", "http://localhost:4200/dashboard,https://other.example/dashboard")
+	t.Cleanup(func() { viper.Set("OIDC_UI_REDIRECT_URL", "") })
+	r.Host = "other.example"
+	assert.Equal(t, "https://other.example/dashboard", oidcUIRedirect(r, ""))
 }

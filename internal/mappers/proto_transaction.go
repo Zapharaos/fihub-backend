@@ -91,19 +91,20 @@ func timeFromProto(ts *timestamppb.Timestamp) time.Time {
 // TransactionInputToProto converts a models.TransactionInput to a transactionpb.TransactionInput
 func TransactionInputToProto(t models.TransactionInput) *transactionpb.TransactionInput {
 	input := &transactionpb.TransactionInput{
-		AccountId:       t.AccountID.String(),
-		BrokerId:        t.BrokerID.String(),
-		AssetId:         t.AssetID.String(),
-		Date:            timestamppb.New(t.Date),
-		TransactionType: TransactionTypeToProto(t.Type),
-		Quantity:        t.Quantity.String(),
-		Price:           t.Price.String(),
-		Currency:        t.Currency,
-		Fee:             t.Fee.String(),
-		FeeCurrency:     t.FeeCurrency,
-		Source:          string(t.Source),
-		ExternalId:      t.ExternalID,
-		Notes:           t.Notes,
+		AccountId:          t.AccountID.String(),
+		BrokerId:           t.BrokerID.String(),
+		AssetId:            t.AssetID.String(),
+		Date:               timestamppb.New(t.Date),
+		TransactionType:    TransactionTypeToProto(t.Type),
+		Quantity:           t.Quantity.String(),
+		Price:              t.Price.String(),
+		Currency:           t.Currency,
+		Fee:                t.Fee.String(),
+		FeeCurrency:        t.FeeCurrency,
+		Source:             string(t.Source),
+		ExternalId:         t.ExternalID,
+		Notes:              t.Notes,
+		ExcludeFromBalance: t.ExcludeFromBalance,
 	}
 	if t.PriceUnit.Valid {
 		input.PriceUnit = t.PriceUnit.Decimal.String()
@@ -128,8 +129,11 @@ func TransactionInputFromProto(in *transactionpb.TransactionInput) (models.Trans
 	}
 	// broker_id is optional: the service fills it from the account
 	t.BrokerID = parseUUIDOrNil(in.GetBrokerId())
-	if t.AssetID, err = uuid.Parse(in.GetAssetId()); err != nil {
-		return t, models.ErrAssetInvalid
+	// asset_id is optional: empty means the cash of the currency
+	if in.GetAssetId() != "" {
+		if t.AssetID, err = uuid.Parse(in.GetAssetId()); err != nil {
+			return t, models.ErrAssetInvalid
+		}
 	}
 	if in.GetDate() != nil {
 		t.Date = in.GetDate().AsTime().UTC()
@@ -156,6 +160,7 @@ func TransactionInputFromProto(in *transactionpb.TransactionInput) (models.Trans
 	t.Source = models.TransactionSource(in.GetSource())
 	t.ExternalID = in.ExternalId
 	t.Notes = in.Notes
+	t.ExcludeFromBalance = in.GetExcludeFromBalance()
 	return t, nil
 }
 
@@ -206,6 +211,7 @@ func TransactionToProto(t models.Transaction) *transactionpb.Transaction {
 		RemittanceInfo:       t.RemittanceInfo,
 		TypeSource:           t.TypeSource,
 		PairedTransactionId:  uuidPtrToString(t.PairedTransactionID),
+		ExcludeFromBalance:   t.ExcludeFromBalance,
 	}
 }
 
@@ -265,6 +271,7 @@ func TransactionFromProto(t *transactionpb.Transaction) models.Transaction {
 		RemittanceInfo:       t.RemittanceInfo,
 		TypeSource:           t.GetTypeSource(),
 		PairedTransactionID:  uuidPtrFromString(t.PairedTransactionId),
+		ExcludeFromBalance:   t.GetExcludeFromBalance(),
 	}
 	if a := t.GetAccount(); a != nil {
 		result.Account = models.AccountSummary{ID: parseUUIDOrNil(a.GetId()), Name: a.GetName(), Type: models.AccountType(a.GetType())}

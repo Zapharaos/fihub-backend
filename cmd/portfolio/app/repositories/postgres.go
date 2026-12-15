@@ -117,7 +117,7 @@ func (r *Postgres) load(ctx context.Context, userID uuid.UUID, withTxs bool) (In
 	if withTxs {
 		if err := r.conn.SelectContext(ctx, &txs, `SELECT id, account_id, asset_id, date, transaction_type, quantity,
 				price, price_unit, currency, fee, fee_currency
-			FROM transactions WHERE user_id = $1 ORDER BY date, id`, userID); err != nil {
+			FROM transactions WHERE user_id = $1 AND NOT exclude_from_balance ORDER BY date, id`, userID); err != nil {
 			return Inputs{}, err
 		}
 	}

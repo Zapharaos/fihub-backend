@@ -116,7 +116,7 @@ func TestTransactionInputIsValid(t *testing.T) {
 		{"valid", func(i *TransactionInput) {}, nil},
 		{"valid zero quantity", func(i *TransactionInput) { i.Type = INTEREST; i.Quantity = decimal.Zero }, nil},
 		{"account", func(i *TransactionInput) { i.AccountID = uuid.Nil }, ErrAccountRequired},
-		{"asset", func(i *TransactionInput) { i.AssetID = uuid.Nil }, ErrAssetInvalid},
+		{"no asset (cash of the currency)", func(i *TransactionInput) { i.AssetID = uuid.Nil }, nil},
 		{"date zero", func(i *TransactionInput) { i.Date = time.Time{} }, errDateInvalid},
 		{"date future", func(i *TransactionInput) { i.Date = time.Now().Add(DateFutureTolerance + time.Hour) }, errDateInvalid},
 		{"time ahead of UTC (local wall clock)", func(i *TransactionInput) { i.Date = time.Now().Add(2 * time.Hour) }, nil},

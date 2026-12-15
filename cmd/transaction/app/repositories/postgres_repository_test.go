@@ -27,7 +27,7 @@ func TestPostgresRepository_Create(t *testing.T) {
 
 		{
 			name:        "Fail transaction creation",
-			transaction: models.TransactionInput{},
+			transaction: models.TransactionInput{AssetID: uuid.New()},
 			mockSetup: func() {
 				sqlxMock.Mock.ExpectQuery("INSERT INTO transactions").WillReturnError(errors.New("error"))
 			},
@@ -35,7 +35,7 @@ func TestPostgresRepository_Create(t *testing.T) {
 		},
 		{
 			name:        "Create transaction",
-			transaction: models.TransactionInput{},
+			transaction: models.TransactionInput{AssetID: uuid.New()},
 			mockSetup: func() {
 				rows := sqlxmock.NewRows([]string{"id"}).AddRow(uuid.New())
 				sqlxMock.Mock.ExpectQuery("INSERT INTO transactions").WillReturnRows(rows)
@@ -140,7 +140,7 @@ func TestPostgresRepository_Update(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.mockSetup()
-			err := repositories.R().Update(models.TransactionInput{})
+			err := repositories.R().Update(models.TransactionInput{AssetID: uuid.New()})
 			if (err != nil) != tt.expectErr {
 				t.Errorf("Update() error = %v, expectErr %v", err, tt.expectErr)
 			}
