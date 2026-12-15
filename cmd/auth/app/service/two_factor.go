@@ -199,7 +199,8 @@ func twoFactorFailuresKey(userID string) string {
 
 // startTwoFactorChallenge stores a short-lived challenge proving the password step succeeded.
 // Only the hash of the challenge token is used as key: a Redis dump does not reveal usable tokens.
-func startTwoFactorChallenge(ctx context.Context, userID uuid.UUID) (string, error) {
+// The email is kept with it: the second step has no session yet to look the user up with.
+func startTwoFactorChallenge(ctx context.Context, userID uuid.UUID, email string) (string, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", status.Error(codes.Internal, "failed to create the challenge")
@@ -208,7 +209,7 @@ func startTwoFactorChallenge(ctx context.Context, userID uuid.UUID) (string, err
 	key := twoFactorChallengeKey(token)
 
 	pipe := database.DB().Redis().Client.TxPipeline()
-	pipe.HSet(ctx, key, "user_id", userID.String(), "attempts", 0)
+	pipe.HSet(ctx, key, "user_id", userID.String(), "email", email, "attempts", 0)
 	pipe.Expire(ctx, key, TwoFactorChallengeLifetime)
 	if _, err := pipe.Exec(ctx); err != nil {
 		zap.L().Error("failed to store the two-factor challenge", zap.Error(err))
@@ -225,24 +226,21 @@ func (s *AuthService) VerifyTwoFactorLogin(ctx context.Context, req *authpb.Veri
 	client := database.DB().Redis().Client
 	key := twoFactorChallengeKey(req.GetChallengeToken())
 
-	rawUserID, err := client.HGet(ctx, key, "user_id").Result()
+	challenge, err := client.HGetAll(ctx, key).Result()
+	if err == nil && challenge["user_id"] == "" {
+		err = redis.Nil
+	}
 	if errors.Is(err, redis.Nil) {
 		return nil, status.Error(codes.Unauthenticated, ErrTwoFactorChallengeExpired.Error())
 	}
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to read the challenge")
 	}
+	rawUserID, email := challenge["user_id"], challenge["email"]
 	userID, err := parseUserID(rawUserID)
 	if err != nil {
 		return nil, err
 	}
-
-	user, err := s.userClient.GetUser(grpcutil.PropagateContextMetadata(ctx), &userpb.GetUserRequest{Id: rawUserID})
-	if err != nil {
-		zap.L().Error("userClient.GetUser", zap.Error(err))
-		return nil, err
-	}
-	email := user.GetUser().GetEmail()
 
 	// Per user brute force protection, across challenges (the per IP rate limit of the API applies too)
 	failuresKey := twoFactorFailuresKey(rawUserID)

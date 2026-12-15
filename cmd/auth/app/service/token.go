@@ -37,7 +37,7 @@ func (s *AuthService) GenerateToken(ctx context.Context, req *authpb.GenerateTok
 		return nil, err
 	}
 	if enabled {
-		challenge, err := startTwoFactorChallenge(ctx, user.ID)
+		challenge, err := startTwoFactorChallenge(ctx, user.ID, user.Email)
 		if err != nil {
 			return nil, err
 		}

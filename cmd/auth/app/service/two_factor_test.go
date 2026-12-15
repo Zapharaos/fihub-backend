@@ -106,9 +106,8 @@ func TestVerifyTwoFactorLogin(t *testing.T) {
 
 	t.Run("valid code opens a session and burns the challenge", func(t *testing.T) {
 		f := newTwoFactorFixture(t, true)
-		challenge, err := startTwoFactorChallenge(ctx, f.userID)
+		challenge, err := startTwoFactorChallenge(ctx, f.userID, "e")
 		require.NoError(t, err)
-		f.userClient.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(&userpb.GetUserResponse{User: &userpb.User{Id: f.userID.String(), Email: "e"}}, nil)
 		f.repository.EXPECT().GetTwoFactor(f.userID).Return(f.stored, true, nil)
 		f.repository.EXPECT().ConsumeTwoFactorStep(f.userID, gomock.Any()).Return(true, nil)
 		f.repository.EXPECT().DeviceKnown(gomock.Any(), gomock.Any()).Return(false, false, nil)
@@ -123,9 +122,8 @@ func TestVerifyTwoFactorLogin(t *testing.T) {
 
 	t.Run("wrong codes burn the challenge after the attempt limit", func(t *testing.T) {
 		f := newTwoFactorFixture(t, true)
-		challenge, err := startTwoFactorChallenge(ctx, f.userID)
+		challenge, err := startTwoFactorChallenge(ctx, f.userID, "e")
 		require.NoError(t, err)
-		f.userClient.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(&userpb.GetUserResponse{User: &userpb.User{Email: "e"}}, nil).AnyTimes()
 		f.repository.EXPECT().GetTwoFactor(f.userID).Return(f.stored, true, nil).AnyTimes()
 
 		for i := 0; i < twoFactorChallengeAttempts; i++ {
@@ -139,9 +137,8 @@ func TestVerifyTwoFactorLogin(t *testing.T) {
 
 	t.Run("recovery code", func(t *testing.T) {
 		f := newTwoFactorFixture(t, true)
-		challenge, err := startTwoFactorChallenge(ctx, f.userID)
+		challenge, err := startTwoFactorChallenge(ctx, f.userID, "e")
 		require.NoError(t, err)
-		f.userClient.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(&userpb.GetUserResponse{User: &userpb.User{Email: "e"}}, nil)
 		f.repository.EXPECT().GetTwoFactor(f.userID).Return(f.stored, true, nil)
 		f.repository.EXPECT().ConsumeRecoveryCode(f.userID, f.service.hashRecoveryCode("abcde-fghjk")).Return(true, nil)
 		f.repository.EXPECT().DeviceKnown(gomock.Any(), gomock.Any()).Return(true, true, nil)
