@@ -106,7 +106,7 @@ func AuthConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	config := models.AuthConfig{SignupEnabled: settings.GetEnabled(), SignupLocked: settings.GetLocked()}
 	if sso, err := oidcSettings(r.Context()); err == nil && sso != nil {
-		config.OIDCEnabled, config.OIDCProviderName = true, sso.GetProviderName()
+		config.OIDCEnabled, config.OIDCProviderName, config.OIDCIconURL = true, sso.GetProviderName(), sso.GetIconUrl()
 	}
 	render.JSON(w, r, config)
 }
@@ -435,6 +435,7 @@ func oidcSettingsToModel(s *authpb.OIDCSettings) models.OIDCSettings {
 		ClientSecretSet: s.GetClientSecretSet(), RedirectURL: s.GetRedirectUrl(), AdditionalScopes: s.GetAdditionalScopes(),
 		RoleClaim: s.GetRoleClaim(), AllowedRoles: s.GetAllowedRoles(), AdminRoles: s.GetAdminRoles(),
 		RoleMapping: s.GetRoleMapping(), SkipEmailVerified: s.GetSkipEmailVerified(), SkipIssuerCheck: s.GetSkipIssuerCheck(),
+		IconURL: s.GetIconUrl(),
 	}
 }
 
@@ -485,7 +486,7 @@ func SetOIDCSettings(w http.ResponseWriter, r *http.Request) {
 		Enabled: in.Enabled, ProviderName: in.ProviderName, IssuerUrl: in.IssuerURL, ClientId: in.ClientID,
 		ClientSecret: in.ClientSecret, RedirectUrl: in.RedirectURL, AdditionalScopes: in.AdditionalScopes,
 		RoleClaim: in.RoleClaim, AllowedRoles: in.AllowedRoles, AdminRoles: in.AdminRoles, RoleMapping: in.RoleMapping,
-		SkipEmailVerified: in.SkipEmailVerified, SkipIssuerCheck: in.SkipIssuerCheck,
+		SkipEmailVerified: in.SkipEmailVerified, SkipIssuerCheck: in.SkipIssuerCheck, IconUrl: in.IconURL,
 	})
 	if err != nil {
 		if status.Code(err) == codes.InvalidArgument {

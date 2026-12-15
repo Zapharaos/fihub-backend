@@ -89,6 +89,7 @@ type AuthConfig struct {
 	SignupLocked     bool   `json:"signup_locked"` // disabled by the configuration: the admin setting has no effect
 	OIDCEnabled      bool   `json:"oidc_enabled"`
 	OIDCProviderName string `json:"oidc_provider_name"`
+	OIDCIconURL      string `json:"oidc_icon_url"`
 }
 
 // SignupSettingsInput is the admin signup setting
@@ -113,4 +114,5 @@ type OIDCSettings struct {
 	RoleMapping       []string `json:"role_mapping"`
 	SkipEmailVerified bool     `json:"skip_email_verified"`
 	SkipIssuerCheck   bool     `json:"skip_issuer_check"`
+	IconURL           string   `json:"icon_url"`
 }

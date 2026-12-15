@@ -97,4 +97,8 @@ func TestOIDCSettings_Validation(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	_, err = s.SetOIDCSettings(context.Background(), &authpb.OIDCSettings{RoleMapping: []string{"no-colon"}})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = s.SetOIDCSettings(context.Background(), &authpb.OIDCSettings{IconUrl: "javascript:alert(1)"})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = s.SetOIDCSettings(context.Background(), &authpb.OIDCSettings{IconUrl: "https://auth.example/logo.svg"})
+	assert.NoError(t, err)
 }

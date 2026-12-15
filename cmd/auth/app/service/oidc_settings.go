@@ -34,6 +34,7 @@ func oidcSettingsFromEnv() *authpb.OIDCSettings {
 	return &authpb.OIDCSettings{
 		Enabled:           viper.GetString("OIDC_ISSUER_URL") != "" && viper.GetString("OIDC_CLIENT_ID") != "",
 		ProviderName:      viper.GetString("OIDC_PROVIDER_NAME"),
+		IconUrl:           viper.GetString("OIDC_ICON_URL"),
 		IssuerUrl:         viper.GetString("OIDC_ISSUER_URL"),
 		ClientId:          viper.GetString("OIDC_CLIENT_ID"),
 		ClientSecret:      viper.GetString("OIDC_CLIENT_SECRET"),
@@ -104,6 +105,11 @@ func (s *AuthService) SetOIDCSettings(ctx context.Context, req *authpb.OIDCSetti
 	settings.IssuerUrl = strings.TrimRight(strings.TrimSpace(settings.GetIssuerUrl()), "/")
 	settings.ClientId = strings.TrimSpace(settings.GetClientId())
 	settings.RedirectUrl = strings.TrimSpace(settings.GetRedirectUrl())
+	settings.IconUrl = strings.TrimSpace(settings.GetIconUrl())
+	if icon := strings.ToLower(settings.GetIconUrl()); icon != "" && !strings.HasPrefix(icon, "https://") &&
+		!strings.HasPrefix(icon, "http://") && !strings.HasPrefix(icon, "data:image/") {
+		return nil, status.Error(codes.InvalidArgument, "oidc-icon-url-invalid")
+	}
 	settings.AdditionalScopes = cleanList(settings.GetAdditionalScopes())
 	settings.AllowedRoles = cleanList(settings.GetAllowedRoles())
 	settings.AdminRoles = cleanList(settings.GetAdminRoles())

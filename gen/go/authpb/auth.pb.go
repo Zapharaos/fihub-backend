@@ -2874,6 +2874,7 @@ type OIDCSettings struct {
 	RoleMapping       []string               `protobuf:"bytes,12,rep,name=role_mapping,json=roleMapping,proto3" json:"role_mapping,omitempty"`                      // "provider role:fihub role" lines, synced at every login
 	SkipEmailVerified bool                   `protobuf:"varint,13,opt,name=skip_email_verified,json=skipEmailVerified,proto3" json:"skip_email_verified,omitempty"` // insecure: trust unverified emails
 	SkipIssuerCheck   bool                   `protobuf:"varint,14,opt,name=skip_issuer_check,json=skipIssuerCheck,proto3" json:"skip_issuer_check,omitempty"`       // insecure: accept a different issuer name than the discovery URL
+	IconUrl           string                 `protobuf:"bytes,15,opt,name=icon_url,json=iconUrl,proto3" json:"icon_url,omitempty"`                                  // image shown on the login button (http, https or data:image URL)
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -3004,6 +3005,13 @@ func (x *OIDCSettings) GetSkipIssuerCheck() bool {
 		return x.SkipIssuerCheck
 	}
 	return false
+}
+
+func (x *OIDCSettings) GetIconUrl() string {
+	if x != nil {
+		return x.IconUrl
+	}
+	return ""
 }
 
 var File_auth_proto protoreflect.FileDescriptor
@@ -3218,7 +3226,7 @@ const file_auth_proto_rawDesc = "" +
 	"\x0eSignupSettings\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x16\n" +
 	"\x06locked\x18\x02 \x01(\bR\x06locked\"\x18\n" +
-	"\x16GetOIDCSettingsRequest\"\x8e\x04\n" +
+	"\x16GetOIDCSettingsRequest\"\xa9\x04\n" +
 	"\fOIDCSettings\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12#\n" +
 	"\rprovider_name\x18\x02 \x01(\tR\fproviderName\x12\x1d\n" +
@@ -3237,7 +3245,8 @@ const file_auth_proto_rawDesc = "" +
 	"adminRoles\x12!\n" +
 	"\frole_mapping\x18\f \x03(\tR\vroleMapping\x12.\n" +
 	"\x13skip_email_verified\x18\r \x01(\bR\x11skipEmailVerified\x12*\n" +
-	"\x11skip_issuer_check\x18\x0e \x01(\bR\x0fskipIssuerCheck*i\n" +
+	"\x11skip_issuer_check\x18\x0e \x01(\bR\x0fskipIssuerCheck\x12\x19\n" +
+	"\bicon_url\x18\x0f \x01(\tR\aiconUrl*i\n" +
 	"\n" +
 	"OtpPurpose\x12\x0f\n" +
 	"\vUNSPECIFIED\x10\x00\x12\x12\n" +
