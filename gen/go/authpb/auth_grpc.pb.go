@@ -19,26 +19,29 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_GenerateToken_FullMethodName           = "/auth.AuthService/GenerateToken"
-	AuthService_ValidateToken_FullMethodName           = "/auth.AuthService/ValidateToken"
-	AuthService_ExtractUserIDFromToken_FullMethodName  = "/auth.AuthService/ExtractUserIDFromToken"
-	AuthService_GenerateOTP_FullMethodName             = "/auth.AuthService/GenerateOTP"
-	AuthService_ValidateOTP_FullMethodName             = "/auth.AuthService/ValidateOTP"
-	AuthService_ResetForgottenPassword_FullMethodName  = "/auth.AuthService/ResetForgottenPassword"
-	AuthService_UpdatePassword_FullMethodName          = "/auth.AuthService/UpdatePassword"
-	AuthService_CreateUser_FullMethodName              = "/auth.AuthService/CreateUser"
-	AuthService_ListSessions_FullMethodName            = "/auth.AuthService/ListSessions"
-	AuthService_RevokeSession_FullMethodName           = "/auth.AuthService/RevokeSession"
-	AuthService_RevokeOtherSessions_FullMethodName     = "/auth.AuthService/RevokeOtherSessions"
-	AuthService_ListMCPTokens_FullMethodName           = "/auth.AuthService/ListMCPTokens"
-	AuthService_CreateMCPToken_FullMethodName          = "/auth.AuthService/CreateMCPToken"
-	AuthService_RevokeMCPToken_FullMethodName          = "/auth.AuthService/RevokeMCPToken"
-	AuthService_VerifyTwoFactorLogin_FullMethodName    = "/auth.AuthService/VerifyTwoFactorLogin"
-	AuthService_GetTwoFactorStatus_FullMethodName      = "/auth.AuthService/GetTwoFactorStatus"
-	AuthService_BeginTwoFactorSetup_FullMethodName     = "/auth.AuthService/BeginTwoFactorSetup"
-	AuthService_ConfirmTwoFactorSetup_FullMethodName   = "/auth.AuthService/ConfirmTwoFactorSetup"
-	AuthService_DisableTwoFactor_FullMethodName        = "/auth.AuthService/DisableTwoFactor"
-	AuthService_RegenerateRecoveryCodes_FullMethodName = "/auth.AuthService/RegenerateRecoveryCodes"
+	AuthService_GenerateToken_FullMethodName                = "/auth.AuthService/GenerateToken"
+	AuthService_ValidateToken_FullMethodName                = "/auth.AuthService/ValidateToken"
+	AuthService_ExtractUserIDFromToken_FullMethodName       = "/auth.AuthService/ExtractUserIDFromToken"
+	AuthService_GenerateOTP_FullMethodName                  = "/auth.AuthService/GenerateOTP"
+	AuthService_ValidateOTP_FullMethodName                  = "/auth.AuthService/ValidateOTP"
+	AuthService_ResetForgottenPassword_FullMethodName       = "/auth.AuthService/ResetForgottenPassword"
+	AuthService_UpdatePassword_FullMethodName               = "/auth.AuthService/UpdatePassword"
+	AuthService_CreateUser_FullMethodName                   = "/auth.AuthService/CreateUser"
+	AuthService_ListSessions_FullMethodName                 = "/auth.AuthService/ListSessions"
+	AuthService_RevokeSession_FullMethodName                = "/auth.AuthService/RevokeSession"
+	AuthService_RevokeOtherSessions_FullMethodName          = "/auth.AuthService/RevokeOtherSessions"
+	AuthService_ListMCPTokens_FullMethodName                = "/auth.AuthService/ListMCPTokens"
+	AuthService_CreateMCPToken_FullMethodName               = "/auth.AuthService/CreateMCPToken"
+	AuthService_RevokeMCPToken_FullMethodName               = "/auth.AuthService/RevokeMCPToken"
+	AuthService_VerifyTwoFactorLogin_FullMethodName         = "/auth.AuthService/VerifyTwoFactorLogin"
+	AuthService_GetTwoFactorStatus_FullMethodName           = "/auth.AuthService/GetTwoFactorStatus"
+	AuthService_BeginTwoFactorSetup_FullMethodName          = "/auth.AuthService/BeginTwoFactorSetup"
+	AuthService_ConfirmTwoFactorSetup_FullMethodName        = "/auth.AuthService/ConfirmTwoFactorSetup"
+	AuthService_DisableTwoFactor_FullMethodName             = "/auth.AuthService/DisableTwoFactor"
+	AuthService_RegenerateRecoveryCodes_FullMethodName      = "/auth.AuthService/RegenerateRecoveryCodes"
+	AuthService_VerifyPasswordResetTwoFactor_FullMethodName = "/auth.AuthService/VerifyPasswordResetTwoFactor"
+	AuthService_RequestEmailChange_FullMethodName           = "/auth.AuthService/RequestEmailChange"
+	AuthService_ConfirmEmailChange_FullMethodName           = "/auth.AuthService/ConfirmEmailChange"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -66,6 +69,11 @@ type AuthServiceClient interface {
 	ConfirmTwoFactorSetup(ctx context.Context, in *ConfirmTwoFactorSetupRequest, opts ...grpc.CallOption) (*RecoveryCodesResponse, error)
 	DisableTwoFactor(ctx context.Context, in *DisableTwoFactorRequest, opts ...grpc.CallOption) (*DisableTwoFactorResponse, error)
 	RegenerateRecoveryCodes(ctx context.Context, in *RegenerateRecoveryCodesRequest, opts ...grpc.CallOption) (*RecoveryCodesResponse, error)
+	// Forgotten password of a user having two-factor authentication enabled: second step after the email code
+	VerifyPasswordResetTwoFactor(ctx context.Context, in *VerifyPasswordResetTwoFactorRequest, opts ...grpc.CallOption) (*ValidateOTPResponse, error)
+	// Email change: identity checked first (EMAIL_CHANGE OTP), then a code sent to the new address
+	RequestEmailChange(ctx context.Context, in *RequestEmailChangeRequest, opts ...grpc.CallOption) (*RequestEmailChangeResponse, error)
+	ConfirmEmailChange(ctx context.Context, in *ConfirmEmailChangeRequest, opts ...grpc.CallOption) (*ConfirmEmailChangeResponse, error)
 }
 
 type authServiceClient struct {
@@ -276,6 +284,36 @@ func (c *authServiceClient) RegenerateRecoveryCodes(ctx context.Context, in *Reg
 	return out, nil
 }
 
+func (c *authServiceClient) VerifyPasswordResetTwoFactor(ctx context.Context, in *VerifyPasswordResetTwoFactorRequest, opts ...grpc.CallOption) (*ValidateOTPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateOTPResponse)
+	err := c.cc.Invoke(ctx, AuthService_VerifyPasswordResetTwoFactor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) RequestEmailChange(ctx context.Context, in *RequestEmailChangeRequest, opts ...grpc.CallOption) (*RequestEmailChangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestEmailChangeResponse)
+	err := c.cc.Invoke(ctx, AuthService_RequestEmailChange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) ConfirmEmailChange(ctx context.Context, in *ConfirmEmailChangeRequest, opts ...grpc.CallOption) (*ConfirmEmailChangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmEmailChangeResponse)
+	err := c.cc.Invoke(ctx, AuthService_ConfirmEmailChange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -301,6 +339,11 @@ type AuthServiceServer interface {
 	ConfirmTwoFactorSetup(context.Context, *ConfirmTwoFactorSetupRequest) (*RecoveryCodesResponse, error)
 	DisableTwoFactor(context.Context, *DisableTwoFactorRequest) (*DisableTwoFactorResponse, error)
 	RegenerateRecoveryCodes(context.Context, *RegenerateRecoveryCodesRequest) (*RecoveryCodesResponse, error)
+	// Forgotten password of a user having two-factor authentication enabled: second step after the email code
+	VerifyPasswordResetTwoFactor(context.Context, *VerifyPasswordResetTwoFactorRequest) (*ValidateOTPResponse, error)
+	// Email change: identity checked first (EMAIL_CHANGE OTP), then a code sent to the new address
+	RequestEmailChange(context.Context, *RequestEmailChangeRequest) (*RequestEmailChangeResponse, error)
+	ConfirmEmailChange(context.Context, *ConfirmEmailChangeRequest) (*ConfirmEmailChangeResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -370,6 +413,15 @@ func (UnimplementedAuthServiceServer) DisableTwoFactor(context.Context, *Disable
 }
 func (UnimplementedAuthServiceServer) RegenerateRecoveryCodes(context.Context, *RegenerateRecoveryCodesRequest) (*RecoveryCodesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RegenerateRecoveryCodes not implemented")
+}
+func (UnimplementedAuthServiceServer) VerifyPasswordResetTwoFactor(context.Context, *VerifyPasswordResetTwoFactorRequest) (*ValidateOTPResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method VerifyPasswordResetTwoFactor not implemented")
+}
+func (UnimplementedAuthServiceServer) RequestEmailChange(context.Context, *RequestEmailChangeRequest) (*RequestEmailChangeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RequestEmailChange not implemented")
+}
+func (UnimplementedAuthServiceServer) ConfirmEmailChange(context.Context, *ConfirmEmailChangeRequest) (*ConfirmEmailChangeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ConfirmEmailChange not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -752,6 +804,60 @@ func _AuthService_RegenerateRecoveryCodes_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_VerifyPasswordResetTwoFactor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyPasswordResetTwoFactorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).VerifyPasswordResetTwoFactor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_VerifyPasswordResetTwoFactor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).VerifyPasswordResetTwoFactor(ctx, req.(*VerifyPasswordResetTwoFactorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_RequestEmailChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestEmailChangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).RequestEmailChange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_RequestEmailChange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).RequestEmailChange(ctx, req.(*RequestEmailChangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_ConfirmEmailChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmEmailChangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ConfirmEmailChange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ConfirmEmailChange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ConfirmEmailChange(ctx, req.(*ConfirmEmailChangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -838,6 +944,18 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RegenerateRecoveryCodes",
 			Handler:    _AuthService_RegenerateRecoveryCodes_Handler,
+		},
+		{
+			MethodName: "VerifyPasswordResetTwoFactor",
+			Handler:    _AuthService_VerifyPasswordResetTwoFactor_Handler,
+		},
+		{
+			MethodName: "RequestEmailChange",
+			Handler:    _AuthService_RequestEmailChange_Handler,
+		},
+		{
+			MethodName: "ConfirmEmailChange",
+			Handler:    _AuthService_ConfirmEmailChange_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

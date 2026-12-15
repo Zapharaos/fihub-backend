@@ -18,6 +18,7 @@ const (
 	NotificationTwoFactorEnabled      = "two_factor_enabled"
 	NotificationTwoFactorDisabled     = "two_factor_disabled"
 	NotificationTwoFactorRecoveryUsed = "two_factor_recovery_used" // a recovery code was used to log in
+	NotificationEmailChanged          = "email_changed"            // data: old_email, new_email
 	NotificationSyncCompleted         = "sync_completed"           // data: account_name, imported
 	NotificationSyncFailed            = "sync_failed"              // data: account_name, error_code
 	// Alerts (evaluated by the portfolio service, at most one per kind, target and day; data always carries "date")

@@ -29,6 +29,7 @@ const (
 	OtpPurpose_PASSWORD_RESET  OtpPurpose = 1
 	OtpPurpose_PASSWORD_CHANGE OtpPurpose = 2
 	OtpPurpose_USER_SIGNUP     OtpPurpose = 3
+	OtpPurpose_EMAIL_CHANGE    OtpPurpose = 4 // identity check of an authenticated user before changing the email
 )
 
 // Enum value maps for OtpPurpose.
@@ -38,12 +39,14 @@ var (
 		1: "PASSWORD_RESET",
 		2: "PASSWORD_CHANGE",
 		3: "USER_SIGNUP",
+		4: "EMAIL_CHANGE",
 	}
 	OtpPurpose_value = map[string]int32{
 		"UNSPECIFIED":     0,
 		"PASSWORD_RESET":  1,
 		"PASSWORD_CHANGE": 2,
 		"USER_SIGNUP":     3,
+		"EMAIL_CHANGE":    4,
 	}
 )
 
@@ -583,11 +586,13 @@ func (x *ValidateOTPRequest) GetPurpose() OtpPurpose {
 }
 
 type ValidateOTPResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	RequestId string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// Forgotten password with two-factor authentication enabled: request_id only allows VerifyPasswordResetTwoFactor
+	TwoFactorRequired bool `protobuf:"varint,3,opt,name=two_factor_required,json=twoFactorRequired,proto3" json:"two_factor_required,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ValidateOTPResponse) Reset() {
@@ -632,6 +637,13 @@ func (x *ValidateOTPResponse) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *ValidateOTPResponse) GetTwoFactorRequired() bool {
+	if x != nil {
+		return x.TwoFactorRequired
+	}
+	return false
 }
 
 type ResetForgottenPasswordRequest struct {
@@ -2282,6 +2294,274 @@ func (x *RegenerateRecoveryCodesRequest) GetCode() string {
 	return ""
 }
 
+type VerifyPasswordResetTwoFactorRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // from ValidateOTP (two_factor_required)
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`                            // authenticator code or recovery code
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyPasswordResetTwoFactorRequest) Reset() {
+	*x = VerifyPasswordResetTwoFactorRequest{}
+	mi := &file_auth_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyPasswordResetTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyPasswordResetTwoFactorRequest) ProtoMessage() {}
+
+func (x *VerifyPasswordResetTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyPasswordResetTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*VerifyPasswordResetTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *VerifyPasswordResetTwoFactorRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *VerifyPasswordResetTwoFactorRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *VerifyPasswordResetTwoFactorRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type RequestEmailChangeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // from ValidateOTP (EMAIL_CHANGE)
+	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`                          // new address, receives the confirmation code
+	Language      string                 `protobuf:"bytes,4,opt,name=language,proto3" json:"language,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestEmailChangeRequest) Reset() {
+	*x = RequestEmailChangeRequest{}
+	mi := &file_auth_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestEmailChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestEmailChangeRequest) ProtoMessage() {}
+
+func (x *RequestEmailChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestEmailChangeRequest.ProtoReflect.Descriptor instead.
+func (*RequestEmailChangeRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *RequestEmailChangeRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RequestEmailChangeRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *RequestEmailChangeRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *RequestEmailChangeRequest) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+type RequestEmailChangeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestEmailChangeResponse) Reset() {
+	*x = RequestEmailChangeResponse{}
+	mi := &file_auth_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestEmailChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestEmailChangeResponse) ProtoMessage() {}
+
+func (x *RequestEmailChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestEmailChangeResponse.ProtoReflect.Descriptor instead.
+func (*RequestEmailChangeResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *RequestEmailChangeResponse) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type ConfirmEmailChangeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmEmailChangeRequest) Reset() {
+	*x = ConfirmEmailChangeRequest{}
+	mi := &file_auth_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEmailChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEmailChangeRequest) ProtoMessage() {}
+
+func (x *ConfirmEmailChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEmailChangeRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmEmailChangeRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ConfirmEmailChangeRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ConfirmEmailChangeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type ConfirmEmailChangeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmEmailChangeResponse) Reset() {
+	*x = ConfirmEmailChangeResponse{}
+	mi := &file_auth_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEmailChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEmailChangeResponse) ProtoMessage() {}
+
+func (x *ConfirmEmailChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEmailChangeResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmEmailChangeResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ConfirmEmailChangeResponse) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
 var File_auth_proto protoreflect.FileDescriptor
 
 const file_auth_proto_rawDesc = "" +
@@ -2330,12 +2610,13 @@ const file_auth_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x12\x10\n" +
 	"\x03otp\x18\x02 \x01(\tR\x03otp\x12*\n" +
-	"\apurpose\x18\x03 \x01(\x0e2\x10.auth.OtpPurposeR\apurpose\"o\n" +
+	"\apurpose\x18\x03 \x01(\x0e2\x10.auth.OtpPurposeR\apurpose\"\x9f\x01\n" +
 	"\x13ValidateOTPResponse\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x97\x01\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12.\n" +
+	"\x13two_factor_required\x18\x03 \x01(\bR\x11twoFactorRequired\"\x97\x01\n" +
 	"\x1dResetForgottenPasswordRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -2455,13 +2736,33 @@ const file_auth_proto_rawDesc = "" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"M\n" +
 	"\x1eRegenerateRecoveryCodesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code*W\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\"q\n" +
+	"#VerifyPasswordResetTwoFactorRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\"\x85\x01\n" +
+	"\x19RequestEmailChangeRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1a\n" +
+	"\blanguage\x18\x04 \x01(\tR\blanguage\"W\n" +
+	"\x1aRequestEmailChangeResponse\x129\n" +
+	"\n" +
+	"expires_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"H\n" +
+	"\x19ConfirmEmailChangeRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\"2\n" +
+	"\x1aConfirmEmailChangeResponse\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email*i\n" +
 	"\n" +
 	"OtpPurpose\x12\x0f\n" +
 	"\vUNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePASSWORD_RESET\x10\x01\x12\x13\n" +
 	"\x0fPASSWORD_CHANGE\x10\x02\x12\x0f\n" +
-	"\vUSER_SIGNUP\x10\x032\xea\f\n" +
+	"\vUSER_SIGNUP\x10\x03\x12\x10\n" +
+	"\fEMAIL_CHANGE\x10\x042\x82\x0f\n" +
 	"\vAuthService\x12H\n" +
 	"\rGenerateToken\x12\x1a.auth.GenerateTokenRequest\x1a\x1b.auth.GenerateTokenResponse\x12H\n" +
 	"\rValidateToken\x12\x1a.auth.ValidateTokenRequest\x1a\x1b.auth.ValidateTokenResponse\x12c\n" +
@@ -2483,7 +2784,10 @@ const file_auth_proto_rawDesc = "" +
 	"\x13BeginTwoFactorSetup\x12 .auth.BeginTwoFactorSetupRequest\x1a!.auth.BeginTwoFactorSetupResponse\x12X\n" +
 	"\x15ConfirmTwoFactorSetup\x12\".auth.ConfirmTwoFactorSetupRequest\x1a\x1b.auth.RecoveryCodesResponse\x12Q\n" +
 	"\x10DisableTwoFactor\x12\x1d.auth.DisableTwoFactorRequest\x1a\x1e.auth.DisableTwoFactorResponse\x12\\\n" +
-	"\x17RegenerateRecoveryCodes\x12$.auth.RegenerateRecoveryCodesRequest\x1a\x1b.auth.RecoveryCodesResponseB\n" +
+	"\x17RegenerateRecoveryCodes\x12$.auth.RegenerateRecoveryCodesRequest\x1a\x1b.auth.RecoveryCodesResponse\x12d\n" +
+	"\x1cVerifyPasswordResetTwoFactor\x12).auth.VerifyPasswordResetTwoFactorRequest\x1a\x19.auth.ValidateOTPResponse\x12W\n" +
+	"\x12RequestEmailChange\x12\x1f.auth.RequestEmailChangeRequest\x1a .auth.RequestEmailChangeResponse\x12W\n" +
+	"\x12ConfirmEmailChange\x12\x1f.auth.ConfirmEmailChangeRequest\x1a .auth.ConfirmEmailChangeResponseB\n" +
 	"Z\b./authpbb\x06proto3"
 
 var (
@@ -2499,112 +2803,124 @@ func file_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_auth_proto_goTypes = []any{
-	(OtpPurpose)(0),                        // 0: auth.OtpPurpose
-	(*GenerateTokenRequest)(nil),           // 1: auth.GenerateTokenRequest
-	(*GenerateTokenResponse)(nil),          // 2: auth.GenerateTokenResponse
-	(*ValidateTokenRequest)(nil),           // 3: auth.ValidateTokenRequest
-	(*ValidateTokenResponse)(nil),          // 4: auth.ValidateTokenResponse
-	(*ExtractUserIDFromTokenRequest)(nil),  // 5: auth.ExtractUserIDFromTokenRequest
-	(*ExtractUserIDFromTokenResponse)(nil), // 6: auth.ExtractUserIDFromTokenResponse
-	(*GenerateOTPRequest)(nil),             // 7: auth.GenerateOTPRequest
-	(*GenerateOTPResponse)(nil),            // 8: auth.GenerateOTPResponse
-	(*ValidateOTPRequest)(nil),             // 9: auth.ValidateOTPRequest
-	(*ValidateOTPResponse)(nil),            // 10: auth.ValidateOTPResponse
-	(*ResetForgottenPasswordRequest)(nil),  // 11: auth.ResetForgottenPasswordRequest
-	(*ResetForgottenPasswordResponse)(nil), // 12: auth.ResetForgottenPasswordResponse
-	(*UpdatePasswordRequest)(nil),          // 13: auth.UpdatePasswordRequest
-	(*UpdatePasswordResponse)(nil),         // 14: auth.UpdatePasswordResponse
-	(*CreateUserRequest)(nil),              // 15: auth.CreateUserRequest
-	(*CreateUserResponse)(nil),             // 16: auth.CreateUserResponse
-	(*Session)(nil),                        // 17: auth.Session
-	(*ListSessionsRequest)(nil),            // 18: auth.ListSessionsRequest
-	(*ListSessionsResponse)(nil),           // 19: auth.ListSessionsResponse
-	(*RevokeSessionRequest)(nil),           // 20: auth.RevokeSessionRequest
-	(*RevokeSessionResponse)(nil),          // 21: auth.RevokeSessionResponse
-	(*RevokeOtherSessionsRequest)(nil),     // 22: auth.RevokeOtherSessionsRequest
-	(*RevokeOtherSessionsResponse)(nil),    // 23: auth.RevokeOtherSessionsResponse
-	(*MCPToken)(nil),                       // 24: auth.MCPToken
-	(*ListMCPTokensRequest)(nil),           // 25: auth.ListMCPTokensRequest
-	(*ListMCPTokensResponse)(nil),          // 26: auth.ListMCPTokensResponse
-	(*CreateMCPTokenRequest)(nil),          // 27: auth.CreateMCPTokenRequest
-	(*CreateMCPTokenResponse)(nil),         // 28: auth.CreateMCPTokenResponse
-	(*RevokeMCPTokenRequest)(nil),          // 29: auth.RevokeMCPTokenRequest
-	(*RevokeMCPTokenResponse)(nil),         // 30: auth.RevokeMCPTokenResponse
-	(*VerifyTwoFactorLoginRequest)(nil),    // 31: auth.VerifyTwoFactorLoginRequest
-	(*GetTwoFactorStatusRequest)(nil),      // 32: auth.GetTwoFactorStatusRequest
-	(*GetTwoFactorStatusResponse)(nil),     // 33: auth.GetTwoFactorStatusResponse
-	(*BeginTwoFactorSetupRequest)(nil),     // 34: auth.BeginTwoFactorSetupRequest
-	(*BeginTwoFactorSetupResponse)(nil),    // 35: auth.BeginTwoFactorSetupResponse
-	(*ConfirmTwoFactorSetupRequest)(nil),   // 36: auth.ConfirmTwoFactorSetupRequest
-	(*RecoveryCodesResponse)(nil),          // 37: auth.RecoveryCodesResponse
-	(*DisableTwoFactorRequest)(nil),        // 38: auth.DisableTwoFactorRequest
-	(*DisableTwoFactorResponse)(nil),       // 39: auth.DisableTwoFactorResponse
-	(*RegenerateRecoveryCodesRequest)(nil), // 40: auth.RegenerateRecoveryCodesRequest
-	(*timestamppb.Timestamp)(nil),          // 41: google.protobuf.Timestamp
+	(OtpPurpose)(0),                             // 0: auth.OtpPurpose
+	(*GenerateTokenRequest)(nil),                // 1: auth.GenerateTokenRequest
+	(*GenerateTokenResponse)(nil),               // 2: auth.GenerateTokenResponse
+	(*ValidateTokenRequest)(nil),                // 3: auth.ValidateTokenRequest
+	(*ValidateTokenResponse)(nil),               // 4: auth.ValidateTokenResponse
+	(*ExtractUserIDFromTokenRequest)(nil),       // 5: auth.ExtractUserIDFromTokenRequest
+	(*ExtractUserIDFromTokenResponse)(nil),      // 6: auth.ExtractUserIDFromTokenResponse
+	(*GenerateOTPRequest)(nil),                  // 7: auth.GenerateOTPRequest
+	(*GenerateOTPResponse)(nil),                 // 8: auth.GenerateOTPResponse
+	(*ValidateOTPRequest)(nil),                  // 9: auth.ValidateOTPRequest
+	(*ValidateOTPResponse)(nil),                 // 10: auth.ValidateOTPResponse
+	(*ResetForgottenPasswordRequest)(nil),       // 11: auth.ResetForgottenPasswordRequest
+	(*ResetForgottenPasswordResponse)(nil),      // 12: auth.ResetForgottenPasswordResponse
+	(*UpdatePasswordRequest)(nil),               // 13: auth.UpdatePasswordRequest
+	(*UpdatePasswordResponse)(nil),              // 14: auth.UpdatePasswordResponse
+	(*CreateUserRequest)(nil),                   // 15: auth.CreateUserRequest
+	(*CreateUserResponse)(nil),                  // 16: auth.CreateUserResponse
+	(*Session)(nil),                             // 17: auth.Session
+	(*ListSessionsRequest)(nil),                 // 18: auth.ListSessionsRequest
+	(*ListSessionsResponse)(nil),                // 19: auth.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),                // 20: auth.RevokeSessionRequest
+	(*RevokeSessionResponse)(nil),               // 21: auth.RevokeSessionResponse
+	(*RevokeOtherSessionsRequest)(nil),          // 22: auth.RevokeOtherSessionsRequest
+	(*RevokeOtherSessionsResponse)(nil),         // 23: auth.RevokeOtherSessionsResponse
+	(*MCPToken)(nil),                            // 24: auth.MCPToken
+	(*ListMCPTokensRequest)(nil),                // 25: auth.ListMCPTokensRequest
+	(*ListMCPTokensResponse)(nil),               // 26: auth.ListMCPTokensResponse
+	(*CreateMCPTokenRequest)(nil),               // 27: auth.CreateMCPTokenRequest
+	(*CreateMCPTokenResponse)(nil),              // 28: auth.CreateMCPTokenResponse
+	(*RevokeMCPTokenRequest)(nil),               // 29: auth.RevokeMCPTokenRequest
+	(*RevokeMCPTokenResponse)(nil),              // 30: auth.RevokeMCPTokenResponse
+	(*VerifyTwoFactorLoginRequest)(nil),         // 31: auth.VerifyTwoFactorLoginRequest
+	(*GetTwoFactorStatusRequest)(nil),           // 32: auth.GetTwoFactorStatusRequest
+	(*GetTwoFactorStatusResponse)(nil),          // 33: auth.GetTwoFactorStatusResponse
+	(*BeginTwoFactorSetupRequest)(nil),          // 34: auth.BeginTwoFactorSetupRequest
+	(*BeginTwoFactorSetupResponse)(nil),         // 35: auth.BeginTwoFactorSetupResponse
+	(*ConfirmTwoFactorSetupRequest)(nil),        // 36: auth.ConfirmTwoFactorSetupRequest
+	(*RecoveryCodesResponse)(nil),               // 37: auth.RecoveryCodesResponse
+	(*DisableTwoFactorRequest)(nil),             // 38: auth.DisableTwoFactorRequest
+	(*DisableTwoFactorResponse)(nil),            // 39: auth.DisableTwoFactorResponse
+	(*RegenerateRecoveryCodesRequest)(nil),      // 40: auth.RegenerateRecoveryCodesRequest
+	(*VerifyPasswordResetTwoFactorRequest)(nil), // 41: auth.VerifyPasswordResetTwoFactorRequest
+	(*RequestEmailChangeRequest)(nil),           // 42: auth.RequestEmailChangeRequest
+	(*RequestEmailChangeResponse)(nil),          // 43: auth.RequestEmailChangeResponse
+	(*ConfirmEmailChangeRequest)(nil),           // 44: auth.ConfirmEmailChangeRequest
+	(*ConfirmEmailChangeResponse)(nil),          // 45: auth.ConfirmEmailChangeResponse
+	(*timestamppb.Timestamp)(nil),               // 46: google.protobuf.Timestamp
 }
 var file_auth_proto_depIdxs = []int32{
 	0,  // 0: auth.GenerateOTPRequest.purpose:type_name -> auth.OtpPurpose
-	41, // 1: auth.GenerateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 1: auth.GenerateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: auth.ValidateOTPRequest.purpose:type_name -> auth.OtpPurpose
-	41, // 3: auth.ValidateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
-	41, // 4: auth.Session.created_at:type_name -> google.protobuf.Timestamp
-	41, // 5: auth.Session.last_seen_at:type_name -> google.protobuf.Timestamp
-	41, // 6: auth.Session.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 3: auth.ValidateOTPResponse.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 4: auth.Session.created_at:type_name -> google.protobuf.Timestamp
+	46, // 5: auth.Session.last_seen_at:type_name -> google.protobuf.Timestamp
+	46, // 6: auth.Session.expires_at:type_name -> google.protobuf.Timestamp
 	17, // 7: auth.ListSessionsResponse.sessions:type_name -> auth.Session
-	41, // 8: auth.MCPToken.created_at:type_name -> google.protobuf.Timestamp
-	41, // 9: auth.MCPToken.expires_at:type_name -> google.protobuf.Timestamp
-	41, // 10: auth.MCPToken.last_used_at:type_name -> google.protobuf.Timestamp
-	41, // 11: auth.MCPToken.revoked_at:type_name -> google.protobuf.Timestamp
+	46, // 8: auth.MCPToken.created_at:type_name -> google.protobuf.Timestamp
+	46, // 9: auth.MCPToken.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 10: auth.MCPToken.last_used_at:type_name -> google.protobuf.Timestamp
+	46, // 11: auth.MCPToken.revoked_at:type_name -> google.protobuf.Timestamp
 	24, // 12: auth.ListMCPTokensResponse.tokens:type_name -> auth.MCPToken
 	24, // 13: auth.CreateMCPTokenResponse.token:type_name -> auth.MCPToken
-	41, // 14: auth.GetTwoFactorStatusResponse.enabled_at:type_name -> google.protobuf.Timestamp
-	1,  // 15: auth.AuthService.GenerateToken:input_type -> auth.GenerateTokenRequest
-	3,  // 16: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
-	5,  // 17: auth.AuthService.ExtractUserIDFromToken:input_type -> auth.ExtractUserIDFromTokenRequest
-	7,  // 18: auth.AuthService.GenerateOTP:input_type -> auth.GenerateOTPRequest
-	9,  // 19: auth.AuthService.ValidateOTP:input_type -> auth.ValidateOTPRequest
-	11, // 20: auth.AuthService.ResetForgottenPassword:input_type -> auth.ResetForgottenPasswordRequest
-	13, // 21: auth.AuthService.UpdatePassword:input_type -> auth.UpdatePasswordRequest
-	15, // 22: auth.AuthService.CreateUser:input_type -> auth.CreateUserRequest
-	18, // 23: auth.AuthService.ListSessions:input_type -> auth.ListSessionsRequest
-	20, // 24: auth.AuthService.RevokeSession:input_type -> auth.RevokeSessionRequest
-	22, // 25: auth.AuthService.RevokeOtherSessions:input_type -> auth.RevokeOtherSessionsRequest
-	25, // 26: auth.AuthService.ListMCPTokens:input_type -> auth.ListMCPTokensRequest
-	27, // 27: auth.AuthService.CreateMCPToken:input_type -> auth.CreateMCPTokenRequest
-	29, // 28: auth.AuthService.RevokeMCPToken:input_type -> auth.RevokeMCPTokenRequest
-	31, // 29: auth.AuthService.VerifyTwoFactorLogin:input_type -> auth.VerifyTwoFactorLoginRequest
-	32, // 30: auth.AuthService.GetTwoFactorStatus:input_type -> auth.GetTwoFactorStatusRequest
-	34, // 31: auth.AuthService.BeginTwoFactorSetup:input_type -> auth.BeginTwoFactorSetupRequest
-	36, // 32: auth.AuthService.ConfirmTwoFactorSetup:input_type -> auth.ConfirmTwoFactorSetupRequest
-	38, // 33: auth.AuthService.DisableTwoFactor:input_type -> auth.DisableTwoFactorRequest
-	40, // 34: auth.AuthService.RegenerateRecoveryCodes:input_type -> auth.RegenerateRecoveryCodesRequest
-	2,  // 35: auth.AuthService.GenerateToken:output_type -> auth.GenerateTokenResponse
-	4,  // 36: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
-	6,  // 37: auth.AuthService.ExtractUserIDFromToken:output_type -> auth.ExtractUserIDFromTokenResponse
-	8,  // 38: auth.AuthService.GenerateOTP:output_type -> auth.GenerateOTPResponse
-	10, // 39: auth.AuthService.ValidateOTP:output_type -> auth.ValidateOTPResponse
-	12, // 40: auth.AuthService.ResetForgottenPassword:output_type -> auth.ResetForgottenPasswordResponse
-	14, // 41: auth.AuthService.UpdatePassword:output_type -> auth.UpdatePasswordResponse
-	16, // 42: auth.AuthService.CreateUser:output_type -> auth.CreateUserResponse
-	19, // 43: auth.AuthService.ListSessions:output_type -> auth.ListSessionsResponse
-	21, // 44: auth.AuthService.RevokeSession:output_type -> auth.RevokeSessionResponse
-	23, // 45: auth.AuthService.RevokeOtherSessions:output_type -> auth.RevokeOtherSessionsResponse
-	26, // 46: auth.AuthService.ListMCPTokens:output_type -> auth.ListMCPTokensResponse
-	28, // 47: auth.AuthService.CreateMCPToken:output_type -> auth.CreateMCPTokenResponse
-	30, // 48: auth.AuthService.RevokeMCPToken:output_type -> auth.RevokeMCPTokenResponse
-	2,  // 49: auth.AuthService.VerifyTwoFactorLogin:output_type -> auth.GenerateTokenResponse
-	33, // 50: auth.AuthService.GetTwoFactorStatus:output_type -> auth.GetTwoFactorStatusResponse
-	35, // 51: auth.AuthService.BeginTwoFactorSetup:output_type -> auth.BeginTwoFactorSetupResponse
-	37, // 52: auth.AuthService.ConfirmTwoFactorSetup:output_type -> auth.RecoveryCodesResponse
-	39, // 53: auth.AuthService.DisableTwoFactor:output_type -> auth.DisableTwoFactorResponse
-	37, // 54: auth.AuthService.RegenerateRecoveryCodes:output_type -> auth.RecoveryCodesResponse
-	35, // [35:55] is the sub-list for method output_type
-	15, // [15:35] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	46, // 14: auth.GetTwoFactorStatusResponse.enabled_at:type_name -> google.protobuf.Timestamp
+	46, // 15: auth.RequestEmailChangeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	1,  // 16: auth.AuthService.GenerateToken:input_type -> auth.GenerateTokenRequest
+	3,  // 17: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
+	5,  // 18: auth.AuthService.ExtractUserIDFromToken:input_type -> auth.ExtractUserIDFromTokenRequest
+	7,  // 19: auth.AuthService.GenerateOTP:input_type -> auth.GenerateOTPRequest
+	9,  // 20: auth.AuthService.ValidateOTP:input_type -> auth.ValidateOTPRequest
+	11, // 21: auth.AuthService.ResetForgottenPassword:input_type -> auth.ResetForgottenPasswordRequest
+	13, // 22: auth.AuthService.UpdatePassword:input_type -> auth.UpdatePasswordRequest
+	15, // 23: auth.AuthService.CreateUser:input_type -> auth.CreateUserRequest
+	18, // 24: auth.AuthService.ListSessions:input_type -> auth.ListSessionsRequest
+	20, // 25: auth.AuthService.RevokeSession:input_type -> auth.RevokeSessionRequest
+	22, // 26: auth.AuthService.RevokeOtherSessions:input_type -> auth.RevokeOtherSessionsRequest
+	25, // 27: auth.AuthService.ListMCPTokens:input_type -> auth.ListMCPTokensRequest
+	27, // 28: auth.AuthService.CreateMCPToken:input_type -> auth.CreateMCPTokenRequest
+	29, // 29: auth.AuthService.RevokeMCPToken:input_type -> auth.RevokeMCPTokenRequest
+	31, // 30: auth.AuthService.VerifyTwoFactorLogin:input_type -> auth.VerifyTwoFactorLoginRequest
+	32, // 31: auth.AuthService.GetTwoFactorStatus:input_type -> auth.GetTwoFactorStatusRequest
+	34, // 32: auth.AuthService.BeginTwoFactorSetup:input_type -> auth.BeginTwoFactorSetupRequest
+	36, // 33: auth.AuthService.ConfirmTwoFactorSetup:input_type -> auth.ConfirmTwoFactorSetupRequest
+	38, // 34: auth.AuthService.DisableTwoFactor:input_type -> auth.DisableTwoFactorRequest
+	40, // 35: auth.AuthService.RegenerateRecoveryCodes:input_type -> auth.RegenerateRecoveryCodesRequest
+	41, // 36: auth.AuthService.VerifyPasswordResetTwoFactor:input_type -> auth.VerifyPasswordResetTwoFactorRequest
+	42, // 37: auth.AuthService.RequestEmailChange:input_type -> auth.RequestEmailChangeRequest
+	44, // 38: auth.AuthService.ConfirmEmailChange:input_type -> auth.ConfirmEmailChangeRequest
+	2,  // 39: auth.AuthService.GenerateToken:output_type -> auth.GenerateTokenResponse
+	4,  // 40: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
+	6,  // 41: auth.AuthService.ExtractUserIDFromToken:output_type -> auth.ExtractUserIDFromTokenResponse
+	8,  // 42: auth.AuthService.GenerateOTP:output_type -> auth.GenerateOTPResponse
+	10, // 43: auth.AuthService.ValidateOTP:output_type -> auth.ValidateOTPResponse
+	12, // 44: auth.AuthService.ResetForgottenPassword:output_type -> auth.ResetForgottenPasswordResponse
+	14, // 45: auth.AuthService.UpdatePassword:output_type -> auth.UpdatePasswordResponse
+	16, // 46: auth.AuthService.CreateUser:output_type -> auth.CreateUserResponse
+	19, // 47: auth.AuthService.ListSessions:output_type -> auth.ListSessionsResponse
+	21, // 48: auth.AuthService.RevokeSession:output_type -> auth.RevokeSessionResponse
+	23, // 49: auth.AuthService.RevokeOtherSessions:output_type -> auth.RevokeOtherSessionsResponse
+	26, // 50: auth.AuthService.ListMCPTokens:output_type -> auth.ListMCPTokensResponse
+	28, // 51: auth.AuthService.CreateMCPToken:output_type -> auth.CreateMCPTokenResponse
+	30, // 52: auth.AuthService.RevokeMCPToken:output_type -> auth.RevokeMCPTokenResponse
+	2,  // 53: auth.AuthService.VerifyTwoFactorLogin:output_type -> auth.GenerateTokenResponse
+	33, // 54: auth.AuthService.GetTwoFactorStatus:output_type -> auth.GetTwoFactorStatusResponse
+	35, // 55: auth.AuthService.BeginTwoFactorSetup:output_type -> auth.BeginTwoFactorSetupResponse
+	37, // 56: auth.AuthService.ConfirmTwoFactorSetup:output_type -> auth.RecoveryCodesResponse
+	39, // 57: auth.AuthService.DisableTwoFactor:output_type -> auth.DisableTwoFactorResponse
+	37, // 58: auth.AuthService.RegenerateRecoveryCodes:output_type -> auth.RecoveryCodesResponse
+	10, // 59: auth.AuthService.VerifyPasswordResetTwoFactor:output_type -> auth.ValidateOTPResponse
+	43, // 60: auth.AuthService.RequestEmailChange:output_type -> auth.RequestEmailChangeResponse
+	45, // 61: auth.AuthService.ConfirmEmailChange:output_type -> auth.ConfirmEmailChangeResponse
+	39, // [39:62] is the sub-list for method output_type
+	16, // [16:39] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_auth_proto_init() }
@@ -2620,7 +2936,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   40,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

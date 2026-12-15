@@ -49,6 +49,11 @@ func compareInputWithHash(input string, hashed string) bool {
 	return subtle.ConstantTimeCompare(hashedInput, []byte(hashed)) == 1
 }
 
+// MatchesHash reports whether an input code matches a hash produced by Generate (constant time)
+func MatchesHash(input string, hashed string) bool {
+	return compareInputWithHash(input, hashed)
+}
+
 func Generate() (string, []byte) {
 	otpValue := utils.RandDigitString(viper.GetInt("OTP_LENGTH"))
 	hashed := hash(otpValue)

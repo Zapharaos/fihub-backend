@@ -40,7 +40,7 @@ func (s *AuthService) findUserIdentifiers(ctx context.Context, req *authpb.Gener
 		// Return the identifiers as user email and user ID
 		return response.GetUser().GetEmail(), response.GetUser().GetId(), nil
 
-	case authpb.OtpPurpose_PASSWORD_CHANGE:
+	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_EMAIL_CHANGE:
 		// Must retrieve user email using his ID, should be provided by API service context as identifier here
 
 		// Propagate metadata from the incoming context to the outgoing context
@@ -119,9 +119,10 @@ func (s *AuthService) setupForFinalRequest(ctx context.Context, purpose authpb.O
 
 // usesAuthenticator reports whether the verification code of a purpose comes from the authenticator app instead of an email.
 // It applies to the operations of an authenticated user (identifier = user ID) having two-factor authentication enabled.
-// Purposes where the user cannot prove a session (signup, forgotten password) keep the email code.
+// Purposes where the user cannot prove a session (signup, forgotten password) keep the email code
+// (the forgotten password asks for the authenticator code afterwards, see VerifyPasswordResetTwoFactor).
 func (s *AuthService) usesAuthenticator(purpose authpb.OtpPurpose, identifier string) bool {
-	if purpose != authpb.OtpPurpose_PASSWORD_CHANGE {
+	if purpose != authpb.OtpPurpose_PASSWORD_CHANGE && purpose != authpb.OtpPurpose_EMAIL_CHANGE {
 		return false
 	}
 	userID, err := uuid.Parse(identifier)
@@ -225,7 +226,7 @@ func (s *AuthService) GenerateOTP(ctx context.Context, req *authpb.GenerateOTPRe
 func (s *AuthService) ValidateOTP(ctx context.Context, req *authpb.ValidateOTPRequest) (*authpb.ValidateOTPResponse, error) {
 	var identifier string
 	switch req.Purpose {
-	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_PASSWORD_RESET, authpb.OtpPurpose_USER_SIGNUP:
+	case authpb.OtpPurpose_PASSWORD_CHANGE, authpb.OtpPurpose_PASSWORD_RESET, authpb.OtpPurpose_USER_SIGNUP, authpb.OtpPurpose_EMAIL_CHANGE:
 		// User must include his identifier in request
 		identifier = req.GetIdentifier()
 	default:
@@ -243,6 +244,19 @@ func (s *AuthService) ValidateOTP(ctx context.Context, req *authpb.ValidateOTPRe
 		}
 	} else if err := otp.IsOtpValid(ctx, req.GetPurpose(), identifier, req.GetOtp()); err != nil {
 		return nil, err
+	}
+
+	// Forgotten password: the email code alone is not enough when two-factor authentication is enabled
+	if req.GetPurpose() == authpb.OtpPurpose_PASSWORD_RESET {
+		if userID, err := uuid.Parse(identifier); err == nil {
+			enabled, err := IsTwoFactorEnabled(userID)
+			if err != nil {
+				return nil, err
+			}
+			if enabled {
+				return startPasswordResetTwoFactor(ctx, identifier)
+			}
+		}
 	}
 
 	// Setup for the final request

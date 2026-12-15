@@ -220,6 +220,8 @@ func New(config server.Config) *chi.Mux {
 
 					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateForgottenPasswordOTP)
 					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateForgottenPasswordOTP)
+					// Second factor when two-factor authentication is enabled (also limited per user by the auth service)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/2fa", handlers.VerifyPasswordResetTwoFactor)
 					r.With(audit.Middleware).Put("/", handlers.ResetForgottenPassword)
 				})
 			})
@@ -304,6 +306,25 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateChangePasswordOTP)
 					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateChangePasswordOTP)
 					r.Put("/", handlers.SubmitChangePassword)
+				})
+
+				// Logged-in user changing email: identity check, then a code sent to the new address
+				r.Route("/email", func(r chi.Router) {
+					otpRequestRateLimit := viper.GetInt("OTP_REQUEST_RATE_LIMIT")
+					otpRequestRateWindow := viper.GetDuration("OTP_REQUEST_RATE_WINDOW")
+					if otpRequestRateWindow == 0 {
+						otpRequestRateWindow = 24 * time.Hour
+					}
+					otpInputAttemptLimit := viper.GetInt("OTP_INPUT_ATTEMPT_LIMIT")
+					otpInputAttemptWindow := viper.GetDuration("OTP_INPUT_ATTEMPT_WINDOW")
+					if otpInputAttemptWindow == 0 {
+						otpInputAttemptWindow = 1 * time.Hour
+					}
+
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/otp", handlers.GenerateEmailChangeOTP)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Post("/otp/validate", handlers.ValidateEmailChangeOTP)
+					r.With(limitByClientIP(otpRequestRateLimit, otpRequestRateWindow)).Post("/request", handlers.RequestEmailChange)
+					r.With(limitByClientIP(otpInputAttemptLimit, otpInputAttemptWindow)).Put("/", handlers.ConfirmEmailChange)
 				})
 			})
 

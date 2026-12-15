@@ -102,7 +102,7 @@ func generateOTP(w http.ResponseWriter, r *http.Request, purpose authpb.OtpPurpo
 	userLanguage := U().ParseParamLanguage(w, r)
 
 	identifier := requestUserOtp.Email
-	if identifier == "" {
+	if identifier == "" || authenticatedPurpose(purpose) {
 		// Try to get userID from context
 		userID, ok := U().GetUserIDFromContext(r)
 		if !ok || userID == "" {
@@ -145,6 +145,16 @@ func validateOTP(w http.ResponseWriter, r *http.Request, purpose authpb.OtpPurpo
 		return
 	}
 
+	// The operations of an authenticated user only ever apply to that user
+	if authenticatedPurpose(purpose) {
+		userID, ok := U().GetUserIDFromContext(r)
+		if !ok || userID == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		validateUserOtp.Identifier = userID
+	}
+
 	// Validate OTP
 	response, err := clients.C().Auth().ValidateOTP(r.Context(), &authpb.ValidateOTPRequest{
 		Identifier: validateUserOtp.Identifier,
@@ -158,9 +168,15 @@ func validateOTP(w http.ResponseWriter, r *http.Request, purpose authpb.OtpPurpo
 	}
 
 	render.JSON(w, r, models.ResponseValidateUserOtp{
-		ExpiresAt: response.GetExpiresAt().AsTime(),
-		RequestID: response.GetRequestId(),
+		ExpiresAt:         response.GetExpiresAt().AsTime(),
+		RequestID:         response.GetRequestId(),
+		TwoFactorRequired: response.GetTwoFactorRequired(),
 	})
+}
+
+// authenticatedPurpose reports whether an OTP purpose is an operation of the logged-in user (identifier = their ID)
+func authenticatedPurpose(purpose authpb.OtpPurpose) bool {
+	return purpose == authpb.OtpPurpose_PASSWORD_CHANGE || purpose == authpb.OtpPurpose_EMAIL_CHANGE
 }
 
 // GenerateSignupOTP godoc

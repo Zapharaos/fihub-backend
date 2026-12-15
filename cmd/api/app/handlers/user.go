@@ -87,7 +87,8 @@ func GetUserSelf(w http.ResponseWriter, r *http.Request) {
 //	@Id				UpdateUserSelf
 //
 //	@Summary		Update the currently authenticated user
-//	@Description	Updates the currently authenticated user (email, first and last name).
+//	@Description	Updates the first and last name of the currently authenticated user.
+//	@Description	The email is ignored: it changes through the verified flow of /user/me/email.
 //	@Tags			User
 //	@Accept			json
 //	@Produce		json
@@ -115,10 +116,18 @@ func UpdateUserSelf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The email is kept: changing it requires the verified flow (/user/me/email)
+	current, err := clients.C().User().GetUser(r.Context(), &userpb.GetUserRequest{Id: userID})
+	if err != nil {
+		zap.L().Error("Get user", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+
 	// Map User to gRPC UpdateUserRequest
 	updateUserRequest := &userpb.UpdateUserRequest{
 		Id:        userID,
-		Email:     user.Email,
+		Email:     current.GetUser().GetEmail(),
 		FirstName: user.FirstName,
 		LastName:  user.LastName,
 	}

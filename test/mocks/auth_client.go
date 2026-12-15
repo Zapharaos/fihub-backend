@@ -62,6 +62,26 @@ func (mr *MockAuthServiceClientMockRecorder) BeginTwoFactorSetup(ctx, in any, op
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BeginTwoFactorSetup", reflect.TypeOf((*MockAuthServiceClient)(nil).BeginTwoFactorSetup), varargs...)
 }
 
+// ConfirmEmailChange mocks base method.
+func (m *MockAuthServiceClient) ConfirmEmailChange(ctx context.Context, in *authpb.ConfirmEmailChangeRequest, opts ...grpc.CallOption) (*authpb.ConfirmEmailChangeResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ConfirmEmailChange", varargs...)
+	ret0, _ := ret[0].(*authpb.ConfirmEmailChangeResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConfirmEmailChange indicates an expected call of ConfirmEmailChange.
+func (mr *MockAuthServiceClientMockRecorder) ConfirmEmailChange(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfirmEmailChange", reflect.TypeOf((*MockAuthServiceClient)(nil).ConfirmEmailChange), varargs...)
+}
+
 // ConfirmTwoFactorSetup mocks base method.
 func (m *MockAuthServiceClient) ConfirmTwoFactorSetup(ctx context.Context, in *authpb.ConfirmTwoFactorSetupRequest, opts ...grpc.CallOption) (*authpb.RecoveryCodesResponse, error) {
 	m.ctrl.T.Helper()
@@ -282,6 +302,26 @@ func (mr *MockAuthServiceClientMockRecorder) RegenerateRecoveryCodes(ctx, in any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegenerateRecoveryCodes", reflect.TypeOf((*MockAuthServiceClient)(nil).RegenerateRecoveryCodes), varargs...)
 }
 
+// RequestEmailChange mocks base method.
+func (m *MockAuthServiceClient) RequestEmailChange(ctx context.Context, in *authpb.RequestEmailChangeRequest, opts ...grpc.CallOption) (*authpb.RequestEmailChangeResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "RequestEmailChange", varargs...)
+	ret0, _ := ret[0].(*authpb.RequestEmailChangeResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RequestEmailChange indicates an expected call of RequestEmailChange.
+func (mr *MockAuthServiceClientMockRecorder) RequestEmailChange(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RequestEmailChange", reflect.TypeOf((*MockAuthServiceClient)(nil).RequestEmailChange), varargs...)
+}
+
 // ResetForgottenPassword mocks base method.
 func (m *MockAuthServiceClient) ResetForgottenPassword(ctx context.Context, in *authpb.ResetForgottenPasswordRequest, opts ...grpc.CallOption) (*authpb.ResetForgottenPasswordResponse, error) {
 	m.ctrl.T.Helper()
@@ -422,6 +462,26 @@ func (mr *MockAuthServiceClientMockRecorder) ValidateToken(ctx, in any, opts ...
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateToken", reflect.TypeOf((*MockAuthServiceClient)(nil).ValidateToken), varargs...)
 }
 
+// VerifyPasswordResetTwoFactor mocks base method.
+func (m *MockAuthServiceClient) VerifyPasswordResetTwoFactor(ctx context.Context, in *authpb.VerifyPasswordResetTwoFactorRequest, opts ...grpc.CallOption) (*authpb.ValidateOTPResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "VerifyPasswordResetTwoFactor", varargs...)
+	ret0, _ := ret[0].(*authpb.ValidateOTPResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerifyPasswordResetTwoFactor indicates an expected call of VerifyPasswordResetTwoFactor.
+func (mr *MockAuthServiceClientMockRecorder) VerifyPasswordResetTwoFactor(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyPasswordResetTwoFactor", reflect.TypeOf((*MockAuthServiceClient)(nil).VerifyPasswordResetTwoFactor), varargs...)
+}
+
 // VerifyTwoFactorLogin mocks base method.
 func (m *MockAuthServiceClient) VerifyTwoFactorLogin(ctx context.Context, in *authpb.VerifyTwoFactorLoginRequest, opts ...grpc.CallOption) (*authpb.GenerateTokenResponse, error) {
 	m.ctrl.T.Helper()
@@ -479,6 +539,21 @@ func (m *MockAuthServiceServer) BeginTwoFactorSetup(arg0 context.Context, arg1 *
 func (mr *MockAuthServiceServerMockRecorder) BeginTwoFactorSetup(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BeginTwoFactorSetup", reflect.TypeOf((*MockAuthServiceServer)(nil).BeginTwoFactorSetup), arg0, arg1)
+}
+
+// ConfirmEmailChange mocks base method.
+func (m *MockAuthServiceServer) ConfirmEmailChange(arg0 context.Context, arg1 *authpb.ConfirmEmailChangeRequest) (*authpb.ConfirmEmailChangeResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConfirmEmailChange", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.ConfirmEmailChangeResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConfirmEmailChange indicates an expected call of ConfirmEmailChange.
+func (mr *MockAuthServiceServerMockRecorder) ConfirmEmailChange(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfirmEmailChange", reflect.TypeOf((*MockAuthServiceServer)(nil).ConfirmEmailChange), arg0, arg1)
 }
 
 // ConfirmTwoFactorSetup mocks base method.
@@ -646,6 +721,21 @@ func (mr *MockAuthServiceServerMockRecorder) RegenerateRecoveryCodes(arg0, arg1 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegenerateRecoveryCodes", reflect.TypeOf((*MockAuthServiceServer)(nil).RegenerateRecoveryCodes), arg0, arg1)
 }
 
+// RequestEmailChange mocks base method.
+func (m *MockAuthServiceServer) RequestEmailChange(arg0 context.Context, arg1 *authpb.RequestEmailChangeRequest) (*authpb.RequestEmailChangeResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RequestEmailChange", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.RequestEmailChangeResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RequestEmailChange indicates an expected call of RequestEmailChange.
+func (mr *MockAuthServiceServerMockRecorder) RequestEmailChange(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RequestEmailChange", reflect.TypeOf((*MockAuthServiceServer)(nil).RequestEmailChange), arg0, arg1)
+}
+
 // ResetForgottenPassword mocks base method.
 func (m *MockAuthServiceServer) ResetForgottenPassword(arg0 context.Context, arg1 *authpb.ResetForgottenPasswordRequest) (*authpb.ResetForgottenPasswordResponse, error) {
 	m.ctrl.T.Helper()
@@ -749,6 +839,21 @@ func (m *MockAuthServiceServer) ValidateToken(arg0 context.Context, arg1 *authpb
 func (mr *MockAuthServiceServerMockRecorder) ValidateToken(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateToken", reflect.TypeOf((*MockAuthServiceServer)(nil).ValidateToken), arg0, arg1)
+}
+
+// VerifyPasswordResetTwoFactor mocks base method.
+func (m *MockAuthServiceServer) VerifyPasswordResetTwoFactor(arg0 context.Context, arg1 *authpb.VerifyPasswordResetTwoFactorRequest) (*authpb.ValidateOTPResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerifyPasswordResetTwoFactor", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.ValidateOTPResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerifyPasswordResetTwoFactor indicates an expected call of VerifyPasswordResetTwoFactor.
+func (mr *MockAuthServiceServerMockRecorder) VerifyPasswordResetTwoFactor(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyPasswordResetTwoFactor", reflect.TypeOf((*MockAuthServiceServer)(nil).VerifyPasswordResetTwoFactor), arg0, arg1)
 }
 
 // VerifyTwoFactorLogin mocks base method.
