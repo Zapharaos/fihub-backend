@@ -12,7 +12,7 @@ import (
 
 // userColumns are the columns selected to build a models.User
 const userColumns = `u.id, u.email, u.created_at, u.updated_at, u.first_name, u.last_name, u.analysis_currency, u.hide_amounts,
-			  u.alert_move_threshold, u.alert_strong_move, u.alert_sync_broken, u.alert_missing_price, u.alert_consent_expiring, u.recap_daily, u.recap_weekly, u.recap_monthly, u.date_format,
+			  u.alert_move_threshold, u.alert_strong_move, u.alert_sync_broken, u.alert_missing_price, u.alert_consent_expiring, u.recap_daily, u.recap_weekly, u.recap_monthly, u.recap_yearly, u.date_format,
 			  EXISTS (SELECT 1 FROM user_avatars a WHERE a.user_id = u.id) AS has_avatar,
 			  (SELECT a.updated_at FROM user_avatars a WHERE a.user_id = u.id) AS avatar_updated_at`
 
@@ -264,6 +264,7 @@ func (r *PostgresRepository) UpdatePreferences(userID uuid.UUID, prefs models.Us
 			      recap_daily = COALESCE(CAST(:recap_daily AS boolean), u.recap_daily),
 			      recap_weekly = COALESCE(CAST(:recap_weekly AS boolean), u.recap_weekly),
 			      recap_monthly = COALESCE(CAST(:recap_monthly AS boolean), u.recap_monthly),
+			      recap_yearly = COALESCE(CAST(:recap_yearly AS boolean), u.recap_yearly),
 			      date_format = COALESCE(CAST(:date_format AS varchar), u.date_format),
 			      updated_at = :updated_at
 			  WHERE u.ID = :ID`
@@ -280,6 +281,7 @@ func (r *PostgresRepository) UpdatePreferences(userID uuid.UUID, prefs models.Us
 		"recap_daily":            prefs.RecapDaily,
 		"recap_weekly":           prefs.RecapWeekly,
 		"recap_monthly":          prefs.RecapMonthly,
+		"recap_yearly":           prefs.RecapYearly,
 		"updated_at":             time.Now().Truncate(1 * time.Millisecond).UTC(),
 	}
 

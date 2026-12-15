@@ -38,6 +38,13 @@ func TestResolve(t *testing.T) {
 	assert.Contains(t, analysis, b)
 	assert.Len(t, notifications.Resolve(rules, models.NotificationLoginNewDevice), 3)
 	assert.Empty(t, notifications.Resolve(nil, models.NotificationSyncFailed))
+
+	// recaps ignore the global and category rules: only a channel linked to the recap gets it
+	rules = append(rules, models.NotificationRule{ScopeKind: models.ScopeEvent, ScopeKey: models.NotificationRecapWeekly, ChannelID: c, Enabled: true, Frequency: models.FrequencyInstant})
+	weekly := notifications.Resolve(rules, models.NotificationRecapWeekly)
+	assert.Len(t, weekly, 1)
+	assert.Contains(t, weekly, c)
+	assert.Empty(t, notifications.Resolve(rules, models.NotificationRecapDaily))
 }
 
 // TestNextDue tests the due time of the deliveries
@@ -80,6 +87,9 @@ func TestRenderAndMask(t *testing.T) {
 	title, line := notifications.Render(models.NotificationSyncFailed, json.RawMessage(`{"account_name":"Binance","error_code":"auth","nested":{"x":1}}`))
 	assert.Equal(t, "Synchronization failed", title)
 	assert.Equal(t, "account name: Binance, error code: auth", line)
+
+	_, line = notifications.Render(models.NotificationRecapDaily, json.RawMessage(`{"summary":"Portfolio up.","url":"https://app/dashboard?period=1D"}`))
+	assert.Equal(t, "Portfolio up.\nDetails: https://app/dashboard?period=1D", line)
 
 	masked := notifications.MaskURL("https://discord.com/api/webhooks/123/secret-token")
 	assert.Equal(t, "https://discord.com/****oken", masked)

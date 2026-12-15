@@ -223,7 +223,7 @@ func (s *NotificationService) SendTestRecap(ctx context.Context, req *notificati
 		return nil, err
 	}
 	period := req.GetPeriod()
-	if period != alerts.PeriodDaily && period != alerts.PeriodWeekly && period != alerts.PeriodMonthly {
+	if alerts.NotificationType(period) == "" {
 		return nil, status.Error(codes.InvalidArgument, "recap-period-invalid")
 	}
 	p := alerts.LastPeriod(period, portfolio.Day(time.Now()))

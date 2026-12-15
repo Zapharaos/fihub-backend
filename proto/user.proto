@@ -40,6 +40,7 @@ message User {
 	bool recap_daily = 17;
 	bool recap_weekly = 18;
 	bool recap_monthly = 19;
+	bool recap_yearly = 20;
 	string date_format = 16;
 }
 
@@ -129,6 +130,7 @@ message UpdateUserPreferencesRequest {
 	optional bool recap_daily = 10;
 	optional bool recap_weekly = 11;
 	optional bool recap_monthly = 12;
+	optional bool recap_yearly = 13;
 	optional string date_format = 9;
 }
 

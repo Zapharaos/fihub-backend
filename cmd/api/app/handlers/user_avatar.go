@@ -60,6 +60,7 @@ func UpdateUserPreferences(w http.ResponseWriter, r *http.Request) {
 		RecapDaily:           prefs.RecapDaily,
 		RecapWeekly:          prefs.RecapWeekly,
 		RecapMonthly:         prefs.RecapMonthly,
+		RecapYearly:          prefs.RecapYearly,
 		DateFormat:           prefs.DateFormat,
 	})
 	if err != nil {

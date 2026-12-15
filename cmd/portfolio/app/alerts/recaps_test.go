@@ -27,6 +27,11 @@ func TestDuePeriods(t *testing.T) {
 	require.Len(t, p, 3)
 	assert.Equal(t, Period{PeriodWeekly, recapDay("2027-01-25"), recapDay("2027-01-31")}, p[1])
 	assert.Equal(t, Period{PeriodMonthly, recapDay("2027-01-01"), recapDay("2027-01-31")}, p[2])
+
+	// Friday 1 January 2027: day, previous month and previous year
+	p = DuePeriods(recapDay("2027-01-01"))
+	require.Len(t, p, 3)
+	assert.Equal(t, Period{PeriodYearly, recapDay("2026-01-01"), recapDay("2026-12-31")}, p[2])
 }
 
 func TestLastPeriod(t *testing.T) {
@@ -34,6 +39,7 @@ func TestLastPeriod(t *testing.T) {
 	assert.Equal(t, Period{PeriodDaily, recapDay("2027-02-02"), recapDay("2027-02-02")}, LastPeriod(PeriodDaily, today))
 	assert.Equal(t, Period{PeriodWeekly, recapDay("2027-01-25"), recapDay("2027-01-31")}, LastPeriod(PeriodWeekly, today))
 	assert.Equal(t, Period{PeriodMonthly, recapDay("2027-01-01"), recapDay("2027-01-31")}, LastPeriod(PeriodMonthly, today))
+	assert.Equal(t, Period{PeriodYearly, recapDay("2026-01-01"), recapDay("2026-12-31")}, LastPeriod(PeriodYearly, today))
 	assert.Equal(t, recapDay("2027-01-25"), LastPeriod(PeriodWeekly, recapDay("2027-02-01")).From) // on a Monday
 }
 
@@ -58,7 +64,7 @@ func TestBuildRecap(t *testing.T) {
 	assert.Equal(t, 5.0, data["change_percent"]) // 60 / (1000 + 200)
 	assert.Equal(t, "AAA", data["best"].(map[string]any)["symbol"])
 	assert.Equal(t, -5.0, data["worst"].(map[string]any)["change_percent"])
-	assert.Equal(t, "Value 1260.00 EUR, +60.00 EUR (+5.00%), net deposits +200.00 EUR. Best: AAA +10.00%, worst: BBB -5.00%.", data["summary"])
+	assert.Equal(t, "Portfolio 1260.00 EUR, +60.00 EUR (+5.00%). Top: AAA +10.00%.", data["summary"])
 
 	_, ok = BuildRecap(p, days[2:], moves) // no reference value
 	assert.False(t, ok)

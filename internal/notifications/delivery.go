@@ -47,16 +47,20 @@ var eventTitles = map[string]string{
 	models.NotificationRecapDaily:            "Daily portfolio recap",
 	models.NotificationRecapWeekly:           "Weekly portfolio recap",
 	models.NotificationRecapMonthly:          "Monthly portfolio recap",
+	models.NotificationRecapYearly:           "Yearly portfolio recap",
 }
 
 // Resolve returns, per channel, the rule applying to an event: the most specific rule wins
 // (event > category > global). Channels whose winning rule is disabled, or without rule, are absent.
+// Recaps are opt-in per channel: only their event rules apply.
 func Resolve(rules []models.NotificationRule, eventType string) map[uuid.UUID]models.NotificationRule {
 	category := models.NotificationCategory(eventType)
 	rank := func(r models.NotificationRule) int {
 		switch {
 		case r.ScopeKind == models.ScopeEvent && r.ScopeKey == eventType:
 			return 3
+		case category == models.NotificationCategoryRecaps:
+			return 0
 		case r.ScopeKind == models.ScopeCategory && category != "" && r.ScopeKey == category:
 			return 2
 		case r.ScopeKind == models.ScopeGlobal:
@@ -132,6 +136,9 @@ func Render(notificationType string, data json.RawMessage) (string, string) {
 	_ = json.Unmarshal(data, &fields)
 	// events carrying a ready-made English summary (recaps) are sent as is
 	if summary, ok := fields["summary"].(string); ok && summary != "" {
+		if link, ok := fields["url"].(string); ok && link != "" {
+			summary += "\nDetails: " + link
+		}
 		return title, summary
 	}
 	keys := make([]string, 0, len(fields))
@@ -169,13 +176,24 @@ func MaskURL(raw string) string {
 	return u.Scheme + "://" + u.Host + "/****" + tail
 }
 
-// IconURL is the default avatar / icon of the chat messages: the Fihub icon of the UI (first CORS origin)
-func IconURL() string {
-	origin := strings.TrimSpace(strings.Split(viper.GetString("CORS_ALLOWED_ORIGIN"), ",")[0])
-	if origin == "" || origin == "*" {
+// AppURL is the public url of the UI (PUBLIC_URL, else the first CORS origin), "" when unknown
+func AppURL() string {
+	origin := strings.TrimSpace(viper.GetString("PUBLIC_URL"))
+	if origin == "" {
+		origin = strings.TrimSpace(strings.Split(viper.GetString("CORS_ALLOWED_ORIGIN"), ",")[0])
+	}
+	if origin == "*" {
 		return ""
 	}
-	return strings.TrimRight(origin, "/") + "/icons/icon-192.png"
+	return strings.TrimRight(origin, "/")
+}
+
+// IconURL is the default avatar / icon of the chat messages: the Fihub icon of the UI
+func IconURL() string {
+	if origin := AppURL(); origin != "" {
+		return origin + "/icons/icon-192.png"
+	}
+	return ""
 }
 
 func orDefault(value, fallback string) string {

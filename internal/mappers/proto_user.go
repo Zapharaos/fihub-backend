@@ -31,6 +31,7 @@ func UserToProto(user models.User) *userpb.User {
 		RecapDaily:           user.RecapDaily,
 		RecapWeekly:          user.RecapWeekly,
 		RecapMonthly:         user.RecapMonthly,
+		RecapYearly:          user.RecapYearly,
 		DateFormat:           user.DateFormat,
 	}
 }
@@ -73,6 +74,7 @@ func UserFromProto(user *userpb.User) models.User {
 		RecapDaily:           user.GetRecapDaily(),
 		RecapWeekly:          user.GetRecapWeekly(),
 		RecapMonthly:         user.GetRecapMonthly(),
+		RecapYearly:          user.GetRecapYearly(),
 		DateFormat:           user.GetDateFormat(),
 	}
 }

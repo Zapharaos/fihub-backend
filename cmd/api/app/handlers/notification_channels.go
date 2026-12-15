@@ -277,10 +277,10 @@ func channelAction[O any](w http.ResponseWriter, r *http.Request,
 //	@Id				SendTestRecap
 //
 //	@Summary		Send an example recap
-//	@Description	Sends now the recap of the last complete period (daily, weekly or monthly), marked as a test, in-app and
+//	@Description	Sends now the recap of the last complete period (daily, weekly, monthly or yearly), marked as a test, in-app and
 //	@Description	to the channels of the rules. Without portfolio data, sample figures are used.
 //	@Tags			Notification
-//	@Param			period	query	string	true	"daily, weekly or monthly"
+//	@Param			period	query	string	true	"daily, weekly, monthly or yearly"
 //	@Security		Bearer
 //	@Success		204	"No Content"
 //	@Failure		400	{object}	render.ErrorResponse	"Bad Request"

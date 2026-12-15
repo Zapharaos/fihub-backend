@@ -35,6 +35,7 @@ const (
 	NotificationRecapDaily   = "portfolio_recap_daily"
 	NotificationRecapWeekly  = "portfolio_recap_weekly"
 	NotificationRecapMonthly = "portfolio_recap_monthly"
+	NotificationRecapYearly  = "portfolio_recap_yearly"
 )
 
 // ErrNotificationNotFound is returned when a notification does not exist (for the user)
@@ -74,7 +75,7 @@ var NotificationCategories = map[string][]string{
 	NotificationCategoryAlerts:   {NotificationAlertStrongMove, NotificationAlertMissingPrice, NotificationAlertConsentExpiring},
 	NotificationCategoryBank:     {NotificationBankConsentExpiring, NotificationBankConsentExpired},
 	NotificationCategoryAnalysis: {NotificationAnalysisCritical},
-	NotificationCategoryRecaps:   {NotificationRecapDaily, NotificationRecapWeekly, NotificationRecapMonthly},
+	NotificationCategoryRecaps:   {NotificationRecapDaily, NotificationRecapWeekly, NotificationRecapMonthly, NotificationRecapYearly},
 }
 
 // NotificationCategory returns the category of an event type ("" when unknown)

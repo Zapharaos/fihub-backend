@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/internal/models"
+	"github.com/Zapharaos/fihub-backend/internal/notifications"
 	"github.com/Zapharaos/fihub-backend/internal/portfolio"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -17,6 +18,7 @@ const (
 	PeriodDaily   = "daily"
 	PeriodWeekly  = "weekly"
 	PeriodMonthly = "monthly"
+	PeriodYearly  = "yearly"
 )
 
 // recapKinds are the dedup kinds (alerts_sent) and notification types of each period
@@ -27,6 +29,7 @@ var recapKinds = map[string]struct {
 	PeriodDaily:   {"recap_daily", models.NotificationRecapDaily},
 	PeriodWeekly:  {"recap_weekly", models.NotificationRecapWeekly},
 	PeriodMonthly: {"recap_monthly", models.NotificationRecapMonthly},
+	PeriodYearly:  {"recap_yearly", models.NotificationRecapYearly},
 }
 
 // RecapPreferences are the recap toggles of a user
@@ -35,6 +38,7 @@ type RecapPreferences struct {
 	Daily   bool      `db:"recap_daily"`
 	Weekly  bool      `db:"recap_weekly"`
 	Monthly bool      `db:"recap_monthly"`
+	Yearly  bool      `db:"recap_yearly"`
 }
 
 // AssetMove is the unit price of a position held at the start and at the end of a period
@@ -63,7 +67,7 @@ type Period struct {
 }
 
 // DuePeriods returns the periods whose recap is due on a day: yesterday every day, the previous week
-// (Monday to Sunday) on Mondays, the previous month on the first day of a month.
+// (Monday to Sunday) on Mondays, the previous month on the first day of a month, the previous year on January 1.
 func DuePeriods(today time.Time) []Period {
 	yesterday := today.AddDate(0, 0, -1)
 	due := []Period{{Name: PeriodDaily, From: yesterday, To: yesterday}}
@@ -72,6 +76,9 @@ func DuePeriods(today time.Time) []Period {
 	}
 	if today.Day() == 1 {
 		due = append(due, Period{Name: PeriodMonthly, From: today.AddDate(0, -1, 0), To: yesterday})
+	}
+	if today.Day() == 1 && today.Month() == time.January {
+		due = append(due, Period{Name: PeriodYearly, From: today.AddDate(-1, 0, 0), To: yesterday})
 	}
 	return due
 }
@@ -113,6 +120,7 @@ func BuildRecap(p Period, days []PortfolioDay, moves []AssetMove) (map[string]an
 		data["worst"] = worst
 	}
 	data["summary"] = recapSummary(data)
+	addURL(data)
 	return data, true
 }
 
@@ -144,22 +152,28 @@ func extremes(moves []AssetMove) (best, worst map[string]any) {
 	return best, worst
 }
 
-// recapSummary is the English one-line text of a recap (external channels; the app translates the data)
+// recapSummary is the short English text of a recap (external channels; the app translates the data and
+// the link opens the detailed view)
 func recapSummary(d map[string]any) string {
-	s := fmt.Sprintf("Value %.2f %s, %+.2f %s", d["value"], d["currency"], d["change"], d["currency"])
+	s := fmt.Sprintf("Portfolio %.2f %s, %+.2f %s", d["value"], d["currency"], d["change"], d["currency"])
 	if pct, ok := d["change_percent"]; ok {
 		s += fmt.Sprintf(" (%+.2f%%)", pct)
 	}
-	if flows := d["flows"].(float64); flows != 0 {
-		s += fmt.Sprintf(", net deposits %+.2f %s", flows, d["currency"])
-	}
 	if b, ok := d["best"].(map[string]any); ok {
-		s += fmt.Sprintf(". Best: %s %+.2f%%", b["symbol"], b["change_percent"])
-	}
-	if w, ok := d["worst"].(map[string]any); ok {
-		s += fmt.Sprintf(", worst: %s %+.2f%%", w["symbol"], w["change_percent"])
+		s += fmt.Sprintf(". Top: %s %+.2f%%", b["symbol"], b["change_percent"])
 	}
 	return s + "."
+}
+
+// dashboardPeriods is the dashboard period showing a recap period
+var dashboardPeriods = map[string]string{PeriodDaily: "1D", PeriodWeekly: "7D", PeriodMonthly: "1M", PeriodYearly: "1Y"}
+
+// addURL sets data["url"], the dashboard on the recap period (none when the app url is unknown)
+// shortcut: a rolling dashboard period, not the exact recap dates; pass from/to if the dashboard gets them.
+func addURL(data map[string]any) {
+	if base := notifications.AppURL(); base != "" {
+		data["url"] = base + "/dashboard?period=" + dashboardPeriods[data["period"].(string)]
+	}
 }
 
 // Recaps emits the recaps due today (each at most once per user and period). It returns the number emitted.
@@ -178,7 +192,7 @@ func (e *Evaluator) Recaps(ctx context.Context) int {
 	periods := DuePeriods(portfolio.Day(e.Now()))
 	emitted := 0
 	for _, u := range users {
-		enabled := map[string]bool{PeriodDaily: u.Daily, PeriodWeekly: u.Weekly, PeriodMonthly: u.Monthly}
+		enabled := map[string]bool{PeriodDaily: u.Daily, PeriodWeekly: u.Weekly, PeriodMonthly: u.Monthly, PeriodYearly: u.Yearly}
 		for _, p := range periods {
 			if !enabled[p.Name] || ctx.Err() != nil {
 				continue
@@ -192,9 +206,12 @@ func (e *Evaluator) Recaps(ctx context.Context) int {
 }
 
 // LastPeriod returns the last complete period of a kind before today (previews): yesterday, the previous
-// Monday to Sunday week, or the previous month
+// Monday to Sunday week, the previous month, or the previous year
 func LastPeriod(name string, today time.Time) Period {
 	switch name {
+	case PeriodYearly:
+		first := time.Date(today.Year(), time.January, 1, 0, 0, 0, 0, today.Location())
+		return Period{Name: name, From: first.AddDate(-1, 0, 0), To: first.AddDate(0, 0, -1)}
 	case PeriodWeekly:
 		monday := today.AddDate(0, 0, -(int(today.Weekday())+6)%7-7)
 		return Period{Name: name, From: monday, To: monday.AddDate(0, 0, 6)}
@@ -233,6 +250,7 @@ func SampleRecap(p Period) map[string]any {
 		"worst": map[string]any{"symbol": "TTE.PA", "name": "TotalEnergies", "change_percent": -3.1},
 	}
 	data["summary"] = recapSummary(data)
+	addURL(data)
 	return data
 }
 

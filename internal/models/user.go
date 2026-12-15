@@ -72,6 +72,7 @@ type User struct {
 	RecapDaily   bool `json:"recap_daily" db:"recap_daily"`
 	RecapWeekly  bool `json:"recap_weekly" db:"recap_weekly"`
 	RecapMonthly bool `json:"recap_monthly" db:"recap_monthly"`
+	RecapYearly  bool `json:"recap_yearly" db:"recap_yearly"`
 
 	// DateFormat is the date display format (see DateFormats)
 	DateFormat string `json:"date_format" db:"date_format" example:"auto"`
@@ -93,6 +94,7 @@ type UserPreferences struct {
 	RecapDaily   *bool `json:"recap_daily"`
 	RecapWeekly  *bool `json:"recap_weekly"`
 	RecapMonthly *bool `json:"recap_monthly"`
+	RecapYearly  *bool `json:"recap_yearly"`
 
 	// DateFormat is the date display format: auto (follow the language), dmy, mdy, ymd or long
 	DateFormat *string `json:"date_format" example:"dmy"`

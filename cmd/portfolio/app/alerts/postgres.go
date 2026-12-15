@@ -114,8 +114,8 @@ func (r *Postgres) MarkSent(ctx context.Context, userID uuid.UUID, kind Kind, ta
 // RecapUsers implements RecapRepository
 func (r *Postgres) RecapUsers(ctx context.Context) ([]RecapPreferences, error) {
 	var list []RecapPreferences
-	err := r.conn.SelectContext(ctx, &list, `SELECT id, recap_daily, recap_weekly, recap_monthly FROM users
-		WHERE recap_daily OR recap_weekly OR recap_monthly`)
+	err := r.conn.SelectContext(ctx, &list, `SELECT id, recap_daily, recap_weekly, recap_monthly, recap_yearly FROM users
+		WHERE recap_daily OR recap_weekly OR recap_monthly OR recap_yearly`)
 	return list, err
 }
 
