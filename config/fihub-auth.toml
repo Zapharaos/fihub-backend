@@ -175,3 +175,13 @@ TOTP_ISSUER = "Fihub"
 # can then not enable them. With "true", the admin panel decides (enabled until changed there).
 # Default value: "true"
 SIGNUP_ENABLED = "true"
+
+
+# Specify the port for the Security microservice (permission checks of the admin settings)
+# Default value: "50004"
+SECURITY_MICROSERVICE_PORT = "50004"
+
+# Specify the host for the Security microservice
+# Use "security" when running through Docker, "localhost" otherwise
+# Default value: "security"
+SECURITY_MICROSERVICE_HOST = "security"

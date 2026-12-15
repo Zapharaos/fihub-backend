@@ -18,9 +18,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
 	"github.com/Zapharaos/fihub-backend/internal/models"
-	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/google/uuid"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
@@ -106,17 +104,7 @@ func AuthConfig(w http.ResponseWriter, r *http.Request) {
 //	@Failure		409	{object}	render.ErrorResponse	"Locked by the configuration"
 //	@Router			/api/v1/admin/settings/signup [put]
 func SetSignupEnabled(w http.ResponseWriter, r *http.Request) {
-	userID, ok := U().GetUserIDFromContext(r)
-	if !ok {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
-	userUUID, err := uuid.Parse(userID)
-	if err != nil || security.Facade().CheckPermission(r.Context(), "admin.settings.update", userUUID) != nil {
-		w.WriteHeader(http.StatusForbidden)
-		return
-	}
-
+	// Permission admin.settings.update: checked by the auth service
 	var input models.SignupSettingsInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Enabled == nil {
 		render.BadRequest(w, r, errors.New("enabled-required"))

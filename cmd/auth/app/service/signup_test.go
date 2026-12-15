@@ -6,6 +6,8 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
+	"github.com/Zapharaos/fihub-backend/gen/go/securitypb"
+	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/Zapharaos/fihub-backend/test/mocks"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
@@ -19,6 +21,11 @@ func TestSignupSettings(t *testing.T) {
 	repository := mocks.NewAuthRepository(ctrl)
 	t.Cleanup(repositories.ReplaceGlobals(repository))
 	s := NewAuthService(nil)
+
+	// Caller with the admin.settings.update permission
+	checker := mocks.NewMockPublicSecurityServiceClient(ctrl)
+	checker.EXPECT().CheckPermission(gomock.Any(), gomock.Any()).Return(&securitypb.CheckPermissionResponse{HasPermission: true}, nil).AnyTimes()
+	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(checker))
 
 	// Default: enabled
 	repository.EXPECT().GetSetting(signupSettingKey).Return("", false, nil)
@@ -63,4 +70,16 @@ func TestGenerateExternalToken_UnknownUserWithSignupsDisabled(t *testing.T) {
 func TestGenerateExternalToken_EmailRequired(t *testing.T) {
 	_, err := NewAuthService(nil).GenerateExternalToken(context.Background(), &authpb.GenerateExternalTokenRequest{Email: " "})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestSetSignupEnabled_PermissionDenied(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repository := mocks.NewAuthRepository(ctrl) // no SetSetting expected
+	t.Cleanup(repositories.ReplaceGlobals(repository))
+	checker := mocks.NewMockPublicSecurityServiceClient(ctrl)
+	checker.EXPECT().CheckPermission(gomock.Any(), gomock.Any()).Return(&securitypb.CheckPermissionResponse{HasPermission: false}, nil)
+	security.ReplaceGlobals(security.NewPublicSecurityFacadeWithGrpcClient(checker))
+
+	_, err := NewAuthService(nil).SetSignupEnabled(context.Background(), &authpb.SetSignupEnabledRequest{Enabled: false})
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }

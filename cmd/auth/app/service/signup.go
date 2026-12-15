@@ -6,6 +6,7 @@ import (
 
 	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
+	"github.com/Zapharaos/fihub-backend/internal/security"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
@@ -54,8 +55,11 @@ func (s *AuthService) GetSignupSettings(_ context.Context, _ *authpb.GetSignupSe
 	return signupSettings()
 }
 
-// SetSignupEnabled stores the admin setting. The caller (API) checks the admin.settings.update permission.
-func (s *AuthService) SetSignupEnabled(_ context.Context, req *authpb.SetSignupEnabledRequest) (*authpb.SignupSettings, error) {
+// SetSignupEnabled stores the admin setting (permission admin.settings.update)
+func (s *AuthService) SetSignupEnabled(ctx context.Context, req *authpb.SetSignupEnabledRequest) (*authpb.SignupSettings, error) {
+	if err := security.Facade().CheckPermission(ctx, "admin.settings.update"); err != nil {
+		return nil, err
+	}
 	if signupLockedByConfig() {
 		return nil, status.Error(codes.FailedPrecondition, "signup-locked-by-config")
 	}
