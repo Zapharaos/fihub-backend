@@ -215,6 +215,11 @@ func New(config server.Config) *chi.Mux {
 			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Post("/token/2fa", handlers.VerifyTwoFactorLogin)
 			r.With(audit.Middleware).Post("/logout", handlers.Logout)
 
+			// Public settings of the login page, and single sign-on (OpenID Connect), rate limited like the login
+			r.Get("/config", handlers.AuthConfig)
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Get("/oidc/login", handlers.OIDCLogin)
+			r.With(limitByClientIP(loginRateLimit, loginRateWindow)).Get("/oidc/callback", handlers.OIDCCallback)
+
 			// User registration
 			r.Route("/register", func(r chi.Router) {
 
@@ -552,6 +557,9 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.Get("/sync/providers", handlers.ListSyncProviders)
 		r.Get("/sync/runs", handlers.ListSyncRuns)
 		r.Get("/sync/runs/{id}", handlers.GetSyncRunDetail)
+
+		// Instance settings (permission admin.settings.update checked by the handler)
+		r.With(audit.Middleware).Put("/admin/settings/signup", handlers.SetSignupEnabled)
 
 		// Admin synchronization history (permission checked by the sync service)
 		r.Route("/admin/sync", func(r chi.Router) {

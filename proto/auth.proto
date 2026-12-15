@@ -15,6 +15,11 @@ service AuthService {
   rpc ResetForgottenPassword (ResetForgottenPasswordRequest) returns (ResetForgottenPasswordResponse);
   rpc UpdatePassword (UpdatePasswordRequest) returns (UpdatePasswordResponse);
   rpc CreateUser (CreateUserRequest) returns (CreateUserResponse);
+  // External login (SSO): opens a session for an identity verified by an OpenID Connect provider, creating the user when signups are enabled
+  rpc GenerateExternalToken (GenerateExternalTokenRequest) returns (GenerateExternalTokenResponse);
+  // Signups: the SIGNUP_ENABLED configuration disables them for good, otherwise the admin setting decides
+  rpc GetSignupSettings (GetSignupSettingsRequest) returns (SignupSettings);
+  rpc SetSignupEnabled (SetSignupEnabledRequest) returns (SignupSettings);
   rpc ListSessions (ListSessionsRequest) returns (ListSessionsResponse);
   rpc RevokeSession (RevokeSessionRequest) returns (RevokeSessionResponse);
   rpc RevokeOtherSessions (RevokeOtherSessionsRequest) returns (RevokeOtherSessionsResponse);
@@ -287,4 +292,28 @@ message ConfirmEmailChangeRequest {
 
 message ConfirmEmailChangeResponse {
   string email = 1;
+}
+
+message GenerateExternalTokenRequest {
+  string email = 1; // verified by the identity provider
+  string first_name = 2;
+  string last_name = 3;
+  string user_agent = 4;
+  string ip_address = 5;
+}
+
+message GenerateExternalTokenResponse {
+  string token = 1;
+  string user_id = 2;
+}
+
+message GetSignupSettingsRequest {}
+
+message SetSignupEnabledRequest {
+  bool enabled = 1;
+}
+
+message SignupSettings {
+  bool enabled = 1; // effective value
+  bool locked = 2;  // disabled by the configuration: the admin setting has no effect
 }

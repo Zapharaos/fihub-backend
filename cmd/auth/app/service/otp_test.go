@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/Zapharaos/fihub-backend/gen/go/authpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
+	"github.com/Zapharaos/fihub-backend/cmd/auth/app/repositories"
 	"github.com/Zapharaos/fihub-backend/test/mocks"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
@@ -14,6 +15,11 @@ import (
 
 // TestGenerateToken tests the AuthService.GenerateToken service
 func TestFindUsersIdentifiers_PasswordReset(t *testing.T) {
+	// Signups enabled (no admin setting stored)
+	settings := mocks.NewAuthRepository(gomock.NewController(t))
+	settings.EXPECT().GetSetting(signupSettingKey).Return("", false, nil).AnyTimes()
+	t.Cleanup(repositories.ReplaceGlobals(settings))
+
 	validEmail := "email@test.com"
 	validIdentifier := "test-identifier"
 

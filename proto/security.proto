@@ -30,6 +30,8 @@ service SecurityService {
 
 	// User-Roles management
 	rpc SetRolesForUser(SetRolesForUserRequest) returns (SetRolesForUserResponse);
+	// Internal (no permission check, not exposed over HTTP): sets the roles granted by an identity provider
+	rpc SyncUserRoles(SyncUserRolesRequest) returns (SyncUserRolesResponse);
 	rpc ListRolesForUser(ListRolesForUserRequest) returns (ListRolesForUserResponse);
 	rpc ListRolesWithPermissionsForUser(ListRolesWithPermissionsForUserRequest) returns (ListRolesWithPermissionsForUserResponse);
 
@@ -231,3 +233,10 @@ message ListUsersFullRequest {
 message ListUsersFullResponse {
 	repeated UserWithRoles users = 1;
 }
+message SyncUserRolesRequest {
+	string user_id = 1;
+	repeated string managed_roles = 2; // role names driven by the identity provider, the other roles are left untouched
+	repeated string granted_roles = 3; // subset of managed_roles the user must have
+}
+
+message SyncUserRolesResponse {}

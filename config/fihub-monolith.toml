@@ -573,3 +573,34 @@ BANK_STATE_TTL = "15m"
 # Overlap fetched again before the last synchronization (deduplicated on the external ids)
 # Default value: "120h"
 BANK_SYNC_OVERLAP = "120h"
+
+# Single sign-on with an OpenID Connect provider (Authelia, Authentik, Keycloak, tinyauth, ...). Disabled when OIDC_ISSUER_URL is empty.
+# Register the client at the provider with the redirect URL OIDC_REDIRECT_URL (the API callback).
+# Provide the secret through the FIHUB_OIDC_CLIENT_SECRET environment variable (.env), never commit it.
+OIDC_ISSUER_URL = ""
+OIDC_CLIENT_ID = ""
+OIDC_CLIENT_SECRET = ""
+# Default value: "" (e.g. "http://localhost:8080/api/v1/auth/oidc/callback")
+OIDC_REDIRECT_URL = ""
+# Name shown on the login button. Default value: ""
+OIDC_PROVIDER_NAME = ""
+# Default value: "openid email profile groups"
+OIDC_SCOPES = ""
+# UI page opened after a successful login (failures go to /auth?sso_error=<reason> of the same host)
+# Default value: "http://localhost:4200/dashboard"
+OIDC_UI_REDIRECT_URL = "http://localhost:4200/dashboard"
+# Refuse the login when the provider does not mark the email as verified (email_verified claim): an existing
+# account with the same email is opened by the SSO login, so only disable it when the provider owns the emails.
+# Default value: "true"
+OIDC_REQUIRE_VERIFIED_EMAIL = "true"
+# Role synchronization: "group:role,group:role" maps the provider groups (OIDC_ROLES_CLAIM) to fihub role names.
+# At every SSO login the mapped roles are set to match the groups; roles absent from the mapping are left untouched.
+# Empty = no synchronization. Example: "lldap_admin:superadmin,fihub_users:user"
+OIDC_ROLE_MAPPING = ""
+# Claim holding the groups (a list or a comma separated string). Default value: "groups"
+OIDC_ROLES_CLAIM = "groups"
+
+# Allow new accounts (email signup and first SSO login). "false" disables them for good: the admin panel setting
+# can then not enable them. With "true", the admin panel decides (enabled until changed there).
+# Default value: "true"
+SIGNUP_ENABLED = "true"

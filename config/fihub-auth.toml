@@ -170,3 +170,8 @@ ENCRYPTION_PREVIOUS_KEYS = ""
 # Issuer displayed by authenticator apps for the two-factor authentication entry (otpauth URI)
 # Default value: "Fihub"
 TOTP_ISSUER = "Fihub"
+
+# Allow new accounts (email signup and first SSO login). "false" disables them for good: the admin panel setting
+# can then not enable them. With "true", the admin panel decides (enabled until changed there).
+# Default value: "true"
+SIGNUP_ENABLED = "true"

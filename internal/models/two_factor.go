@@ -82,3 +82,16 @@ type TokenResponse struct {
 	TwoFactorRequired bool   `json:"two_factor_required"`
 	ChallengeToken    string `json:"challenge_token,omitempty"`
 }
+
+// AuthConfig are the public authentication settings shown by the login page
+type AuthConfig struct {
+	SignupEnabled    bool   `json:"signup_enabled"`
+	SignupLocked     bool   `json:"signup_locked"` // disabled by the configuration: the admin setting has no effect
+	OIDCEnabled      bool   `json:"oidc_enabled"`
+	OIDCProviderName string `json:"oidc_provider_name"`
+}
+
+// SignupSettingsInput is the admin signup setting
+type SignupSettingsInput struct {
+	Enabled *bool `json:"enabled"`
+}

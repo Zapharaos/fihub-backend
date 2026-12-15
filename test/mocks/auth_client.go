@@ -182,6 +182,26 @@ func (mr *MockAuthServiceClientMockRecorder) ExtractUserIDFromToken(ctx, in any,
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExtractUserIDFromToken", reflect.TypeOf((*MockAuthServiceClient)(nil).ExtractUserIDFromToken), varargs...)
 }
 
+// GenerateExternalToken mocks base method.
+func (m *MockAuthServiceClient) GenerateExternalToken(ctx context.Context, in *authpb.GenerateExternalTokenRequest, opts ...grpc.CallOption) (*authpb.GenerateExternalTokenResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GenerateExternalToken", varargs...)
+	ret0, _ := ret[0].(*authpb.GenerateExternalTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GenerateExternalToken indicates an expected call of GenerateExternalToken.
+func (mr *MockAuthServiceClientMockRecorder) GenerateExternalToken(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateExternalToken", reflect.TypeOf((*MockAuthServiceClient)(nil).GenerateExternalToken), varargs...)
+}
+
 // GenerateOTP mocks base method.
 func (m *MockAuthServiceClient) GenerateOTP(ctx context.Context, in *authpb.GenerateOTPRequest, opts ...grpc.CallOption) (*authpb.GenerateOTPResponse, error) {
 	m.ctrl.T.Helper()
@@ -220,6 +240,26 @@ func (mr *MockAuthServiceClientMockRecorder) GenerateToken(ctx, in any, opts ...
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceClient)(nil).GenerateToken), varargs...)
+}
+
+// GetSignupSettings mocks base method.
+func (m *MockAuthServiceClient) GetSignupSettings(ctx context.Context, in *authpb.GetSignupSettingsRequest, opts ...grpc.CallOption) (*authpb.SignupSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetSignupSettings", varargs...)
+	ret0, _ := ret[0].(*authpb.SignupSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSignupSettings indicates an expected call of GetSignupSettings.
+func (mr *MockAuthServiceClientMockRecorder) GetSignupSettings(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSignupSettings", reflect.TypeOf((*MockAuthServiceClient)(nil).GetSignupSettings), varargs...)
 }
 
 // GetTwoFactorStatus mocks base method.
@@ -400,6 +440,26 @@ func (mr *MockAuthServiceClientMockRecorder) RevokeSession(ctx, in any, opts ...
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceClient)(nil).RevokeSession), varargs...)
+}
+
+// SetSignupEnabled mocks base method.
+func (m *MockAuthServiceClient) SetSignupEnabled(ctx context.Context, in *authpb.SetSignupEnabledRequest, opts ...grpc.CallOption) (*authpb.SignupSettings, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "SetSignupEnabled", varargs...)
+	ret0, _ := ret[0].(*authpb.SignupSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetSignupEnabled indicates an expected call of SetSignupEnabled.
+func (mr *MockAuthServiceClientMockRecorder) SetSignupEnabled(ctx, in any, opts ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetSignupEnabled", reflect.TypeOf((*MockAuthServiceClient)(nil).SetSignupEnabled), varargs...)
 }
 
 // UpdatePassword mocks base method.
@@ -631,6 +691,21 @@ func (mr *MockAuthServiceServerMockRecorder) ExtractUserIDFromToken(arg0, arg1 a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExtractUserIDFromToken", reflect.TypeOf((*MockAuthServiceServer)(nil).ExtractUserIDFromToken), arg0, arg1)
 }
 
+// GenerateExternalToken mocks base method.
+func (m *MockAuthServiceServer) GenerateExternalToken(arg0 context.Context, arg1 *authpb.GenerateExternalTokenRequest) (*authpb.GenerateExternalTokenResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GenerateExternalToken", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.GenerateExternalTokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GenerateExternalToken indicates an expected call of GenerateExternalToken.
+func (mr *MockAuthServiceServerMockRecorder) GenerateExternalToken(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateExternalToken", reflect.TypeOf((*MockAuthServiceServer)(nil).GenerateExternalToken), arg0, arg1)
+}
+
 // GenerateOTP mocks base method.
 func (m *MockAuthServiceServer) GenerateOTP(arg0 context.Context, arg1 *authpb.GenerateOTPRequest) (*authpb.GenerateOTPResponse, error) {
 	m.ctrl.T.Helper()
@@ -659,6 +734,21 @@ func (m *MockAuthServiceServer) GenerateToken(arg0 context.Context, arg1 *authpb
 func (mr *MockAuthServiceServerMockRecorder) GenerateToken(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GenerateToken", reflect.TypeOf((*MockAuthServiceServer)(nil).GenerateToken), arg0, arg1)
+}
+
+// GetSignupSettings mocks base method.
+func (m *MockAuthServiceServer) GetSignupSettings(arg0 context.Context, arg1 *authpb.GetSignupSettingsRequest) (*authpb.SignupSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSignupSettings", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.SignupSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSignupSettings indicates an expected call of GetSignupSettings.
+func (mr *MockAuthServiceServerMockRecorder) GetSignupSettings(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSignupSettings", reflect.TypeOf((*MockAuthServiceServer)(nil).GetSignupSettings), arg0, arg1)
 }
 
 // GetTwoFactorStatus mocks base method.
@@ -794,6 +884,21 @@ func (m *MockAuthServiceServer) RevokeSession(arg0 context.Context, arg1 *authpb
 func (mr *MockAuthServiceServerMockRecorder) RevokeSession(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeSession", reflect.TypeOf((*MockAuthServiceServer)(nil).RevokeSession), arg0, arg1)
+}
+
+// SetSignupEnabled mocks base method.
+func (m *MockAuthServiceServer) SetSignupEnabled(arg0 context.Context, arg1 *authpb.SetSignupEnabledRequest) (*authpb.SignupSettings, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetSignupEnabled", arg0, arg1)
+	ret0, _ := ret[0].(*authpb.SignupSettings)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetSignupEnabled indicates an expected call of SetSignupEnabled.
+func (mr *MockAuthServiceServerMockRecorder) SetSignupEnabled(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetSignupEnabled", reflect.TypeOf((*MockAuthServiceServer)(nil).SetSignupEnabled), arg0, arg1)
 }
 
 // UpdatePassword mocks base method.

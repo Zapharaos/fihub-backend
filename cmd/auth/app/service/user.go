@@ -86,6 +86,11 @@ func (s *AuthService) UpdatePassword(ctx context.Context, req *authpb.UpdatePass
 func (s *AuthService) CreateUser(ctx context.Context, req *authpb.CreateUserRequest) (*authpb.CreateUserResponse, error) {
 	purpose := authpb.OtpPurpose_USER_SIGNUP
 
+	// Checked again here: signups may have been disabled after the code was sent
+	if err := requireSignupEnabled(); err != nil {
+		return nil, err
+	}
+
 	// Validate the request
 	err := otp.IsFinalRequestValid(ctx, purpose, req.GetEmail(), req.GetRequestId())
 	if err != nil {

@@ -190,6 +190,22 @@ func (mr *AuthRepositoryMockRecorder) GetSession(id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSession", reflect.TypeOf((*AuthRepository)(nil).GetSession), id)
 }
 
+// GetSetting mocks base method.
+func (m *AuthRepository) GetSetting(key string) (string, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSetting", key)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetSetting indicates an expected call of GetSetting.
+func (mr *AuthRepositoryMockRecorder) GetSetting(key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSetting", reflect.TypeOf((*AuthRepository)(nil).GetSetting), key)
+}
+
 // GetTwoFactor mocks base method.
 func (m *AuthRepository) GetTwoFactor(userID uuid.UUID) (models.TwoFactor, bool, error) {
 	m.ctrl.T.Helper()
@@ -320,6 +336,20 @@ func (m *AuthRepository) SavePendingTwoFactor(tf models.TwoFactor) error {
 func (mr *AuthRepositoryMockRecorder) SavePendingTwoFactor(tf any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SavePendingTwoFactor", reflect.TypeOf((*AuthRepository)(nil).SavePendingTwoFactor), tf)
+}
+
+// SetSetting mocks base method.
+func (m *AuthRepository) SetSetting(key, value string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetSetting", key, value)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetSetting indicates an expected call of SetSetting.
+func (mr *AuthRepositoryMockRecorder) SetSetting(key, value any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetSetting", reflect.TypeOf((*AuthRepository)(nil).SetSetting), key, value)
 }
 
 // TouchMCPToken mocks base method.
