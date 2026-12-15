@@ -26,6 +26,7 @@ func TestNotify(t *testing.T) {
 	// Errors are swallowed
 	ctrl := gomock.NewController(t)
 	repository := mocks.NewNotificationRepository(ctrl)
+	repository.EXPECT().ListRules(gomock.Any()).Return(nil, nil).AnyTimes()
 	notifications.ReplaceGlobals(repository)
 	repository.EXPECT().Create(userID, "type", map[string]string{"a": "b"}).Return(errors.New("boom"))
 	assert.NotPanics(t, func() { notifications.Notify(userID, "type", map[string]string{"a": "b"}) })

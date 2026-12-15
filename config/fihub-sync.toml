@@ -121,3 +121,15 @@ ETHERSCAN_BASE_URL = "https://api.etherscan.io/v2/api"
 # Etherscan API key (one key for every chain). The ethereum provider is unavailable when empty.
 # Provide it through the FIHUB_ETHERSCAN_API_KEY environment variable (.env), never commit it
 ETHERSCAN_API_KEY = ""
+
+# Notification channels: UI origin (first CORS origin) used for the default Fihub icon of the chat messages
+CORS_ALLOWED_ORIGIN = "http://localhost:4200"
+
+# Email fallback configuration (the admin settings stored in the database override it), see fihub-auth.toml
+EMAIL_PROVIDER = "sendgrid"
+SENDGRID_API_KEY = ""
+SENDGRID_SENDER_NAME = "Fihub"
+SENDGRID_SENDER_EMAIL = "contact@fihub.com"
+BREVO_API_KEY = ""
+BREVO_SENDER_NAME = "Fihub"
+BREVO_SENDER_EMAIL = "contact@fihub.com"

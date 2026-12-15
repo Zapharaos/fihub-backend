@@ -487,6 +487,18 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.Route("/notification", func(r chi.Router) {
 			r.Get("/", handlers.ListNotifications)
 			r.Get("/unread-count", handlers.CountUnreadNotifications)
+			r.Get("/catalog", handlers.GetNotificationCatalog)
+			r.Route("/channels", func(r chi.Router) {
+				r.Get("/", handlers.ListNotificationChannels)
+				r.Post("/", handlers.CreateNotificationChannel)
+				r.Put("/{id}", handlers.UpdateNotificationChannel)
+				r.Delete("/{id}", handlers.DeleteNotificationChannel)
+				r.Post("/{id}/test", handlers.TestNotificationChannel)
+				r.Post("/test", handlers.TestNotificationChannelConfig)
+			})
+			r.Post("/recaps/test", handlers.SendTestRecap)
+			r.Get("/rules", handlers.ListNotificationRules)
+			r.Put("/rules", handlers.ReplaceNotificationRules)
 			r.Put("/read-all", handlers.MarkAllNotificationsRead)
 			r.Put("/{id}/read", handlers.MarkNotificationRead)
 			r.Delete("/{id}", handlers.DeleteNotification)
@@ -562,6 +574,12 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		r.With(audit.Middleware).Put("/admin/settings/signup", handlers.SetSignupEnabled)
 		r.Get("/admin/settings/oidc", handlers.GetOIDCSettings)
 		r.With(audit.Middleware).Put("/admin/settings/oidc", handlers.SetOIDCSettings)
+		// Admin email settings (permissions checked by the user service)
+		r.Route("/admin/settings/email", func(r chi.Router) {
+			r.Get("/", handlers.GetEmailSettings)
+			r.Put("/", handlers.UpdateEmailSettings)
+			r.Post("/test", handlers.SendTestEmail)
+		})
 
 		// Admin synchronization history (permission checked by the sync service)
 		r.Route("/admin/sync", func(r chi.Router) {

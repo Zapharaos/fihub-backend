@@ -40,6 +40,8 @@ func DefaultConfig() Config {
 type Alerts interface {
 	// Daily evaluates the alerts of every user (once a day)
 	Daily(ctx context.Context) int
+	// Recaps emits the periodic portfolio recaps due today (once a day)
+	Recaps(ctx context.Context) int
 	// AfterRecompute evaluates the alerts of a user whose snapshots were recomputed
 	AfterRecompute(ctx context.Context, userID uuid.UUID) int
 }
@@ -155,6 +157,9 @@ func (e *Engine) RunOnce(ctx context.Context) int {
 			if e.Alerts != nil {
 				if n := e.Alerts.Daily(ctx); n > 0 {
 					zap.L().Info("portfolio: daily alerts emitted", zap.Int("alerts", n))
+				}
+				if n := e.Alerts.Recaps(ctx); n > 0 {
+					zap.L().Info("portfolio: recaps emitted", zap.Int("recaps", n))
 				}
 			}
 		}

@@ -10,6 +10,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/grpcutil"
 	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/Zapharaos/fihub-backend/internal/settings"
 	"google.golang.org/grpc"
 )
 
@@ -26,6 +27,7 @@ func Register(s *grpc.Server) {
 func SetupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
 	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
+	settings.ReplaceGlobals(settings.NewPostgresRepository(database.DB().Postgres().DB))
 	audit.ReplaceGlobals(audit.NewPostgresRepository(database.DB().Postgres().DB))
 }
 

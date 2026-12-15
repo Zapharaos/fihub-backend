@@ -57,6 +57,9 @@ func UpdateUserPreferences(w http.ResponseWriter, r *http.Request) {
 		AlertSyncBroken:      prefs.AlertSyncBroken,
 		AlertMissingPrice:    prefs.AlertMissingPrice,
 		AlertConsentExpiring: prefs.AlertConsentExpiring,
+		RecapDaily:           prefs.RecapDaily,
+		RecapWeekly:          prefs.RecapWeekly,
+		RecapMonthly:         prefs.RecapMonthly,
 		DateFormat:           prefs.DateFormat,
 	})
 	if err != nil {

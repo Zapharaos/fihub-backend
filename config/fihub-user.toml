@@ -63,3 +63,20 @@ POSTGRES_MAX_IDLE_TIME = "15m"
 # REQUIRED in production: provide it through the FIHUB_INTERNAL_SERVICE_TOKEN environment variable (.env), never commit it
 # Default value: "" (internal authentication disabled outside production)
 INTERNAL_SERVICE_TOKEN = ""
+
+# Notification channels: UI origin (first CORS origin) used for the default Fihub icon of the chat messages
+CORS_ALLOWED_ORIGIN = "http://localhost:4200"
+
+# Email fallback configuration (the admin settings stored in the database override it), see fihub-auth.toml
+EMAIL_PROVIDER = "sendgrid"
+SENDGRID_API_KEY = ""
+SENDGRID_SENDER_NAME = "Fihub"
+SENDGRID_SENDER_EMAIL = "contact@fihub.com"
+BREVO_API_KEY = ""
+BREVO_SENDER_NAME = "Fihub"
+BREVO_SENDER_EMAIL = "contact@fihub.com"
+
+# Encryption master key (notification channel urls, email api key): provide it through FIHUB_ENCRYPTION_KEY, see fihub-sync.toml
+ENCRYPTION_KEY = ""
+ENCRYPTION_KEY_VERSION = "1"
+ENCRYPTION_PREVIOUS_KEYS = ""

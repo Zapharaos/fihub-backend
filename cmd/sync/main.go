@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/Zapharaos/fihub-backend/internal/mail"
 	"time"
 
 	"github.com/Zapharaos/fihub-backend/cmd/sync/app/boot"
@@ -36,6 +37,9 @@ func main() {
 		zap.L().Fatal("Load encryption key", zap.Error(err))
 	}
 	crypto.ReplaceGlobals(keyring)
+
+	// Emails (notification channels)
+	mail.Init()
 
 	// Setup gRPC microservice
 	serviceName := boot.ServiceName

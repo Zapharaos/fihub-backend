@@ -24,6 +24,18 @@ const (
 	NotificationService_MarkNotificationRead_FullMethodName     = "/notification.NotificationService/MarkNotificationRead"
 	NotificationService_MarkAllNotificationsRead_FullMethodName = "/notification.NotificationService/MarkAllNotificationsRead"
 	NotificationService_DeleteNotification_FullMethodName       = "/notification.NotificationService/DeleteNotification"
+	NotificationService_ListChannels_FullMethodName             = "/notification.NotificationService/ListChannels"
+	NotificationService_CreateChannel_FullMethodName            = "/notification.NotificationService/CreateChannel"
+	NotificationService_UpdateChannel_FullMethodName            = "/notification.NotificationService/UpdateChannel"
+	NotificationService_DeleteChannel_FullMethodName            = "/notification.NotificationService/DeleteChannel"
+	NotificationService_TestChannel_FullMethodName              = "/notification.NotificationService/TestChannel"
+	NotificationService_TestChannelConfig_FullMethodName        = "/notification.NotificationService/TestChannelConfig"
+	NotificationService_ListRules_FullMethodName                = "/notification.NotificationService/ListRules"
+	NotificationService_SendTestRecap_FullMethodName            = "/notification.NotificationService/SendTestRecap"
+	NotificationService_ReplaceRules_FullMethodName             = "/notification.NotificationService/ReplaceRules"
+	NotificationService_GetEmailSettings_FullMethodName         = "/notification.NotificationService/GetEmailSettings"
+	NotificationService_UpdateEmailSettings_FullMethodName      = "/notification.NotificationService/UpdateEmailSettings"
+	NotificationService_SendTestEmail_FullMethodName            = "/notification.NotificationService/SendTestEmail"
 )
 
 // NotificationServiceClient is the client API for NotificationService service.
@@ -35,6 +47,22 @@ type NotificationServiceClient interface {
 	MarkNotificationRead(ctx context.Context, in *MarkNotificationReadRequest, opts ...grpc.CallOption) (*MarkNotificationReadResponse, error)
 	MarkAllNotificationsRead(ctx context.Context, in *MarkAllNotificationsReadRequest, opts ...grpc.CallOption) (*MarkAllNotificationsReadResponse, error)
 	DeleteNotification(ctx context.Context, in *DeleteNotificationRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
+	// External channels and routing rules of the user
+	ListChannels(ctx context.Context, in *ListChannelsRequest, opts ...grpc.CallOption) (*ListChannelsResponse, error)
+	CreateChannel(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*NotificationChannel, error)
+	UpdateChannel(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*NotificationChannel, error)
+	DeleteChannel(ctx context.Context, in *ChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
+	TestChannel(ctx context.Context, in *ChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
+	// Sends a test message to an unsaved channel configuration (id set and empty url: the stored url is used)
+	TestChannelConfig(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
+	ListRules(ctx context.Context, in *ListChannelsRequest, opts ...grpc.CallOption) (*RulesResponse, error)
+	// Sends an example recap now (built from the portfolio, or sample data without any)
+	SendTestRecap(ctx context.Context, in *TestRecapRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
+	ReplaceRules(ctx context.Context, in *ReplaceRulesRequest, opts ...grpc.CallOption) (*RulesResponse, error)
+	// Admin email settings (permissions admin.settings.read / admin.settings.update)
+	GetEmailSettings(ctx context.Context, in *EmailSettingsRequest, opts ...grpc.CallOption) (*EmailSettings, error)
+	UpdateEmailSettings(ctx context.Context, in *UpdateEmailSettingsRequest, opts ...grpc.CallOption) (*EmailSettings, error)
+	SendTestEmail(ctx context.Context, in *EmailSettingsRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error)
 }
 
 type notificationServiceClient struct {
@@ -95,6 +123,126 @@ func (c *notificationServiceClient) DeleteNotification(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *notificationServiceClient) ListChannels(ctx context.Context, in *ListChannelsRequest, opts ...grpc.CallOption) (*ListChannelsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListChannelsResponse)
+	err := c.cc.Invoke(ctx, NotificationService_ListChannels_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) CreateChannel(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*NotificationChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotificationChannel)
+	err := c.cc.Invoke(ctx, NotificationService_CreateChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) UpdateChannel(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*NotificationChannel, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotificationChannel)
+	err := c.cc.Invoke(ctx, NotificationService_UpdateChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) DeleteChannel(ctx context.Context, in *ChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_DeleteChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) TestChannel(ctx context.Context, in *ChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_TestChannel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) TestChannelConfig(ctx context.Context, in *SaveChannelRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_TestChannelConfig_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) ListRules(ctx context.Context, in *ListChannelsRequest, opts ...grpc.CallOption) (*RulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RulesResponse)
+	err := c.cc.Invoke(ctx, NotificationService_ListRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) SendTestRecap(ctx context.Context, in *TestRecapRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_SendTestRecap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) ReplaceRules(ctx context.Context, in *ReplaceRulesRequest, opts ...grpc.CallOption) (*RulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RulesResponse)
+	err := c.cc.Invoke(ctx, NotificationService_ReplaceRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) GetEmailSettings(ctx context.Context, in *EmailSettingsRequest, opts ...grpc.CallOption) (*EmailSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmailSettings)
+	err := c.cc.Invoke(ctx, NotificationService_GetEmailSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) UpdateEmailSettings(ctx context.Context, in *UpdateEmailSettingsRequest, opts ...grpc.CallOption) (*EmailSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmailSettings)
+	err := c.cc.Invoke(ctx, NotificationService_UpdateEmailSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) SendTestEmail(ctx context.Context, in *EmailSettingsRequest, opts ...grpc.CallOption) (*DeleteNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_SendTestEmail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NotificationServiceServer is the server API for NotificationService service.
 // All implementations must embed UnimplementedNotificationServiceServer
 // for forward compatibility.
@@ -104,6 +252,22 @@ type NotificationServiceServer interface {
 	MarkNotificationRead(context.Context, *MarkNotificationReadRequest) (*MarkNotificationReadResponse, error)
 	MarkAllNotificationsRead(context.Context, *MarkAllNotificationsReadRequest) (*MarkAllNotificationsReadResponse, error)
 	DeleteNotification(context.Context, *DeleteNotificationRequest) (*DeleteNotificationResponse, error)
+	// External channels and routing rules of the user
+	ListChannels(context.Context, *ListChannelsRequest) (*ListChannelsResponse, error)
+	CreateChannel(context.Context, *SaveChannelRequest) (*NotificationChannel, error)
+	UpdateChannel(context.Context, *SaveChannelRequest) (*NotificationChannel, error)
+	DeleteChannel(context.Context, *ChannelRequest) (*DeleteNotificationResponse, error)
+	TestChannel(context.Context, *ChannelRequest) (*DeleteNotificationResponse, error)
+	// Sends a test message to an unsaved channel configuration (id set and empty url: the stored url is used)
+	TestChannelConfig(context.Context, *SaveChannelRequest) (*DeleteNotificationResponse, error)
+	ListRules(context.Context, *ListChannelsRequest) (*RulesResponse, error)
+	// Sends an example recap now (built from the portfolio, or sample data without any)
+	SendTestRecap(context.Context, *TestRecapRequest) (*DeleteNotificationResponse, error)
+	ReplaceRules(context.Context, *ReplaceRulesRequest) (*RulesResponse, error)
+	// Admin email settings (permissions admin.settings.read / admin.settings.update)
+	GetEmailSettings(context.Context, *EmailSettingsRequest) (*EmailSettings, error)
+	UpdateEmailSettings(context.Context, *UpdateEmailSettingsRequest) (*EmailSettings, error)
+	SendTestEmail(context.Context, *EmailSettingsRequest) (*DeleteNotificationResponse, error)
 	mustEmbedUnimplementedNotificationServiceServer()
 }
 
@@ -128,6 +292,42 @@ func (UnimplementedNotificationServiceServer) MarkAllNotificationsRead(context.C
 }
 func (UnimplementedNotificationServiceServer) DeleteNotification(context.Context, *DeleteNotificationRequest) (*DeleteNotificationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteNotification not implemented")
+}
+func (UnimplementedNotificationServiceServer) ListChannels(context.Context, *ListChannelsRequest) (*ListChannelsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListChannels not implemented")
+}
+func (UnimplementedNotificationServiceServer) CreateChannel(context.Context, *SaveChannelRequest) (*NotificationChannel, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateChannel not implemented")
+}
+func (UnimplementedNotificationServiceServer) UpdateChannel(context.Context, *SaveChannelRequest) (*NotificationChannel, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateChannel not implemented")
+}
+func (UnimplementedNotificationServiceServer) DeleteChannel(context.Context, *ChannelRequest) (*DeleteNotificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteChannel not implemented")
+}
+func (UnimplementedNotificationServiceServer) TestChannel(context.Context, *ChannelRequest) (*DeleteNotificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TestChannel not implemented")
+}
+func (UnimplementedNotificationServiceServer) TestChannelConfig(context.Context, *SaveChannelRequest) (*DeleteNotificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TestChannelConfig not implemented")
+}
+func (UnimplementedNotificationServiceServer) ListRules(context.Context, *ListChannelsRequest) (*RulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRules not implemented")
+}
+func (UnimplementedNotificationServiceServer) SendTestRecap(context.Context, *TestRecapRequest) (*DeleteNotificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SendTestRecap not implemented")
+}
+func (UnimplementedNotificationServiceServer) ReplaceRules(context.Context, *ReplaceRulesRequest) (*RulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplaceRules not implemented")
+}
+func (UnimplementedNotificationServiceServer) GetEmailSettings(context.Context, *EmailSettingsRequest) (*EmailSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetEmailSettings not implemented")
+}
+func (UnimplementedNotificationServiceServer) UpdateEmailSettings(context.Context, *UpdateEmailSettingsRequest) (*EmailSettings, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateEmailSettings not implemented")
+}
+func (UnimplementedNotificationServiceServer) SendTestEmail(context.Context, *EmailSettingsRequest) (*DeleteNotificationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SendTestEmail not implemented")
 }
 func (UnimplementedNotificationServiceServer) mustEmbedUnimplementedNotificationServiceServer() {}
 func (UnimplementedNotificationServiceServer) testEmbeddedByValue()                             {}
@@ -240,6 +440,222 @@ func _NotificationService_DeleteNotification_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NotificationService_ListChannels_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListChannelsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).ListChannels(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_ListChannels_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).ListChannels(ctx, req.(*ListChannelsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_CreateChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).CreateChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_CreateChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).CreateChannel(ctx, req.(*SaveChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_UpdateChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).UpdateChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_UpdateChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).UpdateChannel(ctx, req.(*SaveChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_DeleteChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).DeleteChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_DeleteChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).DeleteChannel(ctx, req.(*ChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_TestChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).TestChannel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_TestChannel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).TestChannel(ctx, req.(*ChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_TestChannelConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveChannelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).TestChannelConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_TestChannelConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).TestChannelConfig(ctx, req.(*SaveChannelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_ListRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListChannelsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).ListRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_ListRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).ListRules(ctx, req.(*ListChannelsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_SendTestRecap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TestRecapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).SendTestRecap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_SendTestRecap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).SendTestRecap(ctx, req.(*TestRecapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_ReplaceRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaceRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).ReplaceRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_ReplaceRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).ReplaceRules(ctx, req.(*ReplaceRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_GetEmailSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmailSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).GetEmailSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_GetEmailSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).GetEmailSettings(ctx, req.(*EmailSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_UpdateEmailSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateEmailSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).UpdateEmailSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_UpdateEmailSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).UpdateEmailSettings(ctx, req.(*UpdateEmailSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_SendTestEmail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmailSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).SendTestEmail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_SendTestEmail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).SendTestEmail(ctx, req.(*EmailSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NotificationService_ServiceDesc is the grpc.ServiceDesc for NotificationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +682,54 @@ var NotificationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteNotification",
 			Handler:    _NotificationService_DeleteNotification_Handler,
+		},
+		{
+			MethodName: "ListChannels",
+			Handler:    _NotificationService_ListChannels_Handler,
+		},
+		{
+			MethodName: "CreateChannel",
+			Handler:    _NotificationService_CreateChannel_Handler,
+		},
+		{
+			MethodName: "UpdateChannel",
+			Handler:    _NotificationService_UpdateChannel_Handler,
+		},
+		{
+			MethodName: "DeleteChannel",
+			Handler:    _NotificationService_DeleteChannel_Handler,
+		},
+		{
+			MethodName: "TestChannel",
+			Handler:    _NotificationService_TestChannel_Handler,
+		},
+		{
+			MethodName: "TestChannelConfig",
+			Handler:    _NotificationService_TestChannelConfig_Handler,
+		},
+		{
+			MethodName: "ListRules",
+			Handler:    _NotificationService_ListRules_Handler,
+		},
+		{
+			MethodName: "SendTestRecap",
+			Handler:    _NotificationService_SendTestRecap_Handler,
+		},
+		{
+			MethodName: "ReplaceRules",
+			Handler:    _NotificationService_ReplaceRules_Handler,
+		},
+		{
+			MethodName: "GetEmailSettings",
+			Handler:    _NotificationService_GetEmailSettings_Handler,
+		},
+		{
+			MethodName: "UpdateEmailSettings",
+			Handler:    _NotificationService_UpdateEmailSettings_Handler,
+		},
+		{
+			MethodName: "SendTestEmail",
+			Handler:    _NotificationService_SendTestEmail_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

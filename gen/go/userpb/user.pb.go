@@ -39,6 +39,9 @@ type User struct {
 	AlertSyncBroken      bool                   `protobuf:"varint,13,opt,name=alert_sync_broken,json=alertSyncBroken,proto3" json:"alert_sync_broken,omitempty"`
 	AlertMissingPrice    bool                   `protobuf:"varint,14,opt,name=alert_missing_price,json=alertMissingPrice,proto3" json:"alert_missing_price,omitempty"`
 	AlertConsentExpiring bool                   `protobuf:"varint,15,opt,name=alert_consent_expiring,json=alertConsentExpiring,proto3" json:"alert_consent_expiring,omitempty"`
+	RecapDaily           bool                   `protobuf:"varint,17,opt,name=recap_daily,json=recapDaily,proto3" json:"recap_daily,omitempty"`
+	RecapWeekly          bool                   `protobuf:"varint,18,opt,name=recap_weekly,json=recapWeekly,proto3" json:"recap_weekly,omitempty"`
+	RecapMonthly         bool                   `protobuf:"varint,19,opt,name=recap_monthly,json=recapMonthly,proto3" json:"recap_monthly,omitempty"`
 	DateFormat           string                 `protobuf:"bytes,16,opt,name=date_format,json=dateFormat,proto3" json:"date_format,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -175,6 +178,27 @@ func (x *User) GetAlertMissingPrice() bool {
 func (x *User) GetAlertConsentExpiring() bool {
 	if x != nil {
 		return x.AlertConsentExpiring
+	}
+	return false
+}
+
+func (x *User) GetRecapDaily() bool {
+	if x != nil {
+		return x.RecapDaily
+	}
+	return false
+}
+
+func (x *User) GetRecapWeekly() bool {
+	if x != nil {
+		return x.RecapWeekly
+	}
+	return false
+}
+
+func (x *User) GetRecapMonthly() bool {
+	if x != nil {
+		return x.RecapMonthly
 	}
 	return false
 }
@@ -980,6 +1004,9 @@ type UpdateUserPreferencesRequest struct {
 	AlertSyncBroken      *bool                  `protobuf:"varint,6,opt,name=alert_sync_broken,json=alertSyncBroken,proto3,oneof" json:"alert_sync_broken,omitempty"`
 	AlertMissingPrice    *bool                  `protobuf:"varint,7,opt,name=alert_missing_price,json=alertMissingPrice,proto3,oneof" json:"alert_missing_price,omitempty"`
 	AlertConsentExpiring *bool                  `protobuf:"varint,8,opt,name=alert_consent_expiring,json=alertConsentExpiring,proto3,oneof" json:"alert_consent_expiring,omitempty"`
+	RecapDaily           *bool                  `protobuf:"varint,10,opt,name=recap_daily,json=recapDaily,proto3,oneof" json:"recap_daily,omitempty"`
+	RecapWeekly          *bool                  `protobuf:"varint,11,opt,name=recap_weekly,json=recapWeekly,proto3,oneof" json:"recap_weekly,omitempty"`
+	RecapMonthly         *bool                  `protobuf:"varint,12,opt,name=recap_monthly,json=recapMonthly,proto3,oneof" json:"recap_monthly,omitempty"`
 	DateFormat           *string                `protobuf:"bytes,9,opt,name=date_format,json=dateFormat,proto3,oneof" json:"date_format,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -1067,6 +1094,27 @@ func (x *UpdateUserPreferencesRequest) GetAlertMissingPrice() bool {
 func (x *UpdateUserPreferencesRequest) GetAlertConsentExpiring() bool {
 	if x != nil && x.AlertConsentExpiring != nil {
 		return *x.AlertConsentExpiring
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetRecapDaily() bool {
+	if x != nil && x.RecapDaily != nil {
+		return *x.RecapDaily
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetRecapWeekly() bool {
+	if x != nil && x.RecapWeekly != nil {
+		return *x.RecapWeekly
+	}
+	return false
+}
+
+func (x *UpdateUserPreferencesRequest) GetRecapMonthly() bool {
+	if x != nil && x.RecapMonthly != nil {
+		return *x.RecapMonthly
 	}
 	return false
 }
@@ -1423,7 +1471,7 @@ var File_user_proto protoreflect.FileDescriptor
 const file_user_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"user.proto\x12\x04user\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa6\x05\n" +
+	"user.proto\x12\x04user\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8f\x06\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x129\n" +
@@ -1445,6 +1493,10 @@ const file_user_proto_rawDesc = "" +
 	"\x11alert_sync_broken\x18\r \x01(\bR\x0falertSyncBroken\x12.\n" +
 	"\x13alert_missing_price\x18\x0e \x01(\bR\x11alertMissingPrice\x124\n" +
 	"\x16alert_consent_expiring\x18\x0f \x01(\bR\x14alertConsentExpiring\x12\x1f\n" +
+	"\vrecap_daily\x18\x11 \x01(\bR\n" +
+	"recapDaily\x12!\n" +
+	"\frecap_weekly\x18\x12 \x01(\bR\vrecapWeekly\x12#\n" +
+	"\rrecap_monthly\x18\x13 \x01(\bR\frecapMonthly\x12\x1f\n" +
 	"\vdate_format\x18\x10 \x01(\tR\n" +
 	"dateFormat\"\xc1\x01\n" +
 	"\x11CreateUserRequest\x12\x14\n" +
@@ -1496,7 +1548,7 @@ const file_user_proto_rawDesc = "" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\":\n" +
 	"\x18AuthenticateUserResponse\x12\x1e\n" +
 	"\x04user\x18\x02 \x01(\v2\n" +
-	".user.UserR\x04user\"\xe6\x04\n" +
+	".user.UserR\x04user\"\x91\x06\n" +
 	"\x1cUpdateUserPreferencesRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
 	"\x11analysis_currency\x18\x02 \x01(\tH\x00R\x10analysisCurrency\x88\x01\x01\x12&\n" +
@@ -1506,7 +1558,13 @@ const file_user_proto_rawDesc = "" +
 	"\x11alert_sync_broken\x18\x06 \x01(\bH\x04R\x0falertSyncBroken\x88\x01\x01\x123\n" +
 	"\x13alert_missing_price\x18\a \x01(\bH\x05R\x11alertMissingPrice\x88\x01\x01\x129\n" +
 	"\x16alert_consent_expiring\x18\b \x01(\bH\x06R\x14alertConsentExpiring\x88\x01\x01\x12$\n" +
-	"\vdate_format\x18\t \x01(\tH\aR\n" +
+	"\vrecap_daily\x18\n" +
+	" \x01(\bH\aR\n" +
+	"recapDaily\x88\x01\x01\x12&\n" +
+	"\frecap_weekly\x18\v \x01(\bH\bR\vrecapWeekly\x88\x01\x01\x12(\n" +
+	"\rrecap_monthly\x18\f \x01(\bH\tR\frecapMonthly\x88\x01\x01\x12$\n" +
+	"\vdate_format\x18\t \x01(\tH\n" +
+	"R\n" +
 	"dateFormat\x88\x01\x01B\x14\n" +
 	"\x12_analysis_currencyB\x0f\n" +
 	"\r_hide_amountsB\x17\n" +
@@ -1515,6 +1573,9 @@ const file_user_proto_rawDesc = "" +
 	"\x12_alert_sync_brokenB\x16\n" +
 	"\x14_alert_missing_priceB\x19\n" +
 	"\x17_alert_consent_expiringB\x0e\n" +
+	"\f_recap_dailyB\x0f\n" +
+	"\r_recap_weeklyB\x10\n" +
+	"\x0e_recap_monthlyB\x0e\n" +
 	"\f_date_format\"?\n" +
 	"\x1dUpdateUserPreferencesResponse\x12\x1e\n" +
 	"\x04user\x18\x01 \x01(\v2\n" +

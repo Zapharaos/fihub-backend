@@ -24,6 +24,7 @@ func TestCreateMCPToken(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repository := mocks.NewAuthRepository(ctrl)
 	notificationRepository := mocks.NewNotificationRepository(ctrl)
+	notificationRepository.EXPECT().ListRules(gomock.Any()).Return(nil, nil).AnyTimes()
 	t.Cleanup(repositories.ReplaceGlobals(repository))
 	t.Cleanup(notifications.ReplaceGlobals(notificationRepository))
 	service := newTestService()

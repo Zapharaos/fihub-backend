@@ -3,7 +3,9 @@
 package notifications
 
 import (
+	"encoding/json"
 	"sync"
+	"time"
 
 	"github.com/Zapharaos/fihub-backend/internal/models"
 	"github.com/google/uuid"
@@ -18,6 +20,29 @@ type Repository interface {
 	MarkRead(userID, id uuid.UUID) error
 	MarkAllRead(userID uuid.UUID) (int64, error)
 	Delete(userID, id uuid.UUID) error
+
+	// External channels (the url is decrypted when the keyring is available, empty otherwise)
+	ListChannels(userID uuid.UUID) ([]models.NotificationChannel, error)
+	GetChannel(userID, id uuid.UUID) (models.NotificationChannel, error)
+	CreateChannel(channel models.NotificationChannel) error
+	UpdateChannel(channel models.NotificationChannel) error // an empty URL keeps the stored one
+	DeleteChannel(userID, id uuid.UUID) error
+	ListRules(userID uuid.UUID) ([]models.NotificationRule, error)
+	ReplaceRules(userID uuid.UUID, rules []models.NotificationRule) error
+	Enqueue(item QueuedNotification) error
+	PopDue(now time.Time) ([]QueuedNotification, error) // removes and returns the due deliveries
+	UserEmail(userID uuid.UUID) (string, error)
+}
+
+// QueuedNotification is a pending external delivery
+type QueuedNotification struct {
+	UserID    uuid.UUID       `db:"user_id"`
+	ChannelID uuid.UUID       `db:"channel_id"`
+	Type      string          `db:"type"`
+	Data      json.RawMessage `db:"data"`
+	Frequency string          `db:"frequency"`
+	DueAt     time.Time       `db:"due_at"`
+	CreatedAt time.Time       `db:"created_at"`
 }
 
 var (
@@ -54,4 +79,5 @@ func Notify(userID uuid.UUID, notificationType string, data any) {
 	if err := repository.Create(userID, notificationType, data); err != nil {
 		zap.L().Error("Cannot create notification", zap.String("type", notificationType), zap.Error(err))
 	}
+	route(repository, userID, notificationType, data, time.Now().UTC())
 }

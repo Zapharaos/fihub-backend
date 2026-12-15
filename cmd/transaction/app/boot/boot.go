@@ -13,6 +13,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/internal/enablebanking"
 	"github.com/Zapharaos/fihub-backend/internal/fx"
 	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/Zapharaos/fihub-backend/internal/settings"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -73,6 +74,7 @@ func SetupPostgresRepositories() {
 	repositories.ReplaceImportGlobals(repositories.NewPostgresImportRepository(database.DB().Postgres().DB))
 	repositories.ReplaceBankGlobals(repositories.NewPostgresBankRepository(database.DB().Postgres().DB))
 	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
+	settings.ReplaceGlobals(settings.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // IsHealthy indicates whether the service is healthy.

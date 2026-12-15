@@ -64,7 +64,8 @@ type fakeAlerts struct {
 	users []uuid.UUID
 }
 
-func (f *fakeAlerts) Daily(context.Context) int { f.daily++; return 0 }
+func (f *fakeAlerts) Daily(context.Context) int  { f.daily++; return 0 }
+func (f *fakeAlerts) Recaps(context.Context) int { return 0 }
 func (f *fakeAlerts) AfterRecompute(_ context.Context, userID uuid.UUID) int {
 	f.users = append(f.users, userID)
 	return 0

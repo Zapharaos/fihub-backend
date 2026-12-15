@@ -110,3 +110,25 @@ func (r *Postgres) MarkSent(ctx context.Context, userID uuid.UUID, kind Kind, ta
 	n, err := result.RowsAffected()
 	return n > 0, err
 }
+
+// RecapUsers implements RecapRepository
+func (r *Postgres) RecapUsers(ctx context.Context) ([]RecapPreferences, error) {
+	var list []RecapPreferences
+	err := r.conn.SelectContext(ctx, &list, `SELECT id, recap_daily, recap_weekly, recap_monthly FROM users
+		WHERE recap_daily OR recap_weekly OR recap_monthly`)
+	return list, err
+}
+
+// AssetMoves implements RecapRepository (one row per asset: the price is the same in every account)
+func (r *Postgres) AssetMoves(ctx context.Context, userID uuid.UUID, from, to time.Time) ([]AssetMove, error) {
+	var moves []AssetMove
+	err := r.conn.SelectContext(ctx, &moves, `SELECT DISTINCT ON (e.asset_id)
+			e.asset_id, a.symbol, a.name, s.price AS start_price, e.price AS end_price
+		FROM position_snapshots e
+		JOIN position_snapshots s ON s.account_id = e.account_id AND s.asset_id = e.asset_id AND s.snapshot_date = $2
+		JOIN assets a ON a.id = e.asset_id
+		WHERE e.user_id = $1 AND e.snapshot_date = $3 AND e.priced AND s.priced
+			AND e.quantity > 0 AND s.quantity > 0 AND s.price > 0 AND e.price_currency = s.price_currency
+		ORDER BY e.asset_id`, userID, dayString(from), dayString(to))
+	return moves, err
+}

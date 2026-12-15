@@ -350,6 +350,7 @@ func (s *Service) UpdateUserPreferences(ctx context.Context, req *userpb.UpdateU
 	prefs.AlertSyncBroken = req.AlertSyncBroken
 	prefs.AlertMissingPrice = req.AlertMissingPrice
 	prefs.AlertConsentExpiring = req.AlertConsentExpiring
+	prefs.RecapDaily, prefs.RecapWeekly, prefs.RecapMonthly = req.RecapDaily, req.RecapWeekly, req.RecapMonthly
 	if req.DateFormat != nil {
 		format := req.GetDateFormat()
 		if !models.IsValidDateFormat(format) {

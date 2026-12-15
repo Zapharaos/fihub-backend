@@ -2,12 +2,14 @@
 package boot
 
 import (
+	"github.com/Zapharaos/fihub-backend/cmd/portfolio/app/alerts"
 	"github.com/Zapharaos/fihub-backend/cmd/user/app/repositories"
 	"github.com/Zapharaos/fihub-backend/cmd/user/app/service"
 	"github.com/Zapharaos/fihub-backend/gen/go/notificationpb"
 	"github.com/Zapharaos/fihub-backend/gen/go/userpb"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/Zapharaos/fihub-backend/internal/settings"
 	"google.golang.org/grpc"
 )
 
@@ -24,6 +26,8 @@ func Register(s *grpc.Server) {
 func SetupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgresRepository(database.DB().Postgres().DB))
 	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
+	service.RecapRepository, _ = alerts.NewPostgres(database.DB().Postgres().DB).(alerts.RecapRepository)
+	settings.ReplaceGlobals(settings.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // IsHealthy indicates whether the service is healthy.

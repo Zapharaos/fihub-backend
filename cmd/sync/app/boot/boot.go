@@ -11,6 +11,7 @@ import (
 	"github.com/Zapharaos/fihub-backend/gen/go/syncpb"
 	"github.com/Zapharaos/fihub-backend/internal/database"
 	"github.com/Zapharaos/fihub-backend/internal/notifications"
+	"github.com/Zapharaos/fihub-backend/internal/settings"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -32,7 +33,24 @@ func Register(s *grpc.Server) func(ctx context.Context) func() {
 		wait := engine.Start(ctx)
 		zap.L().Info("Started sync workers", zap.Int("workers", engine.Config.Workers),
 			zap.Duration("interval", engine.Config.Interval))
-		return wait
+		done := make(chan struct{})
+		go flushNotifications(ctx, done)
+		return func() { wait(); <-done }
+	}
+}
+
+// flushNotifications sends the due external notifications (instant ones and digests) every minute
+func flushNotifications(ctx context.Context, done chan struct{}) {
+	defer close(done)
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			notifications.FlushDue(ctx, now)
+		}
 	}
 }
 
@@ -73,6 +91,7 @@ func workerConfig() worker.Config {
 func SetupPostgresRepositories() {
 	repositories.ReplaceGlobals(repositories.NewPostgres(database.DB().Postgres().DB))
 	notifications.ReplaceGlobals(notifications.NewPostgresRepository(database.DB().Postgres().DB))
+	settings.ReplaceGlobals(settings.NewPostgresRepository(database.DB().Postgres().DB))
 }
 
 // IsHealthy indicates whether the server is healthy.
