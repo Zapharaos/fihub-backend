@@ -1,8 +1,8 @@
 // Package simulate estimates the outcome of a sale (POST /analysis/simulate-sale): proceeds, fee estimate, cost
 // basis, realized pnl, French tax by account regime and the weight of the position after the sale.
 //
-// The cost basis follows internal/portfolio: the weighted average cost (PRU) of the position, so selling q out of
-// Q units relieves CostBasis × q / Q (French "prix moyen pondéré d'acquisition" rule). All amounts are in the base
+// The cost basis follows internal/portfolio: the weighted average cost of the position, so selling q out of
+// Q units relieves CostBasis × q / Q (French weighted average acquisition cost rule). All amounts are in the base
 // currency; rates are fractions.
 package simulate
 
@@ -43,7 +43,7 @@ const (
 // Rates and thresholds
 const (
 	IncomeTaxRate     = 0.128 // PFU income tax part
-	SocialChargesRate = 0.172 // prélèvements sociaux
+	SocialChargesRate = 0.172 // French social contributions
 	AV8YIncomeTaxRate = 0.075 // life insurance after 8 years (premiums ≤ 150 k€)
 	AV8YAllowance     = 4600.0
 	DefaultFeeRate    = 0.001 // 0.1 %
