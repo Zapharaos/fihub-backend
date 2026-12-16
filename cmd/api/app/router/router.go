@@ -588,10 +588,16 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 		})
 
 		// Imports : scoped by the userID of the context
+		// Export of the positions and the profile bundle (JSON backup) : scoped by the userID of the context
+		r.Get("/export/profile", handlers.ExportProfile)
+		r.Get("/export/tree", handlers.GetExportTree)
+		r.Get("/export/positions", handlers.ExportPositions)
+
 		r.Route("/import", func(r chi.Router) {
 			r.Get("/", handlers.ListImports)
 			r.Get("/presets", handlers.ListImportPresets)
 			r.Get("/template", handlers.GetImportTemplate)
+			r.Post("/profile", handlers.ImportProfile)
 			r.Post("/preview", handlers.PreviewImport)
 
 			r.Route("/{id}", func(r chi.Router) {

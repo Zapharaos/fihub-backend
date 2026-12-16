@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/clients"
 	"github.com/Zapharaos/fihub-backend/cmd/api/app/handlers/render"
@@ -60,7 +62,9 @@ var transactionExportPresets = map[string][]string{
 }
 
 // exportDecimalKeys are the decimal columns (numeric cells in XLSX, decimal separator applied in CSV)
-var exportDecimalKeys = map[string]bool{"quantity": true, "price_unit": true, "price": true, "fee": true}
+var exportDecimalKeys = map[string]bool{"quantity": true, "price_unit": true, "price": true, "fee": true,
+	"average_cost": true, "cost_basis": true, "market_value": true, "unrealized_pnl": true, "unrealized_pnl_percent": true,
+	"realized_pnl": true, "income": true, "fees": true, "weight": true}
 
 // exportOptions are the options of an export
 type exportOptions struct {
@@ -78,35 +82,21 @@ type exportOptions struct {
 // parseExportOptions parses the format, columns / preset, delimiter, decimal_separator and header parameters.
 // The defaults keep the historical export: every column, header, "." decimals, delimiter of the language.
 func parseExportOptions(r *http.Request) (exportOptions, error) {
+	return parseExportOptionsFor(r, transactionExportPresets, transactionExportExtraKeys)
+}
+
+// parseExportOptionsFor parses the export options of a kind of rows: presets[exportPresetFull] are its default columns,
+// extraKeys are only exported on request
+func parseExportOptionsFor(r *http.Request, presets map[string][]string, extraKeys []string) (exportOptions, error) {
 	query := r.URL.Query()
 	options := exportOptions{Format: strings.ToLower(query.Get("format")), Header: true, DecimalSeparator: ".", Lang: i18n.Negotiate(r)}
 	if _, ok := exportContentTypes[options.Format]; !ok {
 		return options, models.ErrFormatInvalid
 	}
 
-	preset := strings.ToLower(query.Get("preset"))
-	if preset == "" {
-		preset = exportPresetFull
-	}
-	columns, ok := transactionExportPresets[preset]
-	if !ok {
-		return options, errExportPresetInvalid
-	}
-	if requested := splitList(query["columns"]); len(requested) > 0 {
-		allowed := map[string]bool{}
-		for _, key := range append(append([]string{}, transactionExportKeys...), transactionExportExtraKeys...) {
-			allowed[key] = true
-		}
-		seen := map[string]bool{}
-		columns = nil
-		for _, key := range requested {
-			key = strings.ToLower(key)
-			if !allowed[key] || seen[key] {
-				return options, errExportColumnsInvalid
-			}
-			seen[key] = true
-			columns = append(columns, key)
-		}
+	columns, err := parseExportColumns(query.Get("preset"), query["columns"], presets, extraKeys)
+	if err != nil {
+		return options, err
 	}
 	options.Columns = columns
 
@@ -139,6 +129,36 @@ func parseExportOptions(r *http.Request) (exportOptions, error) {
 		options.Header = value
 	}
 	return options, nil
+}
+
+// parseExportColumns returns the exported keys: the requested columns (among presets[exportPresetFull] and extraKeys),
+// else those of the preset (default: full)
+func parseExportColumns(preset string, requested []string, presets map[string][]string, extraKeys []string) ([]string, error) {
+	preset = strings.ToLower(preset)
+	if preset == "" {
+		preset = exportPresetFull
+	}
+	columns, ok := presets[preset]
+	if !ok {
+		return nil, errExportPresetInvalid
+	}
+	if requested := splitList(requested); len(requested) > 0 {
+		allowed := map[string]bool{}
+		for _, key := range append(append([]string{}, presets[exportPresetFull]...), extraKeys...) {
+			allowed[key] = true
+		}
+		seen := map[string]bool{}
+		columns = nil
+		for _, key := range requested {
+			key = strings.ToLower(key)
+			if !allowed[key] || seen[key] {
+				return nil, errExportColumnsInvalid
+			}
+			seen[key] = true
+			columns = append(columns, key)
+		}
+	}
+	return columns, nil
 }
 
 // transactionExportColumns builds the exported columns with their labels in a language
@@ -232,15 +252,22 @@ func ExportTransactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content, err := buildTransactionsExport(transactions, options)
+	rows := transactionRows(transactions)
+	content, err := buildExport(rows, options, i18n.T(options.Lang, "export.sheet.transactions", "Transactions", nil))
 	if err != nil {
 		render.Error(w, r, err, "Export transactions")
 		return
 	}
 
-	filename := i18n.T(options.Lang, "export.filename", "transactions", nil) + "-" + time.Now().UTC().Format("20060102") + "." + options.Format
+	query := r.URL.Query()
+	filename := exportFileName(options.Format,
+		i18n.T(options.Lang, "export.filename", "transactions", nil),
+		exportScope(options.Lang, rows, "broker", len(splitList(query["broker_id"])), "brokers"),
+		exportScope(options.Lang, rows, "account", len(splitList(query["account_id"])), "accounts"),
+		exportScope(options.Lang, rows, "asset_symbol", len(splitList(query["asset_id"])), "assets"),
+		exportPeriod(query.Get("from"), query.Get("to")))
 	w.Header().Set("Content-Type", exportContentTypes[options.Format])
-	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+	setAttachment(w, filename)
 	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
 	if response.GetTotal() > int64(len(transactions)) {
 		w.Header().Set(HeaderExportTruncated, "true")
@@ -287,24 +314,116 @@ func exportRow(t models.Transaction) map[string]string {
 	}
 }
 
-// buildTransactionsExport generates the export file and returns its content
-func buildTransactionsExport(transactions []models.Transaction, options exportOptions) ([]byte, error) {
+// transactionRows returns the text values of the transactions by column key
+func transactionRows(transactions []models.Transaction) []map[string]string {
+	rows := make([]map[string]string, len(transactions))
+	for i, t := range transactions {
+		rows[i] = exportRow(t)
+	}
+	return rows
+}
+
+// exportFileName names an export file "fihub_<part>_<part>….<format>" from its non-empty parts (what, scope, day or
+// period), each part reduced to letters, digits, dots, dashes and underscores
+func exportFileName(format string, parts ...string) string {
+	names := []string{"fihub"}
+	for _, part := range parts {
+		var b strings.Builder
+		for _, c := range strings.TrimSpace(part) {
+			if unicode.IsLetter(c) || unicode.IsDigit(c) || c == '.' || c == '-' || c == '_' {
+				b.WriteRune(c)
+			} else if !strings.HasSuffix(b.String(), "-") {
+				b.WriteRune('-')
+			}
+		}
+		if name := strings.Trim(b.String(), "-."); name != "" {
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, "_") + "." + format
+}
+
+// exportScope names a filter of an export: "" without filter, the value the rows share (an account, a broker or an
+// asset), else the number of filtered items ("3-accounts")
+func exportScope(lang language.Tag, rows []map[string]string, key string, filtered int, plural string) string {
+	if filtered == 0 {
+		return ""
+	}
+	if len(rows) > 0 {
+		value := rows[0][key]
+		shared := value != ""
+		for _, row := range rows[1:] {
+			shared = shared && row[key] == value
+		}
+		if shared {
+			return value
+		}
+	}
+	if filtered == 1 {
+		return ""
+	}
+	return strconv.Itoa(filtered) + "-" + i18n.T(lang, "export.filename."+plural, plural, nil)
+}
+
+// exportPeriod names the period of an export: from_to (an open start: "until-to", an open end: today), else the day of the export
+func exportPeriod(from, to string) string {
+	today := time.Now().UTC().Format(time.DateOnly)
+	// the filters are RFC 3339 times: the name keeps their day
+	if len(from) > 10 {
+		from = from[:10]
+	}
+	if len(to) > 10 {
+		to = to[:10]
+	}
+	switch {
+	case from != "" && to != "":
+		return from + "_" + to
+	case from != "":
+		return from + "_" + today
+	case to != "":
+		return "until-" + to
+	}
+	return today
+}
+
+// setAttachment sets the Content-Disposition of a download: an ASCII filename, and the exact UTF-8 one (RFC 6266)
+func setAttachment(w http.ResponseWriter, filename string) {
+	ascii := strings.Map(func(c rune) rune {
+		if c > unicode.MaxASCII {
+			return '-'
+		}
+		return c
+	}, filename)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+ascii+`"; filename*=UTF-8''`+url.PathEscape(filename))
+}
+
+// buildExport generates an export file from rows of text values by column key (decimals with a "." separator)
+func buildExport(rows []map[string]string, options exportOptions, sheetName string) ([]byte, error) {
 	if options.Format == exportFormatJSON {
-		rows := make([]map[string]string, len(transactions))
-		for i, t := range transactions {
-			values := exportRow(t)
+		out := make([]map[string]string, len(rows))
+		for i, values := range rows {
 			row := make(map[string]string, len(options.Columns))
 			for _, key := range options.Columns {
 				row[key] = values[key]
 			}
-			rows[i] = row
+			out[i] = row
 		}
-		return json.Marshal(rows)
+		return json.Marshal(out)
 	}
 
-	data := make(spit.DataSlice, len(transactions))
-	for i, t := range transactions {
-		values := exportRow(t)
+	table := exportTable(rows, options)
+	if options.Format == exportFormatXLSX {
+		return writeExportXLSX([]spit.Spreadsheet{spit.NewSpreadsheetExcelize(sheetName, table)})
+	}
+	return runSpitExport(func(params spit.FileWriteParams) (*spit.FileWriteResult, error) {
+		return spit.ExportCSV(options.Delimiter, table, params)
+	})
+}
+
+// exportTable builds the table of rows of text values by column key (numbers in XLSX, decimal separator in CSV)
+func exportTable(rows []map[string]string, options exportOptions) *spit.Table {
+	data := make(spit.DataSlice, len(rows))
+	for i, values := range rows {
 		row := spit.Data{}
 		for _, key := range options.Columns {
 			value := values[key]
@@ -326,19 +445,19 @@ func buildTransactionsExport(transactions []models.Transaction, options exportOp
 		data[i] = row
 	}
 
-	table := spit.NewTable(data, transactionExportColumns(options.Columns, options.Lang), options.Header)
-	params := spit.FileWriteParams{Filename: "transactions", UseTempFile: true}
-	sheetName := i18n.T(options.Lang, "export.sheet.transactions", "Transactions", nil)
+	return spit.NewTable(data, transactionExportColumns(options.Columns, options.Lang), options.Header)
+}
 
-	var (
-		result *spit.FileWriteResult
-		err    error
-	)
-	if options.Format == exportFormatXLSX {
-		result, err = spit.ExportXLSX(spit.NewSpreadsheetExcelize(sheetName, table), params)
-	} else {
-		result, err = spit.ExportCSV(options.Delimiter, table, params)
-	}
+// writeExportXLSX writes the sheets of a workbook and returns its content
+func writeExportXLSX(sheets []spit.Spreadsheet) ([]byte, error) {
+	return runSpitExport(func(params spit.FileWriteParams) (*spit.FileWriteResult, error) {
+		return spit.ExportXLSXSheets(sheets, params)
+	})
+}
+
+// runSpitExport runs a go-spit export to a temporary file and returns its content
+func runSpitExport(export func(spit.FileWriteParams) (*spit.FileWriteResult, error)) ([]byte, error) {
+	result, err := export(spit.FileWriteParams{Filename: "export", UseTempFile: true})
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +466,6 @@ func buildTransactionsExport(transactions []models.Transaction, options exportOp
 			zap.L().Warn("Remove export file", zap.String("path", result.Filepath), zap.Error(removeErr))
 		}
 	}()
-
 	return os.ReadFile(result.Filepath)
 }
 
