@@ -7,7 +7,15 @@
 
 # fihub-backend
 
-The backend handles users' requests to list their financial transactions and provide analysis. It connects to brokers selected by the users to retrieve their assets and transactions.
+The backend of Fihub, a self-hosted portfolio tracker. It stores users' financial transactions, imports them from
+files, brokers and banks, and computes the value, performance, allocation and tax summaries of their wealth.
+
+It works with the [Fihub web app](https://github.com/Zapharaos/fihub-ui).
+
+## Self-hosting
+
+Prebuilt Docker images and a ready-to-use Docker Compose setup (backend, PostgreSQL, Redis and the web app) are in
+[deploy/](deploy/README.md). The rest of this README is for development.
 
 ## Dependencies
 
@@ -24,7 +32,7 @@ choco install make # If using Powershell (not recommended, some commands may not
 go install github.com/pressly/goose/v3/cmd/goose@latest
 ```
 
-- Swagg is used to generate the swagger file. Install it with the following command:
+- Swag is used to generate the swagger file. Install it with the following command:
 ```bash
 go install github.com/swaggo/swag/cmd/swag@latest
 ```
@@ -233,7 +241,7 @@ endpoints and configuration: [cmd/auth/two-factor-authentication.md](cmd/auth/tw
 
 Users can link their bank accounts through [Enable Banking](https://enablebanking.com) (PSD2 aggregator). The model is
 **bring your own key**: each user creates their own Enable Banking application and enters its application ID and private
-key (`.pem`) in the UI (*Settings → Bank connections*, user guide at `/aide/connexions-bancaires`). fihub holds no aggregator contract.
+key (`.pem`) in the UI (*Settings → Bank connections*, user guide at `/help/bank-connections`). fihub holds no aggregator contract.
 
 **Overview**
 
@@ -244,7 +252,7 @@ key (`.pem`) in the UI (*Settings → Bank connections*, user guide at `/aide/co
   `BANK_UI_REDIRECT_URL?bank=connected` or `?bank=error&reason=<code>`.
 - `GET /api/v1/bank/connections`, `POST .../{id}/renew`, `POST .../{id}/sync`, `DELETE .../{id}?archive_accounts=bool`.
 - Statuses: `pending`, `active`, `expiring`, `expired`, `revoked`, `error`. PSD2 consents last 90 to 180 days depending on
-  the bank; users get `bank_consent_expiring` notifications at J-14, J-7, J-1 and `bank_consent_expired` afterwards.
+  the bank; users get `bank_consent_expiring` notifications 14, 7 and 1 days before expiry and `bank_consent_expired` afterwards.
 - Error codes: `bank-credentials-invalid`, `bank-credentials-missing`, `bank-private-key-invalid`,
   `bank-environment-invalid`, `bank-session-expired`, `bank-state-invalid`, `bank-country-invalid`,
   `bank-aspsp-invalid`; `503` when Enable Banking or the bank fails.
@@ -298,13 +306,10 @@ broker sync for those.
 
 ## Production
 
-Work in progress.
+To self-host with the prebuilt images, follow [deploy/README.md](deploy/README.md).
 
-### Configuration
-
-- Same `.env` as in development, with the required secrets set and without `FIHUB_APP_ENV=development`.
-
-### Run
+To run production images built from source instead: use the same `.env` as in development, with the required secrets
+set and without `FIHUB_APP_ENV=development`, then:
 
 ```bash
 make prod-bd                      # monolith (default)
