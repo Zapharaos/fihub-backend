@@ -291,6 +291,11 @@ In monolith mode all these keys live in `config/fihub-monolith.toml`.
 5. You land on `/dashboard/accounts?bank=connected`; the accounts and transactions are imported. *Sync* triggers a
    synchronization immediately. To test the reminders, lower `BANK_EXPIRY_CHECK_PERIOD` (e.g. `1m`).
 
+**Limitation (PSD2 scope)**: Enable Banking only sees what banks must expose under PSD2, i.e. *payment accounts*
+(current accounts). Savings accounts (Livret A, LEP, LDDS…) are returned only if the bank chooses to expose them;
+securities accounts (PEA, CTO) and life insurance are outside PSD2 and never available. Use the file import or a
+broker sync for those.
+
 ## Production
 
 Work in progress.
