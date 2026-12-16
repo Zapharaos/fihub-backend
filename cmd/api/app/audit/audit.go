@@ -102,6 +102,7 @@ var rules = []rule{
 	{"/user/me/mcp/tokens", nil, models.AuditMCPTokenRevoke, "mcp_token"},
 	{"/user/me", []string{http.MethodDelete}, models.AuditUserDelete, "user"},
 	{"/user/me", nil, models.AuditUserUpdate, "user"},
+	{"/user/{id}", []string{http.MethodDelete}, models.AuditUserDelete, "user"},
 
 	{"/security/permission", nil, models.AuditPermissionChange, "permission"},
 	{"/security/role", nil, models.AuditRoleChange, "role"},
