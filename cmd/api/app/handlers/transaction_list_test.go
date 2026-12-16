@@ -189,7 +189,7 @@ func TestExportTransactions(t *testing.T) {
 				return
 			}
 			assert.Equal(t, tt.contentType, response.Header.Get("Content-Type"))
-			assert.Regexp(t, `^attachment; filename="transactions-\d{8}\.(csv|xlsx)"$`, response.Header.Get("Content-Disposition"))
+			assert.Regexp(t, `^attachment; filename="fihub_transactions_\d{4}-\d{2}-\d{2}\.(csv|xlsx)"; filename\*=UTF-8`, response.Header.Get("Content-Disposition"))
 			assert.Equal(t, tt.truncated, response.Header.Get(handlers.HeaderExportTruncated) == "true")
 			body, _ := io.ReadAll(response.Body)
 			assert.NotEmpty(t, body)
