@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This repository has moved to [Zapharaos/fihub](https://github.com/Zapharaos/fihub)**, which holds the backend, the web app and the deployment files in one place. This repository is kept read-only for its history; open issues and pull requests on the new repository.
+
 ![GitHub Release](https://img.shields.io/github/v/release/zapharaos/fihub-backend)
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/zapharaos/fihub-backend/golang.yml)
 [![codecov](https://codecov.io/gh/Zapharaos/fihub-backend/graph/badge.svg?token=BL7YP0GTK9)](https://codecov.io/gh/Zapharaos/fihub-backend)
