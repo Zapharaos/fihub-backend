@@ -47,6 +47,38 @@ func GetUser(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, mappers.UserFromProto(userResponse.User))
 }
 
+// DeleteUser godoc
+//
+//	@Id				DeleteUser
+//
+//	@Summary		Delete a user by ID
+//	@Description	Delete a user by ID. (Permission: <b>admin.users.delete</b>)
+//	@Tags			User
+//	@Param			id	path	string	true	"user ID"
+//	@Security		Bearer
+//	@Success		200	{string}	string					"status OK"
+//	@Failure		400	{object}	render.ErrorResponse	"Bad Request"
+//	@Failure		401	{string}	string					"Permission denied"
+//	@Failure		500	{object}	render.ErrorResponse	"Internal Server Error"
+//	@Router			/api/v1/user/{id} [delete]
+func DeleteUser(w http.ResponseWriter, r *http.Request) {
+	userId, ok := U().ParseParamUUID(w, r, "id")
+	if !ok {
+		return
+	}
+
+	_, err := clients.C().User().DeleteUser(r.Context(), &userpb.DeleteUserRequest{
+		Id: userId.String(),
+	})
+	if err != nil {
+		zap.L().Error("Delete user", zap.Error(err))
+		render.ErrorCodesCodeToHttpCode(w, r, err)
+		return
+	}
+
+	render.OK(w, r)
+}
+
 // GetUserSelf godoc
 //
 //	@Id				GetUserSelf

@@ -51,6 +51,7 @@ func TestClassify(t *testing.T) {
 		{"GET", "/api/v1/security/role/", "", false},
 		{"PUT", "/api/v1/user/me/", models.AuditUserUpdate, true},
 		{"DELETE", "/api/v1/user/me/", models.AuditUserDelete, true},
+		{"DELETE", "/api/v1/user/{id}/", models.AuditUserDelete, true},
 		{"PUT", "/api/v1/user/me/password/", models.AuditPasswordChange, true},
 		{"POST", "/api/v1/user/me/password/otp/", "", false},
 		{"POST", "/api/v1/user/me/password/otp/validate/", "", false},

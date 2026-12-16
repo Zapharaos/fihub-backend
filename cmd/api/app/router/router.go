@@ -378,6 +378,7 @@ func buildProtectedRoutes(config server.Config) func(r chi.Router) {
 			// User specific
 			r.Route("/{id}", func(r chi.Router) {
 				r.Get("/", handlers.GetUser)
+				r.Delete("/", handlers.DeleteUser)
 			})
 		})
 
